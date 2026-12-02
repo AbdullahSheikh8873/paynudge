@@ -1,17 +1,21 @@
 # Pre-commit hooks. Every repo is pinned to a commit SHA; the tag is in the comment.
 # Versions are recorded in docs/versions.md. Update with: pre-commit autoupdate --freeze
 minimum_pre_commit_version: "4.7.0"
+# Captured command output in docs/evidence/ is kept byte-for-byte; only the fixers skip it,
+# gitleaks still scans it.
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: end-of-file-fixer
+        exclude: ^docs/evidence/
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
+        exclude: ^docs/evidence/
       - id: mixed-line-ending
         args: [--fix=lf]
-        exclude: \.ps1$
+        exclude: (\.ps1$|^docs/evidence/)
       - id: check-yaml
       - id: check-merge-conflict
       - id: check-added-large-files
