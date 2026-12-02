@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P0 — Setup and foundations
-- **Last completed acceptance criterion:** none yet
-- **Next task:** create the repository skeleton and verify local tooling
+- **Current phase:** P0 — Setup and foundations (repo work done; owner's manual steps pending)
+- **Last completed acceptance criterion:** P0-AC-06 (P0-AC-01, -05, -06 pass; -02 pending PR merge; -03, -04 owner)
+- **Next task:** owner completes `docs/runbooks/p0-account-setup.md` (Compose plugin, root MFA, budget) and merges the P0 PR; then start P1
 
 ---
 
