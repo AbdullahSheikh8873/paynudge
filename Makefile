@@ -7,7 +7,7 @@ COMPOSE := docker compose --file deploy/local/docker-compose.yml
 # The test image runs the linters too, so no Python tools are needed on the host.
 TEST_RUN := $(COMPOSE) --profile test run --rm --build
 
-.PHONY: help env up down logs ps test lint config
+.PHONY: help env up down logs ps seed test lint config
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-8s %s\n", $$1, $$2}'
@@ -19,7 +19,11 @@ up: env ## Build and start the local stack, then wait until every service is hea
 	$(COMPOSE) up --build --detach --wait
 
 down: ## Stop the local stack (the database volume is kept)
-	$(COMPOSE) --profile test down --remove-orphans
+	$(COMPOSE) --profile test --profile tools down --remove-orphans
+
+seed: up ## Create the demo user demo@example.com with sample clients and invoices
+	$(COMPOSE) --profile tools run --rm seed
+	@echo "Log in as demo@example.com. The password is DEMO_PASSWORD in deploy/local/.env."
 
 logs: ## Follow the logs of every service
 	$(COMPOSE) logs --follow --tail=100
@@ -34,4 +38,4 @@ lint: env ## Run ruff (lint and format check) on apps/api
 	$(TEST_RUN) --no-deps api-test sh -c 'ruff check . && ruff format --check .'
 
 config: env ## Validate the compose file
-	$(COMPOSE) --profile test config --quiet && echo "compose config: OK"
+	$(COMPOSE) --profile test --profile tools config --quiet && echo "compose config: OK"
