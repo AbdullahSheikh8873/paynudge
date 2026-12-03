@@ -40,6 +40,7 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 | `ghcr.io/astral-sh/uv` | `0.13.12` | `sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb` | `apps/api/Dockerfile` (build stage only) | 2026-12-03 |
 | `postgres` | `19.0-alpine3.24` | `sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` | `deploy/local/docker-compose.yml` | 2026-12-03 |
 | `redis` | `8.12.0-alpine3.23` | `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` | `deploy/local/docker-compose.yml` | 2026-12-03 |
+| `axllent/mailpit` | `v1.34.1` | `sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d` | `deploy/local/docker-compose.yml` (local only, never in production) | 2026-12-04 |
 
 ## Reference data
 
@@ -66,6 +67,7 @@ with hashes in `apps/api/uv.lock` ([ADR 0002](adr/0002-python-dependencies-with-
 | argon2-cffi | 25.1.0 | Argon2id password hashing (FR-01) | 2026-12-03 |
 | pyjwt | 2.15.1 | Signs and verifies JWT access and refresh tokens (FR-01) | 2026-12-03 |
 | email-validator | 2.4.0 | Email syntax check behind Pydantic's `EmailStr` | 2026-12-03 |
+| boto3 | 1.44.18 | Amazon SES v2 API for production email (FR-14, [ADR 0008](adr/0008-email-delivery.md)). Brings botocore 1.44.18, jmespath 1.1.0, s3transfer 0.19.3, python-dateutil 2.9.0.post0, six 1.17.0, urllib3 2.8.0 (all locked in `uv.lock`) | 2026-12-04 |
 | uv_build | 0.13.12 | Build backend that packages `paynudge` (build time only) | 2026-12-03 |
 | pytest | 9.2.0 | Test runner (dev) | 2026-12-03 |
 | pytest-cov | 7.1.0 | Coverage measurement and the 70% gate (dev) | 2026-12-03 |
