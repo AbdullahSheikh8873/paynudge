@@ -7,7 +7,7 @@ secrets are held as ``SecretStr`` so they never appear in a ``repr`` or a log li
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -36,6 +36,18 @@ class Settings(BaseSettings):
 
     # How long /readyz waits for each dependency before reporting it as down.
     readiness_timeout_seconds: float = 2.0
+
+    # Authentication (FR-01). The signing key must be long and random; `make env` generates one.
+    jwt_secret: SecretStr = Field(min_length=32)
+    access_token_minutes: int = 15
+    refresh_token_days: int = 7
+
+    # Rate limits for authentication endpoints (SEC-13): at most N attempts per window.
+    login_failures_per_account: int = 5  # failed logins per (client IP, email)
+    login_failures_per_ip: int = 20  # failed logins per client IP, any email
+    login_window_seconds: int = 60
+    registrations_per_ip: int = 10
+    registration_window_seconds: int = 600
 
     @property
     def database_url(self) -> URL:
