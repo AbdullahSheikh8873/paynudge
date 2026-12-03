@@ -120,6 +120,18 @@ def auth_headers(
 
 
 @pytest.fixture
+def alice(auth_headers: Callable[[], dict[str, str]]) -> dict[str, str]:
+    """Authorization header of a first user."""
+    return auth_headers()
+
+
+@pytest.fixture
+def bob(auth_headers: Callable[[], dict[str, str]]) -> dict[str, str]:
+    """Authorization header of a second, unrelated user."""
+    return auth_headers()
+
+
+@pytest.fixture
 def login_tokens(client: TestClient) -> Callable[[str, str], dict[str, Any]]:
     def login(email: str, password: str = DEFAULT_PASSWORD) -> dict[str, Any]:
         response = client.post("/v1/auth/login", json={"email": email, "password": password})
