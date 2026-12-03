@@ -1,23 +1,12 @@
 """US-02 and FR-02: client management, archiving, and tenant scoping (404, never 403)."""
 
 import uuid
-from collections.abc import Callable
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 Headers = dict[str, str]
-
-
-@pytest.fixture
-def alice(auth_headers: Callable[[], Headers]) -> Headers:
-    return auth_headers()
-
-
-@pytest.fixture
-def bob(auth_headers: Callable[[], Headers]) -> Headers:
-    return auth_headers()
 
 
 def create(client: TestClient, headers: Headers, **fields: Any) -> dict[str, Any]:

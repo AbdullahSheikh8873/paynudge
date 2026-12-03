@@ -4,15 +4,32 @@ Alembic reads ``Base.metadata`` from here, so every model must be defined or imp
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Index, Text, func, text
+from sqlalchemy import (
+    CHAR,
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import CITEXT
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from paynudge.db import Base
+from paynudge.invoice_status import InvoiceStatus
 
-__all__ = ["Base", "Client", "User"]
+__all__ = ["Base", "Client", "Invoice", "LineItem", "User"]
 
 
 class User(Base):
@@ -45,3 +62,65 @@ class Client(Base):
     company: Mapped[str | None] = mapped_column(Text)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+invoice_status_type = Enum(
+    InvoiceStatus,
+    name="invoice_status",
+    values_callable=lambda statuses: [status.value for status in statuses],
+)
+
+
+class Invoice(Base):
+    """An invoice. Money is integer minor units plus an ISO 4217 code, never a float (FR-04)."""
+
+    __tablename__ = "invoices"
+    __table_args__ = (
+        UniqueConstraint("user_id", "number"),  # FR-03: numbers are unique per user
+        Index("ix_invoices_status_due_date", "status", "due_date"),
+        CheckConstraint("total_cents >= 0", name="total_cents_non_negative"),
+        CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_format"),
+        CheckConstraint("due_date >= issue_date", name="due_on_or_after_issue"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    client_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("clients.id", ondelete="RESTRICT"))
+    number: Mapped[str] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(CHAR(3))
+    total_cents: Mapped[int] = mapped_column(BigInteger)
+    issue_date: Mapped[date] = mapped_column(Date)
+    due_date: Mapped[date] = mapped_column(Date)
+    status: Mapped[InvoiceStatus] = mapped_column(
+        invoice_status_type, default=InvoiceStatus.DRAFT, server_default=InvoiceStatus.DRAFT.value
+    )
+    paused: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    public_token: Mapped[str | None] = mapped_column(Text, unique=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    line_items: Mapped[list["LineItem"]] = relationship(
+        order_by="LineItem.position", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class LineItem(Base):
+    __tablename__ = "line_items"
+    __table_args__ = (
+        UniqueConstraint("invoice_id", "position"),
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("unit_price_cents >= 0", name="unit_price_cents_non_negative"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"))
+    description: Mapped[str] = mapped_column(Text)
+    # Exact decimal, e.g. 1.5 hours. Never a float.
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
+    unit_price_cents: Mapped[int] = mapped_column(BigInteger)
+    position: Mapped[int] = mapped_column(Integer)

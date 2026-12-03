@@ -34,6 +34,13 @@ client (it is hidden from the list unless `?include_archived=true`); clients are
 Every query is scoped to the logged-in user: another user's id returns **404**, exactly like an
 id that does not exist.
 
+Invoices: `GET POST /v1/invoices` (filter with `?status=draft|sent|paid|overdue`),
+`GET PATCH /v1/invoices/{id}` (only a draft can be edited). Money is stored as integer minor
+units plus an ISO 4217 code, never as floating point: send `unit_price_cents` as a JSON integer
+(`1210` = 12.10 EUR) and `quantity` as a string (`"1.5"`). The server computes every line amount
+(rounded half-up) and the total (sum of the lines). Numbers run per user and per year:
+`INV-2026-0001`, `INV-2026-0002`, … See [ADR 0007](docs/adr/0007-money-and-invoice-numbers.md).
+
 Prometheus metrics are served on port 9100 inside the Compose network only
 ([ADR 0004](docs/adr/0004-metrics-on-internal-port.md)).
 Local passwords are generated on first run and never committed

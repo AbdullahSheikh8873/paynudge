@@ -41,6 +41,12 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 | `postgres` | `19.0-alpine3.24` | `sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` | `deploy/local/docker-compose.yml` | 2026-12-03 |
 | `redis` | `8.12.0-alpine3.23` | `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` | `deploy/local/docker-compose.yml` | 2026-12-03 |
 
+## Reference data
+
+| Data | Version | Source | Used by | Added |
+|---|---|---|---|---|
+| ISO 4217 currency codes and minor units | List One, published 2026-09-17 (155 circulating currencies) | SIX, the ISO 4217 maintenance agency (`list-one.xml`) | `apps/api/src/paynudge/currencies.py` ([ADR 0007](adr/0007-money-and-invoice-numbers.md)) | 2026-12-04 |
+
 ## Python dependencies (`apps/api`)
 
 Direct dependencies, pinned with `==` in `pyproject.toml`. Every transitive dependency is pinned

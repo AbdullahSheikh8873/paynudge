@@ -1,0 +1,126 @@
+# PR 4 invoice checks — captured 2026-12-03T22:34Z on branch feat/p1-invoices
+
+$ make up
+ Container paynudge-postgres-1  Healthy
+ Container paynudge-migrations-1  Exited
+ Container paynudge-redis-1  Healthy
+ Container paynudge-api-1  Healthy
+
+$ docker compose logs migrations | grep upgrade
+Running upgrade 0003 -> 0004, invoices and line_items (US-03, FR-03, FR-04, FR-05).
+
+$ psql: \d invoices
+                                 Table "public.invoices"
+    Column    |           Type           | Collation | Nullable |         Default         
+--------------+--------------------------+-----------+----------+-------------------------
+ id           | uuid                     |           | not null | gen_random_uuid()
+ user_id      | uuid                     |           | not null | 
+ client_id    | uuid                     |           | not null | 
+ number       | text                     |           | not null | 
+ currency     | character(3)             |           | not null | 
+ total_cents  | bigint                   |           | not null | 
+ issue_date   | date                     |           | not null | 
+ due_date     | date                     |           | not null | 
+ status       | invoice_status           |           | not null | 'draft'::invoice_status
+ paused       | boolean                  |           | not null | false
+ public_token | text                     |           |          | 
+ sent_at      | timestamp with time zone |           |          | 
+ paid_at      | timestamp with time zone |           |          | 
+ created_at   | timestamp with time zone |           | not null | now()
+Indexes:
+    "pk_invoices" PRIMARY KEY, btree (id)
+    "ix_invoices_status_due_date" btree (status, due_date)
+    "uq_invoices_public_token" UNIQUE CONSTRAINT, btree (public_token)
+    "uq_invoices_user_id_number" UNIQUE CONSTRAINT, btree (user_id, number)
+Check constraints:
+    "ck_invoices_currency_format" CHECK (currency ~ '^[A-Z]{3}$'::text)
+    "ck_invoices_due_on_or_after_issue" CHECK (due_date >= issue_date)
+    "ck_invoices_total_cents_non_negative" CHECK (total_cents >= 0)
+Foreign-key constraints:
+    "fk_invoices_client_id_clients" FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE RESTRICT
+    "fk_invoices_user_id_users" FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+Referenced by:
+    TABLE "line_items" CONSTRAINT "fk_line_items_invoice_id_invoices" FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+
+$ psql: \d line_items
+                          Table "public.line_items"
+      Column      |     Type      | Collation | Nullable |      Default      
+------------------+---------------+-----------+----------+-------------------
+ id               | uuid          |           | not null | gen_random_uuid()
+ invoice_id       | uuid          |           | not null | 
+ description      | text          |           | not null | 
+ quantity         | numeric(12,3) |           | not null | 
+ unit_price_cents | bigint        |           | not null | 
+ position         | integer       |           | not null | 
+Indexes:
+    "pk_line_items" PRIMARY KEY, btree (id)
+    "uq_line_items_invoice_id_position" UNIQUE CONSTRAINT, btree (invoice_id, "position")
+Check constraints:
+    "ck_line_items_quantity_positive" CHECK (quantity > 0::numeric)
+    "ck_line_items_unit_price_cents_non_negative" CHECK (unit_price_cents >= 0)
+Foreign-key constraints:
+    "fk_line_items_invoice_id_invoices" FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+
+$ psql: any floating-point column in the schema? (expect 0 rows)
+ table_name | column_name 
+------------+-------------
+(0 rows)
+
+# Two users registered and logged in: Alice and Bob (tokens kept in shell variables only)
+
+$ Alice: POST /v1/invoices   (3 x 12.10 EUR + 1.5 h x 80.00 EUR)
+{
+  "number": "INV-2026-0001",
+  "status": "draft",
+  "currency": "EUR",
+  "minor_units": 2,
+  "total_cents": 15630,
+  "line_items": [
+    {
+      "description": "Logo design",
+      "quantity": "3",
+      "unit_price_cents": 1210,
+      "amount_cents": 3630
+    },
+    {
+      "description": "Consulting hours",
+      "quantity": "1.5",
+      "unit_price_cents": 8000,
+      "amount_cents": 12000
+    }
+  ]
+}
+
+$ psql: the stored row (integers, not floats)
+    number     | currency | total_cents | pg_typeof 
+---------------+----------+-------------+-----------
+ INV-2026-0001 | EUR      |       15630 | bigint
+(1 row)
+
+
+$ Alice: two more invoices -> sequential numbers
+INV-2026-0002
+INV-2026-0003
+$ Bob: his first invoice -> his own sequence
+{"number":"INV-2026-0001","currency":"JPY","minor_units":0,"total_cents":30000}
+
+$ Alice: amounts sent as floats -> 422
+  line item {"description":"x","quantity":"1","unit_price_cents":10.5}
+  HTTP 422
+  line item {"description":"x","quantity":1.5,"unit_price_cents":100}
+  HTTP 422
+
+$ P1-AC-07: Bob requests Alice's invoice by id -> 404
+{"detail":"Not found"}  HTTP 404
+$ Bob: PATCH Alice's invoice -> 404
+{"detail":"Not found"}  HTTP 404
+$ Bob: create an invoice for Alice's client -> 404
+{"detail":"Not found"}  HTTP 404
+$ Alice: her invoice is unchanged
+{"number":"INV-2026-0001","currency":"EUR","total_cents":15630}
+
+$ Alice: PATCH a draft (replace line items) -> total recomputed
+{"total_cents":99,"amounts":[33,33,33]}
+
+$ Alice: GET /v1/invoices?status=draft
+[{"number":"INV-2026-0003","status":"draft","total_cents":100},{"number":"INV-2026-0002","status":"draft","total_cents":100},{"number":"INV-2026-0001","status":"draft","total_cents":99}]
