@@ -1,0 +1,78 @@
+# PR 2 auth checks — captured 2026-12-03T17:34Z on branch feat/p1-auth
+
+$ make env   (tops up an existing .env: shows only the variable NAMES it added)
+POSTGRES_PASSWORD=
+LOG_LEVEL=
+JWT_SECRET=
+
+$ make up
+ Container paynudge-migrations-1  Exited
+ Container paynudge-postgres-1  Healthy
+ Container paynudge-redis-1  Healthy
+ Container paynudge-api-1  Healthy
+
+$ docker compose logs migrations
+
+$ psql: \d users
+                                Table "public.users"
+    Column     |           Type           | Collation | Nullable |      Default      
+---------------+--------------------------+-----------+----------+-------------------
+ id            | uuid                     |           | not null | gen_random_uuid()
+ email         | citext                   |           | not null | 
+ password_hash | text                     |           | not null | 
+ name          | text                     |           | not null | 
+ business_name | text                     |           |          | 
+ created_at    | timestamp with time zone |           | not null | now()
+Indexes:
+    "pk_users" PRIMARY KEY, btree (id)
+    "uq_users_email" UNIQUE CONSTRAINT, btree (email)
+
+
+$ POST /v1/auth/register
+{"id":"67b6fa1b-a6fa-4dc4-b96f-41a306f967bb","email":"demo-1796319283@example.com","name":"Demo User","business_name":null,"created_at":"2026-12-03T17:35:00.572876Z"}
+HTTP 201
+
+$ POST /v1/auth/register (same email, different case) -> 409
+{"detail":"An account with this email already exists"}
+HTTP 409
+
+$ psql: SELECT left(password_hash, 30) FROM users
+$argon2id$v=19$m=65536,t=3,p=4...
+
+$ POST /v1/auth/login (wrong password) -> 401
+{"detail":"Invalid email or password"}
+HTTP 401
+
+$ POST /v1/auth/login -> 200 (token values replaced by their length)
+{
+  "token_type": "bearer",
+  "expires_in": 900,
+  "access_token_length": 287,
+  "refresh_token_length": 288
+}
+
+$ POST /v1/auth/refresh -> 200 (token value replaced by its length)
+{
+  "token_type": "bearer",
+  "expires_in": 900,
+  "access_token_length": 287,
+  "has_refresh_token": false
+}
+
+$ 5 wrong logins, then a 6th -> 429 with Retry-After
+HTTP/1.1 401 Unauthorized
+HTTP/1.1 401 Unauthorized
+HTTP/1.1 401 Unauthorized
+HTTP/1.1 401 Unauthorized
+HTTP/1.1 401 Unauthorized
+HTTP/1.1 429 Too Many Requests retry-after: 59
+
+$ docker compose logs api | grep auth  (no email, password or token in any line)
+{"timestamp": "2026-12-03T17:35:02.542+00:00", "level": "INFO", "service": "api", "request_id": "93908c90b36f4b1e83e1a49e394629d7", "logger": "paynudge.api.routes.auth", "message": "login failed"}
+{"timestamp": "2026-12-03T17:35:02.546+00:00", "level": "INFO", "service": "api", "request_id": "93908c90b36f4b1e83e1a49e394629d7", "logger": "paynudge.api.middleware", "message": "request handled", "method": "POST", "route": "/v1/auth/login", "status": 401, "duration_ms": 217.9}
+{"timestamp": "2026-12-03T17:35:02.757+00:00", "level": "INFO", "service": "api", "request_id": "173f8cd3c67b47a7aa834c0885e682d8", "logger": "paynudge.api.routes.auth", "message": "login failed"}
+{"timestamp": "2026-12-03T17:35:02.759+00:00", "level": "INFO", "service": "api", "request_id": "173f8cd3c67b47a7aa834c0885e682d8", "logger": "paynudge.api.middleware", "message": "request handled", "method": "POST", "route": "/v1/auth/login", "status": 401, "duration_ms": 184.7}
+{"timestamp": "2026-12-03T17:35:02.789+00:00", "level": "INFO", "service": "api", "request_id": "ebe6db332e034d0880323c4d9c9b6d77", "logger": "paynudge.api.middleware", "message": "request handled", "method": "POST", "route": "/v1/auth/login", "status": 429, "duration_ms": 9.1}
+
+$ docker compose logs api | grep -c -e EMAIL -e PASSWORD -e TOKEN   (expect 0)
+0

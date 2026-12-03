@@ -1,0 +1,67 @@
+# PR 2 checks — captured 2026-12-03T17:35Z on branch feat/p1-auth
+
+$ make test
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+ Container paynudge-postgres-1  Running
+ Container paynudge-redis-1  Running
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /src
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 59 items
+tests/test_auth.py .................................                     [ 55%]
+tests/test_config.py ....                                                [ 62%]
+tests/test_health.py ......                                              [ 72%]
+tests/test_logging.py ............                                       [ 93%]
+tests/test_metrics.py ..                                                 [ 96%]
+tests/test_migrations.py ..                                              [100%]
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+Name                                  Stmts   Miss  Cover   Missing
+-------------------------------------------------------------------
+src/paynudge/__init__.py                  1      0   100%
+src/paynudge/api/__init__.py              0      0   100%
+src/paynudge/api/app.py                  33      0   100%
+src/paynudge/api/deps.py                 29      0   100%
+src/paynudge/api/errors.py               20      0   100%
+src/paynudge/api/middleware.py           27      0   100%
+src/paynudge/api/routes/__init__.py       0      0   100%
+src/paynudge/api/routes/auth.py          91      0   100%
+src/paynudge/api/routes/health.py        17      0   100%
+src/paynudge/auth/__init__.py             0      0   100%
+src/paynudge/auth/passwords.py           17      0   100%
+src/paynudge/auth/rate_limit.py          27      0   100%
+src/paynudge/auth/tokens.py              28      0   100%
+src/paynudge/config.py                   36      0   100%
+src/paynudge/db.py                       18      1    94%   39
+src/paynudge/health.py                   21      0   100%
+src/paynudge/logs.py                     36      0   100%
+src/paynudge/metrics.py                  10      0   100%
+src/paynudge/models.py                   15      0   100%
+src/paynudge/queue.py                     9      1    89%   25
+-------------------------------------------------------------------
+TOTAL                                   435      2    99%
+Required test coverage of 70% reached. Total coverage: 99.54%
+======================== 59 passed, 1 warning in 25.70s ========================
+
+$ make lint
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+All checks passed!
+32 files already formatted
+
+$ make config
+docker compose --file deploy/local/docker-compose.yml --profile test config --quiet && echo "compose config: OK"
+compose config: OK
+
+$ gitleaks detect --redact
+10:35PM INF 29 commits scanned.
+10:35PM INF scanned ~243414 bytes (243.41 KB) in 7.17s
+10:35PM INF no leaks found
+exit=0

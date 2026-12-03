@@ -57,6 +57,9 @@ with hashes in `apps/api/uv.lock` ([ADR 0002](adr/0002-python-dependencies-with-
 | pydantic-settings | 2.16.4 | Settings from environment variables | 2026-12-03 |
 | redis | 8.2.0 | Redis client (readiness check now, reminder queue later) | 2026-12-03 |
 | prometheus-client | 0.26.0 | `/metrics` in Prometheus format | 2026-12-03 |
+| argon2-cffi | 25.1.0 | Argon2id password hashing (FR-01) | 2026-12-03 |
+| pyjwt | 2.15.1 | Signs and verifies JWT access and refresh tokens (FR-01) | 2026-12-03 |
+| email-validator | 2.4.0 | Email syntax check behind Pydantic's `EmailStr` | 2026-12-03 |
 | uv_build | 0.13.12 | Build backend that packages `paynudge` (build time only) | 2026-12-03 |
 | pytest | 9.2.0 | Test runner (dev) | 2026-12-03 |
 | pytest-cov | 7.1.0 | Coverage measurement and the 70% gate (dev) | 2026-12-03 |
