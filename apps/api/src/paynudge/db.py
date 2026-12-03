@@ -1,9 +1,12 @@
 """Database engine and the declarative base for models."""
 
+from collections.abc import Iterator
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine, MetaData, create_engine
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Session
 
 from paynudge.config import Settings, get_settings
 
@@ -34,3 +37,9 @@ def build_engine(settings: Settings) -> Engine:
 @lru_cache
 def get_engine() -> Engine:
     return build_engine(get_settings())
+
+
+def get_session(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Session]:
+    """One session per request. Endpoints commit explicitly; anything uncommitted is rolled back."""
+    with Session(engine, expire_on_commit=False) as session:
+        yield session
