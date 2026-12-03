@@ -58,7 +58,7 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   registration, and an ADR on the refresh-token revocation limitation; then open the PR and stop.
 - What I accepted: the PR as proposed, including ADR 0006 (refresh tokens cannot be revoked
   early); reviewed and merged PR 2.
-- What I rejected and why: _to be filled in by the owner._
+- What I rejected and why: nothing.
 - What I verified myself: ran every "check it yourself" command in the PR 2 description; all
   passed. Registered and logged in through Swagger (`/docs`), and confirmed that the 6th wrong
   login in a row was answered with 429.
@@ -75,7 +75,28 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `(user_id, archived_at)` index, create / list / get / edit / archive endpoints, a shared
   tenant-scoping helper that returns 404 for another user's object, and tests with two users;
   then open the PR and stop.
+- What I accepted: the PR as proposed, including no pagination of the client list and client
+  emails that are not unique per user; reviewed and merged PR 3.
+- What I rejected and why: nothing.
+- What I verified myself: ran every "check it yourself" command in the PR 3 description; all
+  passed. Registered two users (Alice and Bob) through Swagger (`/docs`): Bob got 404 when he
+  requested Alice's client by id, and his own client list was empty.
+
+## 2026-12-04 — Phase 1 PR 4 (invoices, money in integer cents)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 4 only (branch `feat/p1-invoices`): `invoices` and `line_items`
+  tables with money in integer minor units plus an ISO 4217 code, per-user sequential invoice
+  numbers, the FR-05 status machine as tested code, tenant-scoped create / list / get / edit-draft
+  endpoints, and an ADR on money and numbering; then open the PR and stop.
 - What I accepted: _to be filled in by the owner after review._
 - What I rejected and why: _to be filled in by the owner after review._
 - What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 3 description._
+  commands in the PR 4 description._
+- Design points the agent added beyond the plan (for review): line amounts are rounded half-up
+  per line and the total is the sum of the rounded lines; quantities must be sent as JSON
+  strings (`"1.5"`) and amounts as JSON integers, floats are refused with 422; only the 155
+  circulating ISO 4217 currencies are accepted, generated from the official SIX list; responses
+  include `minor_units` so JPY (0) and KWD (3) display correctly; creating an invoice for an
+  archived client returns 409; the invoice-number lock is proven by a two-transaction test
+  (ADR 0007).
