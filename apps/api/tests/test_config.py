@@ -12,6 +12,12 @@ def test_database_password_is_required(monkeypatch: pytest.MonkeyPatch) -> None:
         Settings()  # type: ignore[call-arg]
 
 
+def test_short_jwt_secret_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "too-short")
+    with pytest.raises(ValidationError, match="jwt_secret"):
+        Settings()  # type: ignore[call-arg]
+
+
 def test_settings_are_read_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DB_PASSWORD", "example-only")
     monkeypatch.setenv("DB_HOST", "db.internal")
