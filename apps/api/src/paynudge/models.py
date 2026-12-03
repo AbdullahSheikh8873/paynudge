@@ -6,6 +6,7 @@ Alembic reads ``Base.metadata`` from here, so every model must be defined or imp
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from sqlalchemy import (
     CHAR,
@@ -28,8 +29,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from paynudge.db import Base
 from paynudge.invoice_status import InvoiceStatus
+from paynudge.reminder_enums import ReminderKind, ReminderStatus
 
-__all__ = ["Base", "Client", "Invoice", "LineItem", "User"]
+__all__ = ["Base", "Client", "Invoice", "LineItem", "Reminder", "User"]
 
 
 class User(Base):
@@ -124,3 +126,36 @@ class LineItem(Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3))
     unit_price_cents: Mapped[int] = mapped_column(BigInteger)
     position: Mapped[int] = mapped_column(Integer)
+
+
+def _pg_enum[E: StrEnum](enum_class: type[E], name: str) -> Enum:
+    return Enum(enum_class, name=name, values_callable=lambda members: [m.value for m in members])
+
+
+class Reminder(Base):
+    """One scheduled reminder email (FR-07). See paynudge/reminders.py."""
+
+    __tablename__ = "reminders"
+    __table_args__ = (
+        # The idempotency guarantee: one reminder of each kind per invoice, enforced by the
+        # database, whatever the application does.
+        UniqueConstraint("invoice_id", "kind"),
+        # The scheduler's query: pending reminders whose time has come.
+        Index("ix_reminders_status_scheduled_for", "status", "scheduled_for"),
+        CheckConstraint("attempts >= 0", name="attempts_non_negative"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    invoice_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("invoices.id", ondelete="CASCADE"))
+    kind: Mapped[ReminderKind] = mapped_column(_pg_enum(ReminderKind, "reminder_kind"))
+    scheduled_for: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[ReminderStatus] = mapped_column(
+        _pg_enum(ReminderStatus, "reminder_status"),
+        default=ReminderStatus.PENDING,
+        server_default=ReminderStatus.PENDING.value,
+    )
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
