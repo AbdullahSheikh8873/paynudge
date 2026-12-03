@@ -1,4 +1,4 @@
-# P0-AC-01 tool versions — captured 2026-12-02T23:23:59Z inside WSL
+# P0-AC-01 tool versions — captured 2026-12-03T15:51:02Z inside WSL
 $ uname -sr
 Linux 6.6.87.2-microsoft-standard-WSL2
 $ lsb_release -ds
@@ -34,9 +34,7 @@ Server:
   GitCommit:        
 
 $ docker compose version
-docker: unknown command: docker compose
-
-Run 'docker --help' for more information
+Docker Compose version 2.40.3+ds1-0ubuntu1~24.04.1
 
 $ aws --version
 aws-cli/2.36.6 Python/3.14.6 Linux/6.6.87.2-microsoft-standard-WSL2 exe/x86_64.ubuntu.24
@@ -56,7 +54,7 @@ ansible [core 2.16.3]
   ansible python module location = /usr/lib/python3/dist-packages/ansible
   ansible collection location = /home/abdullah/.ansible/collections:/usr/share/ansible/collections
   executable location = /usr/bin/ansible
-  python version = 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0] (/usr/bin/python3)
+  python version = 3.12.3 (main, Nov 25 2026, 18:13:16) [GCC 13.3.0] (/usr/bin/python3)
   jinja version = 3.1.2
   libyaml = True
 
