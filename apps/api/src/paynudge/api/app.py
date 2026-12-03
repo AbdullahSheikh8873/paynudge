@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from paynudge import __version__
 from paynudge.api.errors import register_error_handlers
 from paynudge.api.middleware import request_context
-from paynudge.api.routes import auth, health
+from paynudge.api.routes import auth, clients, health
 from paynudge.config import Settings, get_settings
 from paynudge.logs import configure_logging
 from paynudge.metrics import start_metrics_server
@@ -50,4 +50,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(clients.router)
     return app

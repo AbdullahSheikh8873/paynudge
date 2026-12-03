@@ -105,6 +105,21 @@ def register_user(client: TestClient) -> Callable[..., dict[str, Any]]:
 
 
 @pytest.fixture
+def auth_headers(
+    register_user: Callable[..., dict[str, Any]],
+    login_tokens: Callable[[str, str], dict[str, Any]],
+) -> Callable[[], dict[str, str]]:
+    """Register a fresh user and return their ``Authorization`` header."""
+
+    def make() -> dict[str, str]:
+        user = register_user()
+        tokens = login_tokens(user["email"], user["password"])
+        return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+    return make
+
+
+@pytest.fixture
 def login_tokens(client: TestClient) -> Callable[[str, str], dict[str, Any]]:
     def login(email: str, password: str = DEFAULT_PASSWORD) -> dict[str, Any]:
         response = client.post("/v1/auth/login", json={"email": email, "password": password})

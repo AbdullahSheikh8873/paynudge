@@ -29,6 +29,11 @@ Authentication: `POST /v1/auth/register`, `/login` and `/refresh`. Passwords are
 Argon2id; access tokens last 15 minutes and refresh tokens 7 days. Refresh tokens cannot be
 revoked early — see [ADR 0006](docs/adr/0006-stateless-refresh-tokens.md).
 
+Clients: `GET POST /v1/clients`, `GET PATCH DELETE /v1/clients/{id}`. `DELETE` archives the
+client (it is hidden from the list unless `?include_archived=true`); clients are never deleted.
+Every query is scoped to the logged-in user: another user's id returns **404**, exactly like an
+id that does not exist.
+
 Prometheus metrics are served on port 9100 inside the Compose network only
 ([ADR 0004](docs/adr/0004-metrics-on-internal-port.md)).
 Local passwords are generated on first run and never committed
