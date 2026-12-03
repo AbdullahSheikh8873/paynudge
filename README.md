@@ -23,7 +23,11 @@ make down    # stop everything (the database volume is kept)
 |---|---|
 | <http://localhost:8000/healthz> | Liveness: the API process is up |
 | <http://localhost:8000/readyz> | Readiness: PostgreSQL and Redis are reachable (503 if not) |
-| <http://localhost:8000/docs> | Interactive API documentation |
+| <http://localhost:8000/docs> | Interactive API documentation (register, log in, then **Authorize** with the access token) |
+
+Authentication: `POST /v1/auth/register`, `/login` and `/refresh`. Passwords are hashed with
+Argon2id; access tokens last 15 minutes and refresh tokens 7 days. Refresh tokens cannot be
+revoked early — see [ADR 0006](docs/adr/0006-stateless-refresh-tokens.md).
 
 Prometheus metrics are served on port 9100 inside the Compose network only
 ([ADR 0004](docs/adr/0004-metrics-on-internal-port.md)).

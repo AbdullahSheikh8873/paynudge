@@ -9,11 +9,14 @@ license = "MIT"
 # docs/versions.md.
 dependencies = [
     "alembic==1.20.1",
+    "argon2-cffi==25.1.0",
+    "email-validator==2.4.0",
     "fastapi==0.165.1",
     "prometheus-client==0.26.0",
     "psycopg[binary]==3.3.9",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "pyjwt==2.15.1",
     "redis==8.2.0",
     "sqlalchemy==2.1.9",
     "uvicorn==0.55.0",
@@ -55,7 +58,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
 # The local alembic/ folder would otherwise make ruff treat the alembic library as first-party.
-known-first-party = ["paynudge"]
+known-first-party = ["paynudge", "support"]
 known-third-party = ["alembic"]
 
 [tool.ruff.lint.per-file-ignores]

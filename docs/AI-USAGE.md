@@ -38,9 +38,30 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - What I accepted: the nine-PR plan and all recommended answers (uv for locking, a separate worker
   image, httpOnly cookies, generated local secrets, metrics on an internal port, start on
   4 December); ADRs 0002–0005.
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR description._
+- What I rejected and why: switching the test client from `httpx` to `httpx2` after Starlette's
+  deprecation warning — tests pass with `httpx`, and a new library is not worth it until the
+  warning turns into a failure. Kept `httpx` for now.
+- What I verified myself: ran every "check it yourself" command in the PR 1 description
+  (`make up`, `/healthz`, `/readyz` with Postgres stopped, metrics port not reachable from the
+  host, non-root user, JSON logs, `make test`, `make lint`, `make config`, `gitleaks detect`);
+  all passed. Reviewed and merged PR 1.
 - Problems the agent found and fixed during the work: uvicorn's access log printed raw URLs
   (would leak public invoice tokens later), so it is now disabled in favour of the middleware's
   own access line that logs only the route template.
+
+## 2026-12-03 — Phase 1 PR 2 (authentication)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 2 only (branch `feat/p1-auth`): `users` table with a case-insensitive
+  email, register / login / refresh endpoints, Argon2id password hashing, 15-minute access and
+  7-day refresh JWTs, a `current_user` dependency, Redis-based rate limiting of login and
+  registration, and an ADR on the refresh-token revocation limitation; then open the PR and stop.
+- What I accepted: _to be filled in by the owner after review._
+- What I rejected and why: _to be filled in by the owner after review._
+- What I verified myself: _to be filled in by the owner after running the "check it yourself"
+  commands in the PR 2 description._
+- Design points the agent added beyond the plan (for review): unknown emails still cost one
+  Argon2 verification so response time does not reveal registered emails; validation errors no
+  longer echo the rejected value (so a rejected password is never sent back); login fails
+  closed with 503 if Redis is down; weak or outdated password hashes are upgraded at login;
+  an `alembic check` test fails if a model changes without a migration.

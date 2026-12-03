@@ -13,6 +13,7 @@ x-app-environment: &app-environment
   DB_PASSWORD: ${POSTGRES_PASSWORD:?run `make env` to create deploy/local/.env}
   REDIS_HOST: redis
   REDIS_PORT: "6379"
+  JWT_SECRET: ${JWT_SECRET:?run `make env` to create deploy/local/.env}
 
 # SEC-11: application containers drop every Linux capability, cannot gain new privileges
 # and run with a read-only root filesystem.

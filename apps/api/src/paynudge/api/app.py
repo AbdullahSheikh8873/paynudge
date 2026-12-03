@@ -11,8 +11,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from paynudge import __version__
+from paynudge.api.errors import register_error_handlers
 from paynudge.api.middleware import request_context
-from paynudge.api.routes import health
+from paynudge.api.routes import auth, health
 from paynudge.config import Settings, get_settings
 from paynudge.logs import configure_logging
 from paynudge.metrics import start_metrics_server
@@ -44,6 +45,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         log.info("api stopped")
 
     app = FastAPI(title="PayNudge API", version=__version__, lifespan=lifespan)
+    app.state.settings = settings
     app.middleware("http")(request_context)
+    register_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app
