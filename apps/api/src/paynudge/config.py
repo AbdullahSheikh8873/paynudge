@@ -49,6 +49,18 @@ class Settings(BaseSettings):
     registrations_per_ip: int = 10
     registration_window_seconds: int = 600
 
+    # Email delivery (FR-14): "smtp" sends to Mailpit locally; "ses" uses the Amazon SES API with
+    # the EC2 instance role, so no email password exists anywhere (ADR 0008).
+    email_backend: Literal["smtp", "ses"] = "smtp"
+    email_from: str = "PayNudge <no-reply@paynudge.localhost>"
+    smtp_host: str = "mailpit"
+    smtp_port: int = 1025
+    email_timeout_seconds: float = 10.0
+    aws_region: str = "ap-southeast-1"
+
+    # Base address of the web app; the client's public link is {public_base_url}/i/{token}.
+    public_base_url: str = Field(default="http://localhost:3000", pattern=r"^https?://[^/\s]+$")
+
     @property
     def database_url(self) -> URL:
         return URL.create(
