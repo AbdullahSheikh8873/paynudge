@@ -1,0 +1,12 @@
+# P0-AC-05 — captured 2026-12-02T23:26:08Z
+$ pre-commit run --all-files
+fix end of files.........................................................Passed
+trim trailing whitespace.................................................Passed
+mixed line ending........................................................Passed
+check yaml...............................................................Passed
+check for merge conflicts................................................Passed
+check for added large files..............................................Passed
+detect private key.......................................................Passed
+Detect hardcoded secrets.................................................Passed
+Terraform fmt........................................(no files to check)Skipped
+exit code: 0

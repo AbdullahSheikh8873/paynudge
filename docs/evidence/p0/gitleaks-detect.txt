@@ -1,0 +1,6 @@
+# gitleaks detect — captured 2026-12-02T23:26:14Z
+$ gitleaks detect --source . --redact --no-color
+4:26AM INF 10 commits scanned.
+4:26AM INF scanned ~75829 bytes (75.83 KB) in 2.38s
+4:26AM INF no leaks found
+exit code: 0

@@ -12,3 +12,16 @@ __pycache__/
 node_modules/
 .venv/
 .DS_Store
+.terraform.tfstate.lock.info
+crash.log
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.next/
+*.log
+.idea/
+.vscode/
+Thumbs.db
