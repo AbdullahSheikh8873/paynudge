@@ -56,12 +56,26 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   email, register / login / refresh endpoints, Argon2id password hashing, 15-minute access and
   7-day refresh JWTs, a `current_user` dependency, Redis-based rate limiting of login and
   registration, and an ADR on the refresh-token revocation limitation; then open the PR and stop.
-- What I accepted: _to be filled in by the owner after review._
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 2 description._
+- What I accepted: the PR as proposed, including ADR 0006 (refresh tokens cannot be revoked
+  early); reviewed and merged PR 2.
+- What I rejected and why: _to be filled in by the owner._
+- What I verified myself: ran every "check it yourself" command in the PR 2 description; all
+  passed. Registered and logged in through Swagger (`/docs`), and confirmed that the 6th wrong
+  login in a row was answered with 429.
 - Design points the agent added beyond the plan (for review): unknown emails still cost one
   Argon2 verification so response time does not reveal registered emails; validation errors no
   longer echo the rejected value (so a rejected password is never sent back); login fails
   closed with 503 if Redis is down; weak or outdated password hashes are upgraded at login;
   an `alembic check` test fails if a model changes without a migration.
+
+## 2026-12-03 — Phase 1 PR 3 (clients)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 3 only (branch `feat/p1-clients`): `clients` table with the
+  `(user_id, archived_at)` index, create / list / get / edit / archive endpoints, a shared
+  tenant-scoping helper that returns 404 for another user's object, and tests with two users;
+  then open the PR and stop.
+- What I accepted: _to be filled in by the owner after review._
+- What I rejected and why: _to be filled in by the owner after review._
+- What I verified myself: _to be filled in by the owner after running the "check it yourself"
+  commands in the PR 3 description._
