@@ -19,11 +19,12 @@ from redis import Redis
 from sqlalchemy import Engine, create_engine, text
 
 from paynudge.api.app import create_app
+from paynudge.api.deps import get_email_sender
 from paynudge.config import Settings, get_settings
 from paynudge.db import build_engine, get_engine
 from paynudge.models import Base
 from paynudge.queue import build_redis, get_redis
-from support import DEFAULT_PASSWORD
+from support import DEFAULT_PASSWORD, RecordingSender
 
 API_ROOT = Path(__file__).resolve().parents[1]
 
@@ -76,10 +77,19 @@ def redis_client(settings: Settings) -> Iterator[Redis]:
 
 
 @pytest.fixture
-def app(settings: Settings, engine: Engine, redis_client: Redis) -> FastAPI:
+def mailer() -> RecordingSender:
+    """Captures the emails the API sends. Mailpit itself is tested in test_mailer.py."""
+    return RecordingSender()
+
+
+@pytest.fixture
+def app(
+    settings: Settings, engine: Engine, redis_client: Redis, mailer: RecordingSender
+) -> FastAPI:
     app = create_app(settings)
     app.dependency_overrides[get_engine] = lambda: engine
     app.dependency_overrides[get_redis] = lambda: redis_client
+    app.dependency_overrides[get_email_sender] = lambda: mailer
     return app
 
 

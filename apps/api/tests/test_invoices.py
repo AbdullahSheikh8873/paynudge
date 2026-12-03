@@ -3,7 +3,7 @@
 import threading
 import time
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -13,40 +13,9 @@ from sqlalchemy.orm import Session
 
 from paynudge.invoice_numbers import next_invoice_number
 from paynudge.models import Client, Invoice
+from support import TODAY, Headers, invoice_body, new_client, new_invoice
 
-Headers = dict[str, str]
-TODAY = datetime.now(UTC).date()
 YEAR = TODAY.year
-
-
-def new_client(client: TestClient, headers: Headers, name: str = "Jane Doe") -> str:
-    response = client.post(
-        "/v1/clients", json={"name": name, "email": "jane@acme.example"}, headers=headers
-    )
-    assert response.status_code == 201, response.text
-    return response.json()["id"]
-
-
-def invoice_body(client_id: str, **overrides: Any) -> dict[str, Any]:
-    return {
-        "client_id": client_id,
-        "currency": "EUR",
-        "due_date": str(TODAY + timedelta(days=14)),
-        "line_items": [
-            {"description": "Logo design", "quantity": "3", "unit_price_cents": 1210},
-            {"description": "Consulting hours", "quantity": "1.5", "unit_price_cents": 8000},
-        ],
-        **overrides,
-    }
-
-
-def new_invoice(client: TestClient, headers: Headers, **overrides: Any) -> dict[str, Any]:
-    client_id = overrides.pop("client_id", None) or new_client(client, headers)
-    response = client.post(
-        "/v1/invoices", json=invoice_body(client_id, **overrides), headers=headers
-    )
-    assert response.status_code == 201, response.text
-    return response.json()
 
 
 # --- create and money (FR-04) -------------------------------------------------------------

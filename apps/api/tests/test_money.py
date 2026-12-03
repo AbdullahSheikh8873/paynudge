@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 
 from paynudge.currencies import ISO_4217_PUBLISHED, MINOR_UNITS, is_currency
-from paynudge.money import line_amount_cents, total_cents
+from paynudge.money import format_amount, line_amount_cents, total_cents
 
 
 @pytest.mark.parametrize(
@@ -46,6 +46,28 @@ def test_float_classic_is_exact_here() -> None:
 def test_floats_and_other_types_are_refused(quantity: object, unit_price_cents: object) -> None:
     with pytest.raises(TypeError):
         line_amount_cents(quantity, unit_price_cents)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("amount", "currency", "expected"),
+    [
+        (15630, "EUR", "156.30 EUR"),
+        (5, "EUR", "0.05 EUR"),
+        (123456789, "USD", "1,234,567.89 USD"),
+        (30000, "JPY", "30,000 JPY"),
+        (1500, "KWD", "1.500 KWD"),
+        (-250, "EUR", "-2.50 EUR"),
+    ],
+)
+def test_format_amount_uses_the_currency_minor_units(
+    amount: int, currency: str, expected: str
+) -> None:
+    assert format_amount(amount, currency) == expected
+
+
+def test_format_amount_refuses_a_float() -> None:
+    with pytest.raises(TypeError):
+        format_amount(156.3, "EUR")  # type: ignore[arg-type]
 
 
 def test_currency_list_has_the_expected_minor_units() -> None:
