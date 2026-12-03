@@ -1,0 +1,63 @@
+[project]
+name = "paynudge"
+version = "0.1.0"
+description = "PayNudge API, reminder worker and scheduler"
+readme = "README.md"
+requires-python = "==3.12.*"
+license = "MIT"
+# Exact pins. uv.lock pins every transitive dependency with hashes; versions are recorded in
+# docs/versions.md.
+dependencies = [
+    "alembic==1.20.1",
+    "fastapi==0.165.1",
+    "prometheus-client==0.26.0",
+    "psycopg[binary]==3.3.9",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "redis==8.2.0",
+    "sqlalchemy==2.1.9",
+    "uvicorn==0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx==0.29.0",
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "ruff==0.17.6",
+]
+
+[build-system]
+requires = ["uv_build==0.13.12"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = "==0.13.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = [
+    "--strict-markers",
+    "--cov=paynudge",
+    "--cov-report=term-missing",
+    "--cov-fail-under=70",
+]
+
+[tool.coverage.run]
+source = ["paynudge"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+# The local alembic/ folder would otherwise make ruff treat the alembic library as first-party.
+known-first-party = ["paynudge"]
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+# assert is how pytest checks things; tests use obvious fake passwords such as "example-only".
+"tests/**" = ["S101", "S105", "S106"]

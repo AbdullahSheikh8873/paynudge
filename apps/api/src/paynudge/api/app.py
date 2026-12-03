@@ -1,0 +1,49 @@
+"""FastAPI application factory.
+
+Run with: ``uvicorn --factory paynudge.api.app:create_app``. A factory (rather than a module-level
+``app``) means importing this module never reads the environment or connects to anything.
+"""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from paynudge import __version__
+from paynudge.api.middleware import request_context
+from paynudge.api.routes import health
+from paynudge.config import Settings, get_settings
+from paynudge.logs import configure_logging
+from paynudge.metrics import start_metrics_server
+
+log = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.service_name, settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        metrics_server = None
+        if settings.metrics_enabled:
+            metrics_server, _thread = start_metrics_server(settings.metrics_port)
+        log.info(
+            "api started",
+            extra={
+                "app_env": settings.app_env,
+                "version": __version__,
+                "metrics_port": settings.metrics_port if settings.metrics_enabled else None,
+            },
+        )
+        yield
+        if metrics_server is not None:
+            metrics_server.shutdown()
+            metrics_server.server_close()
+        log.info("api stopped")
+
+    app = FastAPI(title="PayNudge API", version=__version__, lifespan=lifespan)
+    app.middleware("http")(request_context)
+    app.include_router(health.router)
+    return app
