@@ -1,0 +1,109 @@
+# PayNudge local stack. Start it from the repository root with `make up`.
+# Images are pinned by digest (docs/versions.md). Values such as POSTGRES_PASSWORD come from
+# deploy/local/.env, which `make env` generates with random values and which Git ignores.
+name: paynudge
+
+x-app-environment: &app-environment
+  APP_ENV: local
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: paynudge
+  DB_USER: paynudge
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?run `make env` to create deploy/local/.env}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+
+# SEC-11: application containers drop every Linux capability, cannot gain new privileges
+# and run with a read-only root filesystem.
+x-app-hardening: &app-hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: [/tmp]
+
+services:
+  postgres:
+    image: postgres:19.0-alpine3.24@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      POSTGRES_DB: paynudge
+      POSTGRES_USER: paynudge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run `make env` to create deploy/local/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username=paynudge", "--dbname=paynudge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # No published port: reach it with `docker compose exec postgres psql -U paynudge`.
+
+  redis:
+    image: redis:8.12.0-alpine3.23@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Runs `alembic upgrade head` once and exits. The API starts only after it succeeds.
+  migrations:
+    build:
+      context: ../../apps/api
+      target: runtime
+    image: paynudge-api:local
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: migrations
+    <<: *app-hardening
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: paynudge-api:local
+    pull_policy: never
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: api
+    <<: *app-hardening
+    ports:
+      # Published on the loopback interface only. Port 9100 (metrics) is never published.
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # `make test` and `make lint` only. Uses its own database (paynudge_test) and Redis db 15.
+  api-test:
+    profiles: [test]
+    build:
+      context: ../../apps/api
+      target: test
+    image: paynudge-api:test
+    environment:
+      <<: *app-environment
+      APP_ENV: test
+      SERVICE_NAME: api-test
+      DB_NAME: paynudge_test
+      REDIS_DB: "15"
+      METRICS_ENABLED: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
