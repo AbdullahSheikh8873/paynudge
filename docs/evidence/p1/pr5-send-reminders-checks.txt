@@ -1,0 +1,165 @@
+# PR 5 send and reminder checks — captured 2026-12-03T23:36Z on branch feat/p1-send-reminders
+
+$ make up
+ Container paynudge-postgres-1  Healthy
+ Container paynudge-mailpit-1  Healthy
+ Container paynudge-redis-1  Healthy
+ Container paynudge-migrations-1  Exited
+ Container paynudge-api-1  Healthy
+
+$ docker compose logs migrations | grep upgrade
+Running upgrade 0004 -> 0005, reminders (US-06, FR-07, FR-09, FR-10).
+
+$ psql: \d reminders
+                                   Table "public.reminders"
+    Column     |           Type           | Collation | Nullable |          Default           
+---------------+--------------------------+-----------+----------+----------------------------
+ id            | uuid                     |           | not null | gen_random_uuid()
+ invoice_id    | uuid                     |           | not null | 
+ kind          | reminder_kind            |           | not null | 
+ scheduled_for | timestamp with time zone |           | not null | 
+ status        | reminder_status          |           | not null | 'pending'::reminder_status
+ attempts      | integer                  |           | not null | 0
+ sent_at       | timestamp with time zone |           |          | 
+ last_error    | text                     |           |          | 
+Indexes:
+    "pk_reminders" PRIMARY KEY, btree (id)
+    "ix_reminders_status_scheduled_for" btree (status, scheduled_for)
+    "uq_reminders_invoice_id_kind" UNIQUE CONSTRAINT, btree (invoice_id, kind)
+Check constraints:
+    "ck_reminders_attempts_non_negative" CHECK (attempts >= 0)
+Foreign-key constraints:
+    "fk_reminders_invoice_id_invoices" FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+
+$ published ports (Mailpit: web UI on loopback only, SMTP 1025 not published)
+api: 127.0.0.1:8000->8000/tcp, 9100/tcp
+mailpit: 1025/tcp, 1110/tcp, 127.0.0.1:8025->8025/tcp
+postgres: 5432/tcp
+redis: 6379/tcp
+
+$ curl localhost:1025 (Mailpit SMTP from the host: expect connection refused)
+curl: (7) Failed to connect to localhost port 1025 after 0 ms: Couldn't connect to server
+$ docker inspect: user of each running container
+api: 10001:10001
+mailpit:
+# ^ first capture: the Mailpit image runs as root by default. Fixed with `user: "65534:65534"`
+#   in docker-compose.yml, then re-captured at 2026-12-03T23:41Z:
+$ docker inspect --format '{{.Config.User}}' mailpit; docker compose exec mailpit id
+mailpit user: 65534:65534
+uid=65534(nobody) gid=65534(nobody) groups=65534(nobody)
+mailpit UI HTTP 200
+
+# Two users registered and logged in: Alice and Bob (tokens kept in shell variables only)
+
+$ Alice: POST /v1/invoices/{id}/send
+{"number":"INV-2026-0001","status":"sent","sent_at":true,"total_cents":15630,"has_public_token_field":false}
+$ psql: the 4 reminders (FR-07: -3, 0, +3, +7 days at 09:00 UTC)
+   kind    |     scheduled_for      | status  | attempts 
+-----------+------------------------+---------+----------
+ before_3d | 2026-12-14 09:00:00+00 | pending |        0
+ due       | 2026-12-17 09:00:00+00 | pending |        0
+ after_3d  | 2026-12-20 09:00:00+00 | pending |        0
+ after_7d  | 2026-12-24 09:00:00+00 | pending |        0
+(4 rows)
+
+$ psql: token length and randomness source (secrets.token_urlsafe(32) = 43 characters)
+    number     | status | token_length 
+---------------+--------+--------------
+ INV-2026-0001 | sent   |           43
+(1 row)
+
+$ Mailpit: messages to the client
+{"Subject":"Invoice INV-2026-0001 from Alice","To":["jane-1796340997@acme.example"],"ReplyTo":["alice-1796340997@example.com"]}
+$ Mailpit: the email text (token replaced by <token> in this file)
+Hello Jane Doe,
+
+Alice has sent you invoice INV-2026-0001 for 156.30 EUR, due on 2026-12-17.
+
+View the invoice: http://localhost:3000/i/<token>
+
+Reply to this email to contact Alice.
+
+
+$ Alice: send the same invoice again -> 409, still 4 reminders, still 1 email
+{"detail":"Invoice is sent"}  HTTP 409
+4 reminders
+1 email(s) in Mailpit
+
+$ psql: the database itself refuses a duplicate (invoice_id, kind)
+ERROR:  duplicate key value violates unique constraint "uq_reminders_invoice_id_kind"
+DETAIL:  Key (invoice_id, kind)=(6d69b378-6ad7-45ee-b188-da1aee99aab8, due) already exists.
+
+$ Anyone, no login: GET /v1/public/invoices/<token>
+HTTP/1.1 200 OK
+cache-control: no-store
+referrer-policy: no-referrer
+x-robots-tag: noindex, nofollow
+{"number":"INV-2026-0001","status":"sent","from_name":"Alice","client_name":"Jane Doe","currency":"EUR","minor_units":2,"total_cents":15630,"issue_date":"2026-12-03","due_date":"2026-12-17","line_items":[{"description":"Logo design","quantity":"3","unit_price_cents":1210,"amount_cents":3630},{"description":"Consulting hours","quantity":"1.5","unit_price_cents":8000,"amount_cents":12000}]}
+$ unknown token -> 404
+{"detail":"Not found"}  HTTP 404
+
+$ Bob: send / mark-paid / pause Alice's invoice -> 404
+send      {"detail":"Not found"}  HTTP 404
+mark-paid {"detail":"Not found"}  HTTP 404
+pause     {"detail":"Not found"}  HTTP 404
+resume    {"detail":"Not found"}  HTTP 404
+
+$ Alice: pause -> reminders cancelled
+{"paused":true}  HTTP 200
+   kind    |     scheduled_for      |  status   | attempts 
+-----------+------------------------+-----------+----------
+ before_3d | 2026-12-14 09:00:00+00 | cancelled |        0
+ due       | 2026-12-17 09:00:00+00 | cancelled |        0
+ after_3d  | 2026-12-20 09:00:00+00 | cancelled |        0
+ after_7d  | 2026-12-24 09:00:00+00 | cancelled |        0
+(4 rows)
+
+$ Alice: resume -> future reminders pending again
+{"paused":false}  HTTP 200
+   kind    |     scheduled_for      | status  | attempts 
+-----------+------------------------+---------+----------
+ before_3d | 2026-12-14 09:00:00+00 | pending |        0
+ due       | 2026-12-17 09:00:00+00 | pending |        0
+ after_3d  | 2026-12-20 09:00:00+00 | pending |        0
+ after_7d  | 2026-12-24 09:00:00+00 | pending |        0
+(4 rows)
+
+$ Alice: mark-paid -> status paid, unsent reminders cancelled
+{"status":"paid"}  HTTP 200
+   kind    |     scheduled_for      |  status   | attempts 
+-----------+------------------------+-----------+----------
+ before_3d | 2026-12-14 09:00:00+00 | cancelled |        0
+ due       | 2026-12-17 09:00:00+00 | cancelled |        0
+ after_3d  | 2026-12-20 09:00:00+00 | cancelled |        0
+ after_7d  | 2026-12-24 09:00:00+00 | cancelled |        0
+(4 rows)
+
+$ Alice: mark-paid again -> 409
+{"detail":"Invoice is paid"}  HTTP 409
+
+$ Email failure: stop Mailpit, send a new invoice -> 502, invoice stays a draft
+ Container paynudge-mailpit-1  Stopping
+ Container paynudge-mailpit-1  Stopped
+{"detail":"The email could not be sent. The invoice is still a draft; try again later."}  HTTP 502
+INV-2026-0002 draft, token set: false, reminders: 0
+ Container paynudge-mailpit-1  Starting
+ Container paynudge-mailpit-1  Started
+ Container paynudge-mailpit-1  Healthy
+$ Mailpit back: send again -> 200
+{"status":"sent"}  HTTP 200
+
+$ make seed (twice: the second run changes nothing)
+{"level": "INFO", "service": "seed", "request_id": null, "logger": "paynudge.seed", "message": "demo data created", "clients": 2, "invoices": 3}
+Log in as demo@example.com. The password is DEMO_PASSWORD in deploy/local/.env.
+{"level": "INFO", "service": "seed", "request_id": null, "logger": "paynudge.seed", "message": "demo user already exists; nothing changed"}
+$ psql: demo data
+    number     | status | currency | total_cents | reminders 
+---------------+--------+----------+-------------+-----------
+ INV-2026-0001 | draft  | EUR      |      250000 |         0
+ INV-2026-0002 | sent   | EUR      |       15630 |         4
+ INV-2026-0003 | paid   | USD      |       60000 |         4
+(3 rows)
+
+
+$ app logs contain no public token
+not found (good)
