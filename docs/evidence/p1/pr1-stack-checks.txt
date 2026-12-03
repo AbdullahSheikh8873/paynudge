@@ -1,0 +1,88 @@
+# PR 1 stack checks — captured 2026-12-03T16:52Z
+
+$ time make up   (images already built; first build on a clean machine takes longer)
+ Container paynudge-postgres-1  Waiting
+ Container paynudge-redis-1  Waiting
+ Container paynudge-migrations-1  Exited
+ Container paynudge-postgres-1  Healthy
+ Container paynudge-redis-1  Healthy
+ Container paynudge-api-1  Healthy
+elapsed: 21s
+
+$ make ps
+SERVICE      STATUS
+api          Up 5 seconds (healthy)
+migrations   Exited (0) 6 seconds ago
+postgres     Up 13 seconds (healthy)
+redis        Up 13 seconds (healthy)
+
+$ curl -i localhost:8000/healthz
+HTTP/1.1 200 OK
+date: Thu, 03 Dec 2026 16:53:12 GMT
+server: uvicorn
+content-length: 15
+content-type: application/json
+x-request-id: 22a06f19cb714a6ab4585a77bf593138
+
+{"status":"ok"}
+
+$ curl localhost:8000/readyz
+{"status":"ready","checks":{"database":"ok","queue":"ok"}}
+
+$ docker inspect (user, read-only root filesystem, dropped capabilities)
+migrations: User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL]
+api: User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL]
+
+$ docker compose exec api id
+uid=10001(app) gid=10001(app) groups=10001(app)
+
+$ curl -m 3 localhost:9100/metrics   (from the host: must fail)
+curl: (7) Failed to connect to localhost port 9100 after 0 ms: Couldn't connect to server
+
+$ curl localhost:8000/metrics   (API port: must be 404)
+HTTP 404
+
+$ metrics from inside the api container (port 9100)
+paynudge_http_requests_total{method="GET",route="/healthz",status="200"} 2.0
+paynudge_http_requests_total{method="GET",route="/readyz",status="200"} 1.0
+paynudge_http_requests_total{method="GET",route="unmatched",status="404"} 1.0
+
+$ docker compose logs migrations
+{"timestamp": "2026-12-03T16:53:07.248+00:00", "level": "INFO", "service": "migrations", "request_id": null, "logger": "alembic.runtime.migration", "message": "Context impl PostgresqlImpl."}
+{"timestamp": "2026-12-03T16:53:07.248+00:00", "level": "INFO", "service": "migrations", "request_id": null, "logger": "alembic.runtime.migration", "message": "Will assume transactional DDL."}
+
+$ docker compose logs api | tail -3
+{"timestamp": "2026-12-03T16:53:13.631+00:00", "level": "INFO", "service": "api", "request_id": "22a06f19cb714a6ab4585a77bf593138", "logger": "paynudge.api.middleware", "message": "request handled", "method": "GET", "route": "/healthz", "status": 200, "duration_ms": 1.1}
+{"timestamp": "2026-12-03T16:53:13.788+00:00", "level": "INFO", "service": "api", "request_id": "a1d270a3fb76419ba794ba018d942e40", "logger": "paynudge.api.middleware", "message": "request handled", "method": "GET", "route": "/readyz", "status": 200, "duration_ms": 145.6}
+{"timestamp": "2026-12-03T16:53:14.456+00:00", "level": "INFO", "service": "api", "request_id": "26701d9f852b4b9fa31bcdd84cbbb51a", "logger": "paynudge.api.middleware", "message": "request handled", "method": "GET", "route": "unmatched", "status": 404, "duration_ms": 0.3}
+
+$ docker compose stop postgres; curl localhost:8000/readyz
+{"status":"not_ready","checks":{"database":"fail","queue":"ok"}}
+HTTP 503
+
+$ docker image ls paynudge-api:local   (containerd store: DISK USAGE = unpacked + compressed)
+WARNING: This output is designed for human readability. For machine-readable output, please use --format.
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+paynudge-api:local   03090b0a8e84        280MB         66.7MB   U    
+
+$ docker history paynudge-api:local   (unpacked size per layer)
+0B	CMD ["uvicorn" "--factory" "paynudge.api.app…
+0B	HEALTHCHECK &{["CMD" "python" "-c" "import u…
+0B	EXPOSE [8000/tcp 9100/tcp]
+0B	USER 10001:10001
+0B	ENV PATH=/opt/venv/bin:/usr/local/bin:/usr/l…
+28.7kB	COPY alembic ./alembic # buildkit
+12.3kB	COPY alembic.ini ./ # buildkit
+8.19kB	WORKDIR /app
+74.4MB	COPY /opt/venv /opt/venv # buildkit
+4.68MB	RUN /bin/sh -c python -m pip uninstall --yes…
+0B	CMD ["python3"]
+16.4kB	RUN /bin/sh -c set -eux;  for src in idle3 p…
+41.4MB	RUN /bin/sh -c set -eux;   savedAptMark="$(a…
+0B	ENV PYTHON_SHA256=b5796915dc45ff745cfb4e990a…
+0B	ENV PYTHON_VERSION=3.12.16
+0B	ENV GPG_KEY=7169605F62C751356D054A26A821E680…
+4.93MB	RUN /bin/sh -c set -eux;  apt-get update;  a…
+0B	ENV LANG=C.UTF-8
+0B	ENV PATH=/usr/local/bin:/usr/local/sbin:/usr…
+87.7MB	# debian.sh --arch 'amd64' out/ 'trixie' '@1…

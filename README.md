@@ -3,7 +3,32 @@
 A small invoicing web application that reminds clients automatically until an invoice is paid,
 built to demonstrate production DevOps practice on AWS.
 
-> **Status:** Phase 0 — setup and foundations. Nothing is deployed yet.
+> **Status:** Phase 1 — application and containers, in progress. Nothing is deployed yet.
+
+## Quick start (local)
+
+Requirements: WSL Ubuntu with Docker and GNU Make (see [ADR 0001](docs/adr/0001-local-toolchain-in-wsl.md)).
+No Python or Node.js is needed on the host to run the stack or the tests.
+
+```bash
+make up      # create deploy/local/.env with random passwords, build, start, wait until healthy
+make ps      # every service; `migrations` shows "Exited (0)" once the schema is up to date
+make test    # pytest with coverage against real PostgreSQL and Redis containers
+make lint    # ruff
+make logs    # follow JSON logs from every service
+make down    # stop everything (the database volume is kept)
+```
+
+| URL | What |
+|---|---|
+| <http://localhost:8000/healthz> | Liveness: the API process is up |
+| <http://localhost:8000/readyz> | Readiness: PostgreSQL and Redis are reachable (503 if not) |
+| <http://localhost:8000/docs> | Interactive API documentation |
+
+Prometheus metrics are served on port 9100 inside the Compose network only
+([ADR 0004](docs/adr/0004-metrics-on-internal-port.md)).
+Local passwords are generated on first run and never committed
+([ADR 0003](docs/adr/0003-local-secrets-generated-by-make.md)).
 
 ## What this repository will contain
 

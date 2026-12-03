@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P0 — Setup and foundations — complete (P0-AC-02 closes when PR #1 is merged)
-- **Last completed acceptance criterion:** P0-AC-06 (P0-AC-01 to P0-AC-06 all pass; evidence in `docs/evidence/p0/`)
-- **Next task:** start Phase 1 — Application and containers
+- **Current phase:** P1 — Application and containers — in progress (PR 1 of 9 open: `chore/p1-api-skeleton`)
+- **Last completed acceptance criterion:** P0-AC-06 (Phase 0 complete; no P1 criterion is fully closed until its PR merges)
+- **Next task:** after PR 1 is reviewed and merged, and only when the owner says so, start PR 2 `feat/p1-auth`
 
 ---
 

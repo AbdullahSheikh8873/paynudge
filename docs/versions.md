@@ -28,6 +28,40 @@ Raw output: [evidence/p0/tool-versions.txt](evidence/p0/tool-versions.txt).
 | pipx | 1.4.3 | Ubuntu apt | 2026-12-03 |
 | pre-commit | 4.7.0 | `pipx install pre-commit==4.7.0` | 2026-12-03 |
 | Gitleaks (standalone CLI) | 8.30.1 | GitHub release tarball, SHA-256 verified, in `~/.local/bin` | 2026-12-03 |
+| uv | 0.13.12 | `pipx install uv==0.13.12` (enforced by `required-version` in `apps/api/pyproject.toml`) | 2026-12-03 |
+
+## Container base images
+
+Pinned by digest of the multi-platform image index. Update the tag and the digest together.
+
+| Image | Tag | Digest | Used by | Added |
+|---|---|---|---|---|
+| `python` | `3.12.16-slim-trixie` | `sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016` | `apps/api/Dockerfile` (build, test, runtime) | 2026-12-03 |
+| `ghcr.io/astral-sh/uv` | `0.13.12` | `sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb` | `apps/api/Dockerfile` (build stage only) | 2026-12-03 |
+| `postgres` | `19.0-alpine3.24` | `sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` | `deploy/local/docker-compose.yml` | 2026-12-03 |
+| `redis` | `8.12.0-alpine3.23` | `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` | `deploy/local/docker-compose.yml` | 2026-12-03 |
+
+## Python dependencies (`apps/api`)
+
+Direct dependencies, pinned with `==` in `pyproject.toml`. Every transitive dependency is pinned
+with hashes in `apps/api/uv.lock` ([ADR 0002](adr/0002-python-dependencies-with-uv.md)).
+
+| Package | Version | Purpose | Added |
+|---|---|---|---|
+| fastapi | 0.165.1 | HTTP API framework | 2026-12-03 |
+| uvicorn | 0.55.0 | ASGI server that runs the API | 2026-12-03 |
+| sqlalchemy | 2.1.9 | Database toolkit and ORM | 2026-12-03 |
+| alembic | 1.20.1 | Database migrations | 2026-12-03 |
+| psycopg[binary] | 3.3.9 | PostgreSQL driver (binary wheel, so no compiler in the image) | 2026-12-03 |
+| pydantic | 2.14.4 | Data validation | 2026-12-03 |
+| pydantic-settings | 2.16.4 | Settings from environment variables | 2026-12-03 |
+| redis | 8.2.0 | Redis client (readiness check now, reminder queue later) | 2026-12-03 |
+| prometheus-client | 0.26.0 | `/metrics` in Prometheus format | 2026-12-03 |
+| uv_build | 0.13.12 | Build backend that packages `paynudge` (build time only) | 2026-12-03 |
+| pytest | 9.2.0 | Test runner (dev) | 2026-12-03 |
+| pytest-cov | 7.1.0 | Coverage measurement and the 70% gate (dev) | 2026-12-03 |
+| httpx | 0.29.0 | HTTP client used by FastAPI's `TestClient` (dev) | 2026-12-03 |
+| ruff | 0.17.6 | Python linter and formatter (dev) | 2026-12-03 |
 
 ## Pre-commit hooks (`.pre-commit-config.yaml`)
 

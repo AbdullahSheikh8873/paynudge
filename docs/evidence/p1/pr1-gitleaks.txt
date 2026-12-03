@@ -1,0 +1,5 @@
+$ gitleaks detect --redact
+9:53PM INF 16 commits scanned.
+9:53PM INF scanned ~78643 bytes (78.64 KB) in 1.27s
+9:53PM INF no leaks found
+exit=0

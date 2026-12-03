@@ -26,3 +26,21 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
     Elastic IPs or VPC endpoints in Singapore.
   - Found my GitHub branch ruleset was Disabled and changed it to Active.
   - Installed Docker Compose 2.40.3 in WSL.
+
+## 2026-12-03 — Phase 1 plan and PR 1 (API skeleton and containers)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: read the Phase 1 section, data model, API, reminder flow, FR-01..15 and
+  NFR-01..10; split Phase 1 into nine one-day pull requests and list open questions; then build
+  PR 1 only (branch `chore/p1-api-skeleton`): FastAPI skeleton with `/healthz`, `/readyz` and
+  `/metrics`, JSON logging, Alembic baseline, multi-stage non-root Dockerfile, local Compose stack
+  with a one-shot migrations container, Makefile, tests against real PostgreSQL and Redis.
+- What I accepted: the nine-PR plan and all recommended answers (uv for locking, a separate worker
+  image, httpOnly cookies, generated local secrets, metrics on an internal port, start on
+  4 December); ADRs 0002–0005.
+- What I rejected and why: _to be filled in by the owner after review._
+- What I verified myself: _to be filled in by the owner after running the "check it yourself"
+  commands in the PR description._
+- Problems the agent found and fixed during the work: uvicorn's access log printed raw URLs
+  (would leak public invoice tokens later), so it is now disabled in favour of the middleware's
+  own access line that logs only the route template.
