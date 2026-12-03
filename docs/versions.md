@@ -15,7 +15,7 @@ Raw output: [evidence/p0/tool-versions.txt](evidence/p0/tool-versions.txt).
 | Tool | Version | Source | Added |
 |---|---|---|---|
 | Docker Engine (client and server) | 29.1.3 | Ubuntu `docker.io` package | 2026-12-03 |
-| Docker Compose plugin | **not installed yet** — see runbook | Ubuntu `docker-compose-v2` package | — |
+| Docker Compose plugin | 2.40.3 | Ubuntu `docker-compose-v2` package | 2026-12-03 |
 | AWS CLI | 2.36.6 | AWS installer | 2026-12-03 |
 | Terraform | 1.17.1 | HashiCorp apt repo (1.17.3 is available; upgrade before Phase 3) | 2026-12-03 |
 | Ansible (core) | 2.16.3 | Ubuntu apt | 2026-12-03 |
