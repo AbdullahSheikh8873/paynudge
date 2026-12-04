@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { loadFromApi } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
 
 import type { Client } from "./types";
 
 export const metadata: Metadata = { title: "Clients" };
 
 type SearchParams = Promise<{ archived?: string }>;
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 export default async function ClientsPage({ searchParams }: { searchParams: SearchParams }) {
   const showArchived = (await searchParams).archived === "1";
@@ -54,7 +53,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                 <td>{client.company ?? "—"}</td>
                 <td>
                   {client.archived_at
-                    ? `Archived ${dateFormat.format(new Date(client.archived_at))}`
+                    ? `Archived ${formatDate(client.archived_at)}`
                     : "Active"}
                 </td>
               </tr>

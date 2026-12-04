@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { loadFromApi } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
 import { isUuid } from "@/lib/forms";
 
 import { archiveClient, updateClient } from "../actions";
@@ -11,8 +12,6 @@ import type { Client } from "../types";
 import { ArchiveButton } from "./archive-button";
 
 export const metadata: Metadata = { title: "Edit client" };
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 export default async function EditClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -25,7 +24,7 @@ export default async function EditClientPage({ params }: { params: Promise<{ id:
       <h1>{client.name}</h1>
       {client.archived_at && (
         <p className="notice">
-          Archived on {dateFormat.format(new Date(client.archived_at))}. It is hidden from the
+          Archived on {formatDate(client.archived_at)}. It is hidden from the
           client list and cannot get new invoices.
         </p>
       )}

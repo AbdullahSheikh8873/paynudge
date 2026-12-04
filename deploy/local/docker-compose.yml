@@ -219,6 +219,9 @@ services:
     build:
       context: ../../apps/web
       target: check
+      # Only apps/api/src/paynudge/currencies.py is used: the currency cross-check test.
+      additional_contexts:
+        api: ../../apps/api
     image: paynudge-web:check
     environment:
       SERVICE_NAME: web-check
