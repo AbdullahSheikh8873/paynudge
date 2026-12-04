@@ -68,7 +68,7 @@ export async function register(_previous: FormState, form: FormData): Promise<Fo
 
   // The account exists now. Log in straight away; if that fails, the login page says so.
   if ((await logIn(email, password)) !== 200) redirect("/login?registered=1");
-  redirect("/clients");
+  redirect("/");
 }
 
 export async function logout(): Promise<void> {

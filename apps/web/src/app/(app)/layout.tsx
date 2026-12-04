@@ -7,10 +7,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <header className="topbar">
-        <Link href="/clients" className="brand">
+        <Link href="/" className="brand">
           PayNudge
         </Link>
         <nav aria-label="Main">
+          <Link href="/">Dashboard</Link>
+          <Link href="/invoices">Invoices</Link>
           <Link href="/clients">Clients</Link>
         </nav>
         <form action={logout}>
