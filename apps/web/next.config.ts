@@ -22,7 +22,19 @@ const nextConfig: NextConfig = {
   // `sharp` and its 19 MB image library, which only the optimizer loads.
   images: { unoptimized: true },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The public invoice page (US-05), the same headers as the API's public view: its URL is
+      // the key, so no other site may receive it as a Referer and no search engine may index
+      // it. A later rule overrides an earlier one with the same header name.
+      {
+        source: "/i/:token*",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
   },
 };
 

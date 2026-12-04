@@ -30,7 +30,7 @@ function apiBaseUrl(): string {
 
 /**
  * Call the API. `route` is a template such as `/v1/clients/{id}`: the log line shows the
- * template, never the filled-in path, so ids and (in PR 8) public invoice tokens stay out of logs.
+ * template, never the filled-in path, so ids and public invoice tokens stay out of logs.
  */
 export async function callApi<T = unknown>(
   method: Method,
