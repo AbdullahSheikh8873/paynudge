@@ -158,10 +158,12 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   register and logout with the tokens in httpOnly cookies set by the Next.js server, the client
   list, form and archive, ESLint in `make lint` and a `package-lock.json`; then open the PR
   and stop.
-- What I accepted: _to be filled in by the owner after review._
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 7 description._
+- What I accepted: the PR as proposed, including ESLint 9.39.5 for now (ESLint 10 is not yet
+  supported by `eslint-config-next` 16.5.0), and the fix of the per-IP login rate limit
+  (`X-Forwarded-For` trusted only from the `web` container) to be done in PR 9.
+- What I rejected and why: nothing.
+- What I verified myself: ran the "check it yourself" commands in the PR 7 description; all
+  passed. Clicked through register, login, clients and logout in the browser.
 - Design points the agent added beyond the plan (for review): ESLint 9.39.5 and TypeScript
   6.0.3 instead of the newest 10.16.0 and 7.0.2, because `eslint-config-next` 16.5.0 does not
   support them yet; forms are Server Actions (Next.js checks their origin, so no CSRF library);
