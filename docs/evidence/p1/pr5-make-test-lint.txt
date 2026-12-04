@@ -1,0 +1,95 @@
+# PR 5 checks — captured 2026-12-03T23:42Z on branch feat/p1-send-reminders
+
+$ make test
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+ Container paynudge-redis-1  Running
+ Container paynudge-mailpit-1  Running
+ Container paynudge-postgres-1  Running
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /src
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 225 items
+tests/test_auth.py .................................                     [ 14%]
+tests/test_clients.py ...........................                        [ 26%]
+tests/test_config.py ....                                                [ 28%]
+tests/test_health.py ......                                              [ 31%]
+tests/test_invoice_actions.py ..........................                 [ 42%]
+tests/test_invoice_status.py ..................                          [ 50%]
+tests/test_invoices.py ................................................. [ 72%]
+..                                                                       [ 73%]
+tests/test_logging.py ............                                       [ 78%]
+tests/test_mailer.py ......                                              [ 81%]
+tests/test_metrics.py ..                                                 [ 82%]
+tests/test_migrations.py ..                                              [ 83%]
+tests/test_money.py ......................                               [ 92%]
+tests/test_public.py ......                                              [ 95%]
+tests/test_reminders.py .......                                          [ 98%]
+tests/test_seed.py ...                                                   [100%]
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src/paynudge/__init__.py                         1      0   100%
+src/paynudge/api/__init__.py                     0      0   100%
+src/paynudge/api/app.py                         39      0   100%
+src/paynudge/api/deps.py                        33      1    97%   29
+src/paynudge/api/errors.py                      20      0   100%
+src/paynudge/api/middleware.py                  27      0   100%
+src/paynudge/api/routes/__init__.py              0      0   100%
+src/paynudge/api/routes/auth.py                 91      0   100%
+src/paynudge/api/routes/clients.py              68      0   100%
+src/paynudge/api/routes/health.py               17      0   100%
+src/paynudge/api/routes/invoice_actions.py      78      0   100%
+src/paynudge/api/routes/invoices.py            142      0   100%
+src/paynudge/api/routes/public.py               39      0   100%
+src/paynudge/api/scoping.py                     13      0   100%
+src/paynudge/auth/__init__.py                    0      0   100%
+src/paynudge/auth/passwords.py                  17      0   100%
+src/paynudge/auth/rate_limit.py                 27      0   100%
+src/paynudge/auth/tokens.py                     28      0   100%
+src/paynudge/config.py                          43      0   100%
+src/paynudge/currencies.py                       4      0   100%
+src/paynudge/db.py                              18      1    94%   39
+src/paynudge/email_content.py                   10      0   100%
+src/paynudge/health.py                          21      0   100%
+src/paynudge/invoice_numbers.py                 10      0   100%
+src/paynudge/invoice_status.py                  17      0   100%
+src/paynudge/logs.py                            36      0   100%
+src/paynudge/mailer.py                          55      0   100%
+src/paynudge/metrics.py                         10      0   100%
+src/paynudge/models.py                          70      0   100%
+src/paynudge/money.py                           18      0   100%
+src/paynudge/queue.py                            9      1    89%   25
+src/paynudge/reminder_enums.py                  12      0   100%
+src/paynudge/reminders.py                       22      0   100%
+src/paynudge/seed.py                            71      0   100%
+--------------------------------------------------------------------------
+TOTAL                                         1066      3    99%
+Required test coverage of 70% reached. Total coverage: 99.72%
+================== 225 passed, 1 warning in 170.59s (0:02:50) ==================
+
+$ make lint
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+All checks passed!
+58 files already formatted
+
+$ make config
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools config --quiet && echo "compose config: OK"
+compose config: OK
+
+$ gitleaks detect --redact
+4:46AM INF 40 commits scanned.
+4:46AM INF scanned ~334887 bytes (334.89 KB) in 11.9s
+4:46AM INF no leaks found
+exit=0
+
+$ gitleaks dir docs/evidence --redact
+4:46AM INF no leaks found

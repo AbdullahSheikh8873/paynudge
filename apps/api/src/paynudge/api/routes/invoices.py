@@ -1,7 +1,7 @@
 """Invoice management (US-03, FR-02, FR-03, FR-04, FR-05).
 
-Sending, marking paid and pausing are separate action endpoints (PR 5); here an invoice can be
-created, listed, read and edited while it is still a draft.
+Here an invoice can be created, listed, read and edited while it is still a draft. Sending,
+marking paid, pausing and resuming are action endpoints in ``invoice_actions.py``.
 """
 
 import logging
@@ -158,8 +158,8 @@ def _summary_fields(invoice: Invoice) -> dict[str, Any]:
     }
 
 
-def _to_out(invoice: Invoice) -> InvoiceOut:
-    lines = [
+def line_items_out(invoice: Invoice) -> list[LineItemOut]:
+    return [
         LineItemOut(
             id=line.id,
             position=line.position,
@@ -170,7 +170,10 @@ def _to_out(invoice: Invoice) -> InvoiceOut:
         )
         for line in invoice.line_items
     ]
-    return InvoiceOut(**_summary_fields(invoice), line_items=lines)
+
+
+def invoice_out(invoice: Invoice) -> InvoiceOut:
+    return InvoiceOut(**_summary_fields(invoice), line_items=line_items_out(invoice))
 
 
 def _active_client(session: Session, client_id: uuid.UUID, user_id: uuid.UUID) -> Client:
@@ -232,12 +235,12 @@ def create_invoice(body: InvoiceCreate, user: CurrentUser, session: DbSession) -
     session.add(invoice)
     session.commit()
     log.info("invoice created", extra={"user_id": str(user.id), "invoice_id": str(invoice.id)})
-    return _to_out(invoice)
+    return invoice_out(invoice)
 
 
 @router.get("/{invoice_id}", response_model=InvoiceOut)
 def get_invoice(invoice_id: uuid.UUID, user: CurrentUser, session: DbSession) -> InvoiceOut:
-    return _to_out(get_owned(session, Invoice, invoice_id, user.id))
+    return invoice_out(get_owned(session, Invoice, invoice_id, user.id))
 
 
 @router.patch("/{invoice_id}", response_model=InvoiceOut)
@@ -270,4 +273,4 @@ def update_invoice(
         )
 
     session.commit()
-    return _to_out(invoice)
+    return invoice_out(invoice)

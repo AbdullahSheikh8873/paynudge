@@ -89,10 +89,11 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   tables with money in integer minor units plus an ISO 4217 code, per-user sequential invoice
   numbers, the FR-05 status machine as tested code, tenant-scoped create / list / get / edit-draft
   endpoints, and an ADR on money and numbering; then open the PR and stop.
-- What I accepted: _to be filled in by the owner after review._
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 4 description._
+- What I accepted: the PR as proposed; reviewed and merged PR 4.
+- What I rejected and why: nothing.
+- What I verified myself: ran every "check it yourself" command in the PR 4 description; all
+  passed. Checked that the example invoice totals 15630 cents, that a decimal amount is refused
+  with 422, and that Bob got 404 on Alice's invoice and an empty invoice list.
 - Design points the agent added beyond the plan (for review): line amounts are rounded half-up
   per line and the total is the sum of the rounded lines; quantities must be sent as JSON
   strings (`"1.5"`) and amounts as JSON integers, floats are refused with 422; only the 155
@@ -100,3 +101,24 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   include `minor_units` so JPY (0) and KWD (3) display correctly; creating an invoice for an
   archived client returns 409; the invoice-number lock is proven by a two-transaction test
   (ADR 0007).
+
+## 2026-12-04 — Phase 1 PR 5 (sending invoices and reminders)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 5 only (branch `feat/p1-send-reminders`): the `reminders` table with
+  `UNIQUE (invoice_id, kind)`, an email adapter (SMTP to Mailpit, Amazon SES with boto3),
+  Mailpit in Compose, `POST /send` with a `secrets.token_urlsafe(32)` public token and four
+  reminders, the public invoice view, mark-paid / pause / resume, and `make seed`; then open
+  the PR and stop.
+- What I accepted: _to be filled in by the owner after review._
+- What I rejected and why: _to be filled in by the owner after review._
+- What I verified myself: _to be filled in by the owner after running the "check it yourself"
+  commands in the PR 5 description._
+- Design points the agent added beyond the plan (for review): every action locks the invoice
+  row, so two simultaneous Send clicks give one email and one 409 (tested with two threads);
+  line breaks in email subjects are removed to block header injection; the email has the
+  freelancer as `Reply-To`; the public view sets `no-store`, `no-referrer` and `noindex`
+  headers and returns no ids or email addresses; Mailpit runs as `nobody` (the image defaults
+  to root) and only its web UI is published, on 127.0.0.1; the demo password comes from a
+  generated `DEMO_PASSWORD` in `deploy/local/.env`; Phase 3 will not need the
+  `SES_SMTP_USER`/`SES_SMTP_PASSWORD` parameters the specification lists (ADR 0008).

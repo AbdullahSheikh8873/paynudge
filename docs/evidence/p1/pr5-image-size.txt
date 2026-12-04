@@ -1,0 +1,28 @@
+# PR 5 image size — captured 2026-12-03T23:38Z on branch feat/p1-send-reminders
+$ docker image ls paynudge-api:local
+WARNING: This output is designed for human readability. For machine-readable output, please use --format.
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+paynudge-api:local   e4b6761c22d2        346MB         87.3MB   U    
+$ docker image inspect: .Size (with the containerd image store this is the compressed content size)
+87251041 bytes = 87.3 MB
+$ unpacked size = DISK USAGE - CONTENT SIZE = 346 MB - 87.3 MB = about 259 MB (PR 1: 213 MB)
+$ docker run --rm --entrypoint sh paynudge-api:local -c 'du -sxm /'
+236	/
+$ docker history (largest layers)
+0B	CMD ["uvicorn" "--factory" "paynudge.api.app…
+0B	HEALTHCHECK &{["CMD" "python" "-c" "import u…
+0B	EXPOSE [8000/tcp 9100/tcp]
+0B	USER 10001:10001
+0B	ENV PATH=/opt/venv/bin:/usr/local/bin:/usr/l…
+45.1kB	COPY alembic ./alembic # buildkit
+12.3kB	COPY alembic.ini ./ # buildkit
+8.19kB	WORKDIR /app
+$ installed size of boto3 and its dependencies inside the image
+1.6M	boto3
+32M	botocore
+736K	s3transfer
+180K	jmespath
+836K	dateutil
+36K	six.py
+1.1M	urllib3
+114M	/opt/venv

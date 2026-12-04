@@ -13,9 +13,10 @@ from fastapi import FastAPI
 from paynudge import __version__
 from paynudge.api.errors import register_error_handlers
 from paynudge.api.middleware import request_context
-from paynudge.api.routes import auth, clients, health, invoices
+from paynudge.api.routes import auth, clients, health, invoice_actions, invoices, public
 from paynudge.config import Settings, get_settings
 from paynudge.logs import configure_logging
+from paynudge.mailer import build_sender
 from paynudge.metrics import start_metrics_server
 
 log = logging.getLogger(__name__)
@@ -46,10 +47,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="PayNudge API", version=__version__, lifespan=lifespan)
     app.state.settings = settings
+    app.state.email_sender = build_sender(settings)
     app.middleware("http")(request_context)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(clients.router)
     app.include_router(invoices.router)
+    app.include_router(invoice_actions.router)
+    app.include_router(public.router)
     return app

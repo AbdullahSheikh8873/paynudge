@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P1 — Application and containers — in progress (PRs 1–3 merged; PR 4 of 9 open: `feat/p1-invoices`)
-- **Last completed acceptance criterion:** P1-AC-07 (passes in PR 4, awaiting review); remaining P1 criteria close in PRs 5–9
-- **Next task:** after PR 4 is reviewed and merged, and only when the owner says so, start PR 5 `feat/p1-send-reminders`
+- **Current phase:** P1 — Application and containers — in progress (PRs 1–4 merged; PR 5 of 9 open: `feat/p1-send-reminders`)
+- **Last completed acceptance criterion:** P1-AC-07 (merged in PR 4); P1-AC-03 closes in PR 6, the rest in PRs 6–9
+- **Next task:** after PR 5 is reviewed and merged, and only when the owner says so, start PR 6 `feat/p1-worker-scheduler`
 
 ---
 

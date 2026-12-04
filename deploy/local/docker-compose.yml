@@ -14,6 +14,11 @@ x-app-environment: &app-environment
   REDIS_HOST: redis
   REDIS_PORT: "6379"
   JWT_SECRET: ${JWT_SECRET:?run `make env` to create deploy/local/.env}
+  # FR-14: locally every email goes to Mailpit, which delivers nothing to the outside world.
+  EMAIL_BACKEND: smtp
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  PUBLIC_BASE_URL: http://localhost:3000
 
 # SEC-11: application containers drop every Linux capability, cannot gain new privileges
 # and run with a read-only root filesystem.
@@ -52,6 +57,24 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Catches every email sent locally. Web UI: http://localhost:8025. SMTP (1025) is reachable
+  # only inside the Compose network.
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    # The image runs as root by default; it needs no privileges, so run it as "nobody".
+    user: "65534:65534"
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    <<: *app-hardening
+    restart: unless-stopped
+
   # Runs `alembic upgrade head` once and exits. The API starts only after it succeeds.
   migrations:
     build:
@@ -83,7 +106,25 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+      mailpit:
+        condition: service_healthy
     restart: unless-stopped
+
+  # `make seed` only: creates the demo user and sample data, then exits.
+  seed:
+    profiles: [tools]
+    image: paynudge-api:local
+    pull_policy: never
+    command: ["python", "-m", "paynudge.seed"]
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: seed
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?run `make env` to create deploy/local/.env}
+    <<: *app-hardening
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: "no"
 
   # `make test` and `make lint` only. Uses its own database (paynudge_test) and Redis db 15.
   api-test:
@@ -103,6 +144,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
 
 volumes:
