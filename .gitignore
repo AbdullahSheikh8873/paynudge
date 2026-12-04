@@ -21,6 +21,8 @@ htmlcov/
 .pytest_cache/
 .ruff_cache/
 .next/
+next-env.d.ts
+*.tsbuildinfo
 *.log
 .idea/
 .vscode/
