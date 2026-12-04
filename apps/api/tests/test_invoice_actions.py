@@ -5,48 +5,28 @@ import threading
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy import Engine, text
 
 from paynudge.mailer import OutgoingEmail
-from paynudge.models import Invoice, Reminder
 from paynudge.reminder_enums import ReminderKind, ReminderStatus
 from paynudge.reminders import scheduled_for
-from support import TODAY, Headers, RecordingSender, new_client, new_invoice
+from support import (
+    TODAY,
+    Headers,
+    RecordingSender,
+    act,
+    new_client,
+    new_invoice,
+    reminder_statuses,
+    reminders,
+    sent_invoice,
+    stored,
+)
 
 TOKEN = re.compile(r"/i/([A-Za-z0-9_-]{43})$", re.MULTILINE)
-
-
-def act(client: TestClient, headers: Headers, invoice: dict[str, Any], action: str) -> Any:
-    return client.post(f"/v1/invoices/{invoice['id']}/{action}", headers=headers)
-
-
-def sent_invoice(client: TestClient, headers: Headers, **overrides: Any) -> dict[str, Any]:
-    invoice = new_invoice(client, headers, **overrides)
-    response = act(client, headers, invoice, "send")
-    assert response.status_code == 200, response.text
-    return response.json()
-
-
-def reminders(engine: Engine, invoice_id: str) -> dict[ReminderKind, Reminder]:
-    with Session(engine) as session:
-        rows = session.scalars(select(Reminder).where(Reminder.invoice_id == uuid.UUID(invoice_id)))
-        return {row.kind: row for row in rows}
-
-
-def reminder_statuses(engine: Engine, invoice_id: str) -> dict[ReminderKind, ReminderStatus]:
-    return {kind: row.status for kind, row in reminders(engine, invoice_id).items()}
-
-
-def stored(engine: Engine, invoice_id: str) -> Invoice:
-    with Session(engine) as session:
-        invoice = session.get(Invoice, uuid.UUID(invoice_id))
-        assert invoice is not None
-        return invoice
 
 
 # --- send (US-04, FR-06, FR-07) -------------------------------------------------------------
