@@ -110,10 +110,15 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   Mailpit in Compose, `POST /send` with a `secrets.token_urlsafe(32)` public token and four
   reminders, the public invoice view, mark-paid / pause / resume, and `make seed`; then open
   the PR and stop.
-- What I accepted: _to be filled in by the owner after review._
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 5 description._
+- What I accepted: the PR as proposed, including its three decisions: boto3 with the SES API
+  (so no SMTP password exists anywhere), the API image at about 259 MB, and Mailpit running as
+  `nobody`; reviewed and merged PR 5.
+- What I rejected and why: nothing.
+- What I verified myself: ran the "check it yourself" commands in the PR 5 description; all
+  passed. `make test` gave 225 passed and `make seed` worked. Logged in as the demo user in
+  Swagger: sending the draft invoice returned 200 with one email in Mailpit; sending it again
+  returned 409 with still one email. The public link opened without logging in and showed no
+  ids or email addresses, and a changed token returned 404.
 - Design points the agent added beyond the plan (for review): every action locks the invoice
   row, so two simultaneous Send clicks give one email and one 409 (tested with two threads);
   line breaks in email subjects are removed to block header injection; the email has the
