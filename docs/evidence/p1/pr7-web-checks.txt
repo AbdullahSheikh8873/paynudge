@@ -1,0 +1,145 @@
+# PR 7 web checks — captured 2026-12-04T15:21:12Z on branch feat/p1-web-shell
+
+## 1. No cookies: a page redirects to /login with next (proxy.ts)
+$ curl -i http://localhost:3000/clients?archived=1
+HTTP/1.1 307 Temporary Redirect
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+location: /login?next=%2Fclients%3Farchived%3D1
+
+## 2. Only a refresh cookie: the proxy gets a new access token and the page renders
+$ curl -i -b pn_refresh=<alice refresh token> http://localhost:3000/clients
+HTTP/1.1 200 OK
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+set-cookie: pn_access=<redacted>; Path=/; Expires=Fri, 04 Dec 2026 15:35:43 GMT; Max-Age=870; HttpOnly; SameSite=lax
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+page shows Alice's client list: 1 match
+
+## 3. A forged refresh cookie: redirect to /login and the cookie is deleted
+$ curl -i -b pn_refresh=forged http://localhost:3000/clients
+HTTP/1.1 307 Temporary Redirect
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+location: /login?next=%2Fclients
+set-cookie: pn_refresh=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT
+
+## 4. Tenant scoping (FR-02): Bob opens Alice's client by id and gets the 404 page
+$ curl -b pn_access=<bob> http://localhost:3000/clients/<alice client id>
+HTTP 404
+page text: This page does not exist, or it belongs to another account.
+Alice still sees it: HTTP 200
+Bob's archived+active list mentions Ada: 0 time(s)
+$ curl -b pn_access=<alice> http://localhost:3000/clients/not-a-uuid
+HTTP 404
+
+## 5. Open redirect: next=//evil.example falls back to /clients
+next=%2F%2Fevil.example -> name="next" value="/clients"
+next=https%3A%2F%2Fevil.example -> name="next" value="/clients"
+next=%2F%5Cevil.example -> name="next" value="/clients"
+next=%2Fclients%3Farchived%3D1 -> name="next" value="/clients?archived=1"
+
+## 6. Security headers on /login (no X-Powered-By)
+HTTP/1.1 200 OK
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+X-Frame-Options: DENY
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+
+## 7. API down: the web container stays healthy and the page shows the error view
+web /healthz: HTTP 200
+clients page: HTTP 500
+contains the error view: 0
+contains a stack trace or API_URL: 0
+(The error view, src/app/(app)/error.tsx, is drawn by the page's JavaScript, which curl does not
+ run. In the browser, with the API stopped, /clients showed "Something went wrong / PayNudge could
+ not load this page. Try again in a moment. / Reference: 3923634223", and the login form showed
+ "PayNudge is not reachable right now. Try again in a moment." The web log has the same digest.)
+after start: clients page HTTP 200
+
+## 8. Logs: JSON lines, the same request_id in web and API, no tokens or passwords
+{"timestamp":"2026-12-04T15:21:13.871Z","level":"INFO","service":"web","message":"api call","request_id":"65af55e2e3aa42b6b527a3580c37b76a","method":"GET","route":"/v1/clients","status":200,"duration_ms":10.4}
+{"timestamp":"2026-12-04T15:21:15.327Z","level":"ERROR","service":"web","message":"api unreachable","request_id":"aab8999a5ff6439bbbcfb8711be67abf","method":"GET","route":"/v1/clients","error":"TypeError"}
+{"timestamp":"2026-12-04T15:21:15.327Z","level":"ERROR","service":"web","message":"api call","request_id":"aab8999a5ff6439bbbcfb8711be67abf","method":"GET","route":"/v1/clients","status":0,"duration_ms":120.4}
+{"timestamp":"2026-12-04T15:21:24.270Z","level":"INFO","service":"web","message":"api call","request_id":"2b01c351544641f9b96df29c8a46ce7f","method":"GET","route":"/v1/clients","status":200,"duration_ms":165.7}
+API log line with request_id 2b01c351544641f9b96df29c8a46ce7f:
+{"timestamp": "2026-12-04T15:21:24.268+00:00", "level": "INFO", "service": "api", "request_id": "2b01c351544641f9b96df29c8a46ce7f", "logger": "paynudge.api.middleware", "message": "request handled", "method": "GET", "route": "/v1/clients", "status": 200, "duration_ms": 161.0}
+JWTs in web+api logs: 0
+Alice's password in logs: 0
+Bob's password in logs: 0
+
+## 9. The web container: non-root, read-only root filesystem, no capabilities (P1-AC-04)
+$ docker inspect paynudge-web-1
+User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true] Health=healthy Ports={"3000/tcp":[{"HostIp":"127.0.0.1","HostPort":"3000"}]}
+$ docker compose exec web id
+uid=10001(app) gid=10001(app) groups=10001(app)
+$ docker compose exec web touch /app/x
+touch: cannot touch '/app/x': Read-only file system
+
+## 10. Image size (NFR-02, P1-AC-05)
+$ docker image ls paynudge-web:local
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+paynudge-web:local   24c8a40a6268        346MB         85.9MB   U    
+$ docker image inspect: .Size (with the containerd image store this is the compressed content size)
+85922704
+$ docker run --rm --entrypoint sh paynudge-web:local -c 'du -sxm / /app /usr/local/bin/node /app/node_modules'
+249	/
+$ npm, npx, corepack and yarn are not in the runtime image
+npm: not found
+npx: not found
+corepack: not found
+yarn: not found
+$ docker history paynudge-web:local (largest layers)
+0B	CMD ["node" "server.js"]
+0B	HEALTHCHECK &{["CMD" "node" "-e" "fetch('htt…
+0B	EXPOSE [3000/tcp]
+0B	USER 10001:10001
+676kB	COPY /src/.next/static ./.next/static # buil…
+17.7MB	COPY /src/.next/standalone ./ # buildkit
+0B	ENV PATH=/usr/local/sbin:/usr/local/bin:/usr…
+8.19kB	WORKDIR /app
+242MB	COPY / / # buildkit
+$ unpacked size = DISK USAGE - CONTENT SIZE (the PR 5 method) = 346 MB - 85.9 MB = about 260 MB
+  (before the trimmed runtime stage: 407 MB - 98.3 MB = about 309 MB, over the 300 MB limit)
+$ sharp and @img are not in the image
+@next @swc client-only detect-libc next react react-dom semver styled-jsx 
+
+## 11. make up on the running stack, rebuilding the web image (last lines and make ps)
+ Container paynudge-worker-1  Healthy
+ Container paynudge-web-1  Healthy
+make up exit=0 seconds=56
+paynudge-api-1	Up 11 seconds (healthy)
+paynudge-mailpit-1	Up 11 minutes (healthy)
+paynudge-migrations-1	Exited (0)
+paynudge-postgres-1	Up 11 minutes (healthy)
+paynudge-redis-1	Up 11 minutes (healthy)
+paynudge-scheduler-1	Up 10 seconds (healthy)
+paynudge-web-1	Up 5 seconds (healthy)
+paynudge-worker-1	Up 11 seconds (healthy)
+
+## 12. Browser walkthrough (Claude Code's built-in browser, http://localhost:3000, 2026-12-04)
+- /clients without a session -> /login?next=%2Fclients.
+- Register with two different passwords -> "The two passwords do not match."; name and email kept,
+  password fields empty.
+- Register (Alice Tester, alice.pr7@example.com) -> logged in straight away, /clients is empty.
+  document.cookie in the page is "" (both cookies are HttpOnly).
+- New client with email "ada@example" (accepted by the browser, refused by the API) -> the API's
+  422 message shown under Email; name and company kept. With ada@example.com -> listed as Active.
+- Edit: company cleared -> the list shows "—".
+- Archive: confirm answered Cancel -> nothing happens; answered OK -> hidden from the list;
+  "Show archived clients" lists it as "Archived 4 Dec 2026"; its page says it is archived and
+  has no Archive button.
+- Log out -> /login; opening the client's URL again -> /login?next=%2Fclients%2F<id>.
+- Wrong password -> "Invalid email or password.", password field empty; correct password ->
+  back on the client's page (the next parameter).

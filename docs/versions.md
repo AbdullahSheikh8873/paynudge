@@ -40,6 +40,7 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 | `ghcr.io/astral-sh/uv` | `0.13.12` | `sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb` | `apps/api/Dockerfile` and `apps/worker/Dockerfile` (build stage only) | 2026-12-03 |
 | `postgres` | `19.0-alpine3.24` | `sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` | `deploy/local/docker-compose.yml` | 2026-12-03 |
 | `redis` | `8.12.0-alpine3.23` | `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` | `deploy/local/docker-compose.yml` | 2026-12-03 |
+| `node` | `26.14.0-trixie-slim` | `sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389` | `apps/web/Dockerfile` (deps, check, build; the runtime stage is this image with npm and the C headers removed, copied into `scratch`) | 2026-12-04 |
 | `axllent/mailpit` | `v1.34.1` | `sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d` | `deploy/local/docker-compose.yml` (local only, never in production) | 2026-12-04 |
 
 ## Reference data
@@ -73,6 +74,27 @@ with hashes in `apps/api/uv.lock` ([ADR 0002](adr/0002-python-dependencies-with-
 | pytest-cov | 7.1.0 | Coverage measurement and the 70% gate (dev) | 2026-12-03 |
 | httpx | 0.29.0 | HTTP client used by FastAPI's `TestClient` (dev) | 2026-12-03 |
 | ruff | 0.17.6 | Python linter and formatter (dev) | 2026-12-03 |
+
+## Node.js dependencies (`apps/web`)
+
+Direct dependencies, pinned exactly in `package.json`. Every transitive dependency is pinned with
+an integrity hash in `apps/web/package-lock.json`; the image installs them with
+`npm ci --ignore-scripts`, so no package runs an install script.
+
+| Package | Version | Purpose | Added |
+|---|---|---|---|
+| next | 16.5.0 | Web framework: App Router, Server Actions, `proxy.ts`, standalone output | 2026-12-04 |
+| react | 19.3.1 | UI library | 2026-12-04 |
+| react-dom | 19.3.1 | Renders React in the browser and on the server | 2026-12-04 |
+| typescript | 6.0.3 | Type checker (dev). Not 7.0.2, the newest: `eslint-config-next` 16.5.0 supports `typescript >=4.8.4 <6.1.0` | 2026-12-04 |
+| eslint | 9.39.5 | Linter (dev). Not 10.16.0, the newest: `eslint-plugin-import`, `eslint-plugin-jsx-a11y` and `eslint-plugin-react` inside `eslint-config-next` 16.5.0 support ESLint up to 9 only. npm marks 9.x as no longer supported; dev only, never in an image that runs | 2026-12-04 |
+| eslint-config-next | 16.5.0 | Next.js lint rules (core web vitals and TypeScript) (dev) | 2026-12-04 |
+| @types/node | 26.6.11 | Node.js type definitions (dev) | 2026-12-04 |
+| @types/react | 19.3.3 | React type definitions (dev) | 2026-12-04 |
+| @types/react-dom | 19.3.0 | React DOM type definitions (dev) | 2026-12-04 |
+
+The web unit tests use Node.js's built-in test runner (`node --test`), which runs TypeScript
+directly, so no test library is added.
 
 ## Pre-commit hooks (`.pre-commit-config.yaml`)
 

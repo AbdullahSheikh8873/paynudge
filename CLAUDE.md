@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P1 — Application and containers — in progress (PRs 1–5 merged; PR 6 of 9 open: `feat/p1-worker-scheduler`)
-- **Last completed acceptance criterion:** P1-AC-03 (in open PR 6; P1-AC-07 merged in PR 4); P1-AC-01, 02, 04, 05, 06, 08 are closed with final evidence in PR 9
-- **Next task:** after PR 6 is reviewed and merged, and only when the owner says so, start PR 7 `feat/p1-web-shell`
+- **Current phase:** P1 — Application and containers — in progress (PRs 1–6 merged; PR 7 of 9 open: `feat/p1-web-shell`)
+- **Last completed acceptance criterion:** P1-AC-03 (merged in PR 6; P1-AC-07 merged in PR 4); PR 7 adds the web image to P1-AC-04 and P1-AC-05; P1-AC-01, 02, 04, 05, 06, 08 are closed with final evidence in PR 9
+- **Next task:** after PR 7 is reviewed and merged, and only when the owner says so, start PR 8 `feat/p1-web-invoices`
 
 ---
 

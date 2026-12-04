@@ -135,10 +135,12 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `FOR UPDATE SKIP LOCKED`, the worker with `SELECT ... FOR UPDATE` on the reminder row, the
   "send only the latest due reminder" rule with its ADR, retries and `failed` after 5 attempts,
   the dashboard endpoint, a worker image and two Compose services; then open the PR and stop.
-- What I accepted: _to be filled in by the owner after review._
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 6 description._
+- What I accepted: the PR as proposed, including its three decisions: the two new columns
+  `reminders.queued_at` and `next_attempt_at`, `RPUSH` instead of `LPUSH`, and the documented
+  at-least-once limit; reviewed and merged PR 6.
+- What I rejected and why: nothing.
+- What I verified myself: ran the "check it yourself" commands in the PR 6 description; all
+  passed.
 - Design points the agent added beyond the plan (for review): two new columns,
   `reminders.queued_at` and `next_attempt_at` (migration 0006), which the 30-minute re-push and
   the retry delay need; `RPUSH` instead of the planned `LPUSH`, so the queue is first in, first
@@ -147,3 +149,24 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   but does not lock the invoice, to avoid a deadlock with mark-paid; a heartbeat file is the
   health check of the two port-less containers; a failed Redis push clears `queued_at` so the
   next run retries at once (ADR 0010).
+
+## 2026-12-04 — Phase 1 PR 7 (web shell)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 7 only (branch `feat/p1-web-shell`): a Next.js app in TypeScript with
+  `output: "standalone"`, a multi-stage non-root Dockerfile, a `web` Compose service, login,
+  register and logout with the tokens in httpOnly cookies set by the Next.js server, the client
+  list, form and archive, ESLint in `make lint` and a `package-lock.json`; then open the PR
+  and stop.
+- What I accepted: _to be filled in by the owner after review._
+- What I rejected and why: _to be filled in by the owner after review._
+- What I verified myself: _to be filled in by the owner after running the "check it yourself"
+  commands in the PR 7 description._
+- Design points the agent added beyond the plan (for review): ESLint 9.39.5 and TypeScript
+  6.0.3 instead of the newest 10.16.0 and 7.0.2, because `eslint-config-next` 16.5.0 does not
+  support them yet; forms are Server Actions (Next.js checks their origin, so no CSRF library);
+  `proxy.ts` renews the access token silently; the image optimizer is off and `sharp` (19 MB)
+  is left out; the runtime stage copies a trimmed Node.js image into `scratch` so npm is really
+  gone and the image is about 260 MB instead of about 309 MB; web unit tests use Node.js's
+  built-in test runner, so no test library; a "repeat the password" field on registration;
+  the per-IP login limits now see the `web` container's address (ADR 0011, fix to decide).

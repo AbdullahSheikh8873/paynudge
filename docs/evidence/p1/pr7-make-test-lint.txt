@@ -1,0 +1,36 @@
+# PR 7 make test / make lint / make config — captured 2026-12-04T15:18:08Z on branch feat/p1-web-shell, commit b43226a plus the PR 7 working tree
+$ make test
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+src/paynudge/api/errors.py                      20      0   100%
+TOTAL                                         1375      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 273 passed, 1 warning in 85.15s (0:01:25) ===================
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm test
+  ✔ returns an error status with the body (5.272598ms)
+  ✔ puts errors that are not about one field under _form and drops 'Value error, ' (0.1839ms)
+  ✔ ignores bodies that are not a validation error (0.1904ms)
+ℹ tests 28
+ℹ pass 28
+ℹ fail 0
+make test exit=0
+$ make lint
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+All checks passed!
+69 files already formatted
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm run lint
+> paynudge-web@0.1.0 lint
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+Generating route types...
+✓ Types generated successfully
+make lint exit=0
+$ make config
+compose config: OK
+$ gitleaks detect --redact (history)
+8:20PM INF 57 commits scanned.
+8:20PM INF scanned ~518934 bytes (518.93 KB) in 9.5s
+8:20PM INF no leaks found
+$ gitleaks dir --redact on every file this PR adds or changes (tracked and untracked, not ignored)
+8:20PM INF scanned ~96958 bytes (96.96 KB) in 33.7ms
+8:20PM INF no leaks found
+(gitleaks dir on the whole deploy/ folder also reports 3 generic-api-key findings, all in
+ deploy/local/.env: the git-ignored file of generated local passwords, ADR 0003. Never committed.)

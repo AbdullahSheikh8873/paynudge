@@ -14,14 +14,15 @@ No Python or Node.js is needed on the host to run the stack or the tests.
 make up      # create deploy/local/.env with random passwords, build, start, wait until healthy
 make seed    # demo user demo@example.com (password: DEMO_PASSWORD in deploy/local/.env)
 make ps      # every service; `migrations` shows "Exited (0)", the rest "healthy"
-make test    # pytest with coverage against real PostgreSQL and Redis containers
-make lint    # ruff
+make test    # pytest with coverage (real PostgreSQL and Redis), then the web unit tests
+make lint    # ruff on the API; ESLint and the TypeScript compiler on the web app
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```
 
 | URL | What |
 |---|---|
+| <http://localhost:3000> | **The web app**: register, log in, manage clients |
 | <http://localhost:8000/healthz> | Liveness: the API process is up |
 | <http://localhost:8000/readyz> | Readiness: PostgreSQL and Redis are reachable (503 if not) |
 | <http://localhost:8000/docs> | Interactive API documentation (register, log in, then **Authorize** with the access token) |
@@ -75,6 +76,14 @@ docker compose -f deploy/local/docker-compose.yml run --rm scheduler --once
 Dashboard: `GET /v1/dashboard` returns the outstanding total of sent and overdue invoices (one
 line per currency, never converted), the number of overdue invoices and the number of reminders
 sent.
+
+Web app (`apps/web`, Next.js): <http://localhost:3000>. Register or log in, then add, edit and
+archive clients (invoices, the dashboard and the public invoice page follow in PR 8). The
+browser talks only to the Next.js server, which calls the API over the Compose network. The
+login tokens live in `HttpOnly`, `SameSite=Lax` cookies that page scripts cannot read; an
+expired access token is renewed with the refresh token before the page renders. Forms are
+Server Actions, which Next.js accepts only from the same origin. See
+[ADR 0011](docs/adr/0011-web-front-end-and-session-cookies.md).
 
 Prometheus metrics are served on port 9100 inside the Compose network only
 ([ADR 0004](docs/adr/0004-metrics-on-internal-port.md)).
