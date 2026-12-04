@@ -150,6 +150,30 @@ services:
         condition: service_started  # only so that the shared image is built first
     restart: unless-stopped
 
+  # The web front end: http://localhost:3000. The browser talks only to this server, which calls
+  # the API over the Compose network and keeps the login tokens in httpOnly cookies (ADR 0011).
+  web:
+    build:
+      context: ../../apps/web
+      target: runtime
+    image: paynudge-web:local
+    environment:
+      SERVICE_NAME: web
+      API_URL: http://api:8000
+      # Local HTTP only. Production serves HTTPS through Caddy and keeps the default (Secure).
+      COOKIE_SECURE: "false"
+    <<: *app-hardening
+    # Next.js may write its cache here; everything else on the root filesystem is read-only.
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=10001,gid=10001,mode=0700
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
   # `make seed` only: creates the demo user and sample data, then exits.
   seed:
     profiles: [tools]
@@ -187,6 +211,17 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_healthy
+
+  # `make test` and `make lint` only: the web unit tests, ESLint and the TypeScript compiler.
+  # Needs no other service: the tests start their own throw-away HTTP server.
+  web-check:
+    profiles: [test]
+    build:
+      context: ../../apps/web
+      target: check
+    image: paynudge-web:check
+    environment:
+      SERVICE_NAME: web-check
 
 volumes:
   pgdata:
