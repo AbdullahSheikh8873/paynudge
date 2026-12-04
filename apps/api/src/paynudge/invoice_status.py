@@ -29,6 +29,10 @@ ALLOWED_TRANSITIONS: dict[InvoiceStatus, frozenset[InvoiceStatus]] = {
 }
 
 
+# Sent but not paid yet: the only invoices that have live reminders.
+OPEN_STATUSES = (InvoiceStatus.SENT, InvoiceStatus.OVERDUE)
+
+
 class InvalidTransitionError(Exception):
     def __init__(self, current: InvoiceStatus, target: InvoiceStatus) -> None:
         super().__init__(f"cannot change an invoice from {current} to {target}")

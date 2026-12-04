@@ -11,6 +11,8 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
+from paynudge.heartbeat import DEFAULT_PATH as DEFAULT_HEARTBEAT_PATH
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore", frozen=True)
@@ -60,6 +62,21 @@ class Settings(BaseSettings):
 
     # Base address of the web app; the client's public link is {public_base_url}/i/{token}.
     public_base_url: str = Field(default="http://localhost:3000", pattern=r"^https?://[^/\s]+$")
+
+    # Reminder queue, scheduler and worker (spec Section 3.7, FR-08, FR-09, FR-11; ADR 0010).
+    reminder_queue: str = "paynudge:reminders"
+    scheduler_interval_seconds: int = Field(default=900, ge=1)  # FR-08: at least every 15 min
+    scheduler_batch_size: int = Field(default=500, ge=1)  # reminders locked per scheduler run
+    # A queued reminder not handled after this long is pushed again (a lost queue message).
+    requeue_after_seconds: int = Field(default=1800, ge=60)
+    reminder_max_attempts: int = Field(default=5, ge=1)  # FR-11
+    # After a failed send the next try waits base, 2x base, 4x base, ... (capped at 24 hours).
+    retry_base_seconds: int = Field(default=300, ge=1)
+    # How long the worker blocks on BLPOP before it checks for a stop signal.
+    worker_poll_seconds: int = Field(default=5, ge=1)
+    # The worker and scheduler touch this file while they are healthy; the container health
+    # check reads its age (paynudge/heartbeat.py). /tmp is a tmpfs: the root fs is read-only.
+    heartbeat_file: str = DEFAULT_HEARTBEAT_PATH
 
     @property
     def database_url(self) -> URL:
