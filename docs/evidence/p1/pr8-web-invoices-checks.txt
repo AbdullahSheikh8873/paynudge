@@ -1,0 +1,119 @@
+# PR 8 web checks — captured 2026-12-04T22:52:44Z on branch feat/p1-web-invoices
+
+## 1. No cookies: the dashboard and the invoice pages redirect to /login (proxy.ts)
+$ curl -i http://localhost:3000/
+HTTP/1.1 307 Temporary Redirect
+location: /login
+$ curl -i http://localhost:3000/invoices
+HTTP/1.1 307 Temporary Redirect
+location: /login?next=%2Finvoices
+$ curl -i http://localhost:3000/invoices?status=overdue
+HTTP/1.1 307 Temporary Redirect
+location: /login?next=%2Finvoices%3Fstatus%3Doverdue
+$ curl -i http://localhost:3000/invoices/new
+HTTP/1.1 307 Temporary Redirect
+location: /login?next=%2Finvoices%2Fnew
+
+Set-up through the API: Alice (business name Alice Design) has client Ada and invoice
+issued 2026-11-01, due 2026-11-15, 1.5 x 100.00 + 1 x 6.30 EUR, sent. The email in Mailpit links to
+http://localhost:3000/i/<token, 43 characters>
+
+## 2. The public invoice page opens without a login (US-05) and sends the private headers
+$ curl -i http://localhost:3000/i/<token>
+HTTP/1.1 200 OK
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+X-Robots-Tag: noindex, nofollow
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+page contains "Alice Design":          yes
+page contains "Ada Client":            yes
+page contains "156.30 EUR":            yes
+page contains "Design work":           yes
+page contains "Hosting":               yes
+page contains "6.30 EUR":              yes
+page contains "150.00 EUR":            yes
+page contains "is due on 15 Nov 2026": yes
+noindex meta tag: 1
+no-referrer meta tag: 1
+email addresses in the page: 0
+invoice or client ids in the page: 0
+links into the app (/invoices, /clients, /login): 0
+
+## 3. Unknown and malformed tokens: 404, no redirect to /login, the same private headers
+$ curl -i http://localhost:3000/i/<random token_urlsafe(32)>
+HTTP/1.1 404 Not Found
+Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+X-Robots-Tag: noindex, nofollow
+Cache-Control: private, no-cache, no-store, max-age=0, must-revalidate
+page says: Invoice not found
+$ curl http://localhost:3000/i/abc -> HTTP 404
+$ curl http://localhost:3000/i/..%2F..%2Fv1%2Fclients -> HTTP 404
+$ curl http://localhost:3000/i/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> HTTP 404
+
+## 4. Run the scheduler once: the invoice becomes overdue and the page says so
+public page: 156.30 EUR was due on 15 Nov 2026
+
+## 5. Logged in as Alice: dashboard, list, filter and detail render
+/                                HTTP 200  heading: Dashboard
+/invoices                        HTTP 200  heading: Invoices
+/invoices?status=overdue         HTTP 200  heading: Invoices
+/invoices?status=nonsense        HTTP 200  heading: Invoices
+/invoices/<alice invoice id>     HTTP 200  heading: Invoice INV-2026-0001 Overdue
+/invoices/new                    HTTP 200  heading: New invoice
+dashboard: Outstanding 156.30 EUR 1 invoice See invoices Overdue invoices 1 See overdue invoices Remin
+dashboard: Overdue invoices 1
+dashboard: Reminders sent 1
+API /v1/dashboard: {"outstanding":[{"currency":"EUR","minor_units":2,"total_cents":15630,"invoices":1}],"overdue_count":1,"reminders_sent":1}
+
+## 6. Tenant scoping (FR-02): Bob opens Alice's invoice by id and gets the 404 page
+$ curl -b pn_access=<bob> http://localhost:3000/invoices/<alice invoice id>
+HTTP 404
+page text: This page does not exist, or it belongs to another account.
+Bob's invoice list mentions INV-2026: 0
+Bob's dashboard: {"outstanding":[],"overdue_count":0,"reminders_sent":0}
+$ curl -b pn_access=<alice> http://localhost:3000/invoices/not-a-uuid -> HTTP 404
+
+## 7. Logs: the public token, the JWTs and the passwords appear nowhere
+public token in web+api+worker+scheduler logs: 0
+JWTs in logs: 0
+Alice's password in logs: 0
+Bob's password in logs: 0
+web log lines for the public page call (route template only):
+{"timestamp":"2026-12-04T22:52:46.636Z","level":"INFO","service":"web","message":"api call","request_id":"bc055b8d879746e8bee3ace7eea13498","method":"GET","route":"/v1/public/invoices/{token}","status":404,"duration_ms":10.8}
+{"timestamp":"2026-12-04T22:52:57.451Z","level":"INFO","service":"web","message":"api call","request_id":"6a5b1a2ca12d4c10a403d65c5bf5c81d","method":"GET","route":"/v1/public/invoices/{token}","status":200,"duration_ms":15.5}
+
+## 8. The web container (P1-AC-04) and image size (P1-AC-05)
+$ docker inspect paynudge-web-1
+User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true] Health=healthy
+$ docker image ls paynudge-web:local
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+paynudge-web:local   82143d5b130c        347MB         85.9MB   U    
+$ du -sxm / inside the image
+249	/
+
+## 9. Browser walkthrough (Claude Code's built-in browser, http://localhost:3000, 2026-12-04)
+- Register (Carol Tester, business name Carol Studio) -> lands on the dashboard: "Nothing owed",
+  0 overdue, 0 reminders sent.
+- /invoices/new with no clients -> "An invoice needs a client. Add a client first."
+- Add client Dave. New invoice: line 1 "Logo design", 2 x "12,50"; "Add line" -> line 2
+  "Hosting", 1 x "6.30"; Save draft -> the error "An amount with a dot and at most 2 decimals,
+  such as 12.50." under line 1 only; client, dates and both lines kept as typed.
+- Price corrected to 12.50 -> the invoice page: INV-2026-0001, Draft, 25.00 + 6.30 = 31.30 EUR
+  (totals calculated by the API).
+- Send invoice: the pane answers every confirm() with Cancel -> nothing happened, still a draft.
+  With window.confirm stubbed to return true in that tab -> Sent, sent date shown, Mark paid and
+  Pause reminders offered. (The owner's own click-through checks the real dialog.)
+- Pause reminders -> "Reminders paused" badge and note, button becomes Resume reminders.
+  Resume reminders -> badge gone.
+- Stale page: the invoice was marked paid through the API, then Pause and Mark paid were clicked
+  on the page still showing "Sent" -> the API's 409 messages under each button ("Only sent or
+  overdue invoices have reminders", "Invoice is paid"); no error page. Reload -> Paid, paid date,
+  "Paid. No more reminders will be sent."
+- /invoices -> one row: INV-2026-0001, Dave Client, 4 Dec 2026, 18 Dec 2026, 31.30 EUR, Paid.
+- Mailpit: exactly 1 email to Dave, "Invoice INV-2026-0001 from Carol Studio". Its link opens the
+  public page: "Invoice from Carol Studio", "This invoice is paid. Thank you.", both lines, total
+  31.30 EUR, no navigation and no link into the app.
+- Browser console errors: none.

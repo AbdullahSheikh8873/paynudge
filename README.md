@@ -77,8 +77,13 @@ Dashboard: `GET /v1/dashboard` returns the outstanding total of sent and overdue
 line per currency, never converted), the number of overdue invoices and the number of reminders
 sent.
 
-Web app (`apps/web`, Next.js): <http://localhost:3000>. Register or log in, then add, edit and
-archive clients (invoices, the dashboard and the public invoice page follow in PR 8). The
+Web app (`apps/web`, Next.js): <http://localhost:3000>. Register or log in to reach the
+dashboard (outstanding total per currency, overdue invoices, reminders sent). Add, edit and
+archive clients; create an invoice with line items, then Send, Mark paid, Pause or Resume
+reminders on its page. The client opens the link in the email, `/i/<token>`, without an account.
+Prices are typed with a dot ("12.50") and turned into integer minor units by the web server;
+totals are calculated by the API
+([ADR 0012](docs/adr/0012-invoice-pages-money-input-and-public-page.md)). The
 browser talks only to the Next.js server, which calls the API over the Compose network. The
 login tokens live in `HttpOnly`, `SameSite=Lax` cookies that page scripts cannot read; an
 expired access token is renewed with the refresh token before the page renders. Forms are

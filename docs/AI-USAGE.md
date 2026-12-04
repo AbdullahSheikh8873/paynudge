@@ -172,3 +172,22 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   gone and the image is about 260 MB instead of about 309 MB; web unit tests use Node.js's
   built-in test runner, so no test library; a "repeat the password" field on registration;
   the per-IP login limits now see the `web` container's address (ADR 0011, fix to decide).
+
+## 2026-12-05 — Phase 1 PR 8 (web invoices, dashboard and public invoice page)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 8 only (branch `feat/p1-web-invoices`): the invoice list and form, the
+  invoice page with Send, Mark paid and Pause/Resume, the dashboard and the client's public
+  invoice page in the Next.js app; then open the PR and stop.
+- What I accepted: _to be filled in by the owner after review._
+- What I rejected and why: _to be filled in by the owner after review._
+- What I verified myself: _to be filled in by the owner after running the "check it yourself"
+  commands in the PR 8 description._
+- Design points the agent added beyond the plan (for review): a copy of the API's ISO 4217 table
+  in the web app, kept equal by a test that reads `currencies.py` through a named build context
+  of the `web-check` image, so typed prices become integer minor units without a new API
+  endpoint; prices with a decimal comma or too many decimals are refused, not guessed or
+  rounded; the public page `/i/<token>` has its own layout and 404 page, `no-referrer` and
+  `noindex` headers and meta tags, and a token shape check before the API call; the dashboard
+  is now the home page; no "edit draft" page (the API supports it, the request did not list it);
+  the freelancer cannot see the public link in the app (ADR 0012).
