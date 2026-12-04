@@ -1,0 +1,4 @@
+# The worker's own build context (apps/worker) holds only this Dockerfile, and the Dockerfile
+# copies nothing from it. Everything it needs comes from the named context "api" (apps/api),
+# which is filtered by apps/api/.dockerignore.
+*
