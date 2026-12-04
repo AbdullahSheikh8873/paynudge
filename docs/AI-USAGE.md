@@ -110,10 +110,15 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   Mailpit in Compose, `POST /send` with a `secrets.token_urlsafe(32)` public token and four
   reminders, the public invoice view, mark-paid / pause / resume, and `make seed`; then open
   the PR and stop.
-- What I accepted: _to be filled in by the owner after review._
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 5 description._
+- What I accepted: the PR as proposed, including its three decisions: boto3 with the SES API
+  (so no SMTP password exists anywhere), the API image at about 259 MB, and Mailpit running as
+  `nobody`; reviewed and merged PR 5.
+- What I rejected and why: nothing.
+- What I verified myself: ran the "check it yourself" commands in the PR 5 description; all
+  passed. `make test` gave 225 passed and `make seed` worked. Logged in as the demo user in
+  Swagger: sending the draft invoice returned 200 with one email in Mailpit; sending it again
+  returned 409 with still one email. The public link opened without logging in and showed no
+  ids or email addresses, and a changed token returned 404.
 - Design points the agent added beyond the plan (for review): every action locks the invoice
   row, so two simultaneous Send clicks give one email and one 409 (tested with two threads);
   line breaks in email subjects are removed to block header injection; the email has the
@@ -122,3 +127,23 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   to root) and only its web UI is published, on 127.0.0.1; the demo password comes from a
   generated `DEMO_PASSWORD` in `deploy/local/.env`; Phase 3 will not need the
   `SES_SMTP_USER`/`SES_SMTP_PASSWORD` parameters the specification lists (ADR 0008).
+
+## 2026-12-04 — Phase 1 PR 6 (worker and scheduler)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 6 only (branch `feat/p1-worker-scheduler`): the scheduler with
+  `FOR UPDATE SKIP LOCKED`, the worker with `SELECT ... FOR UPDATE` on the reminder row, the
+  "send only the latest due reminder" rule with its ADR, retries and `failed` after 5 attempts,
+  the dashboard endpoint, a worker image and two Compose services; then open the PR and stop.
+- What I accepted: _to be filled in by the owner after review._
+- What I rejected and why: _to be filled in by the owner after review._
+- What I verified myself: _to be filled in by the owner after running the "check it yourself"
+  commands in the PR 6 description._
+- Design points the agent added beyond the plan (for review): two new columns,
+  `reminders.queued_at` and `next_attempt_at` (migration 0006), which the 30-minute re-push and
+  the retry delay need; `RPUSH` instead of the planned `LPUSH`, so the queue is first in, first
+  out; the "latest only" rule also cancels an older reminder that is already queued; the
+  reminder text follows the real date when it is sent, not the reminder kind; the worker reads
+  but does not lock the invoice, to avoid a deadlock with mark-paid; a heartbeat file is the
+  health check of the two port-less containers; a failed Redis push clears `queued_at` so the
+  next run retries at once (ADR 0010).

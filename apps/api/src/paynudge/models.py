@@ -159,3 +159,8 @@ class Reminder(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(Text)
+    # Not in spec Section 3.5; added in PR 6 (ADR 0010). When the scheduler last pushed the id
+    # to Redis, so a message lost from the queue is pushed again after a while.
+    queued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # After a failed send: not before this time (growing delay, FR-11). NULL = no delay.
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -110,6 +110,46 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Takes reminder ids from Redis and sends the emails (FR-09, FR-11). Same Python package as
+  # the API, in its own image (apps/worker/Dockerfile, ADR 0010).
+  worker:
+    build:
+      context: ../../apps/worker
+      additional_contexts:
+        api: ../../apps/api
+    image: paynudge-worker:local
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: worker
+    <<: *app-hardening
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Every 15 minutes: marks overdue invoices and queues due reminders (FR-08). For one run now:
+  #   docker compose -f deploy/local/docker-compose.yml run --rm scheduler --once
+  scheduler:
+    image: paynudge-worker:local
+    pull_policy: never
+    entrypoint: ["python", "-m", "paynudge.scheduler"]
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: scheduler
+    <<: *app-hardening
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_started  # only so that the shared image is built first
+    restart: unless-stopped
+
   # `make seed` only: creates the demo user and sample data, then exits.
   seed:
     profiles: [tools]

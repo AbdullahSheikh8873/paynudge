@@ -16,7 +16,12 @@ from paynudge.api.deps import AppSettings, CurrentUser, DbSession, Mailer
 from paynudge.api.routes.invoices import InvoiceOut, invoice_out
 from paynudge.api.scoping import get_owned
 from paynudge.email_content import invoice_email, public_link
-from paynudge.invoice_status import InvalidTransitionError, InvoiceStatus, ensure_transition
+from paynudge.invoice_status import (
+    OPEN_STATUSES,
+    InvalidTransitionError,
+    InvoiceStatus,
+    ensure_transition,
+)
 from paynudge.mailer import EmailSendError
 from paynudge.models import Client, Invoice
 from paynudge.reminders import cancel_reminders, create_reminders, restore_reminders
@@ -26,7 +31,6 @@ router = APIRouter(prefix="/v1/invoices", tags=["invoice actions"])
 
 # FR-06: 32 random bytes = 256 bits, URL-safe text of 43 characters.
 PUBLIC_TOKEN_BYTES = 32
-OPEN_STATUSES = (InvoiceStatus.SENT, InvoiceStatus.OVERDUE)
 
 
 def _transition(invoice: Invoice, target: InvoiceStatus) -> None:

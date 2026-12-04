@@ -44,4 +44,5 @@ route template, never the token (checked in the evidence).
 - The scheduler query (PR 6) is `status = 'pending' AND scheduled_for <= now()`, served by the
   `(status, scheduled_for)` index.
 - An invoice sent after its due date gets reminders that are already due. Which one is sent is
-  decided in PR 6 (the "send only the latest due reminder" ADR the owner asked for).
+  decided in PR 6 (the "send only the latest due reminder" ADR the owner asked for):
+  see [ADR 0010](0010-reminder-worker-and-latest-due-rule.md).
