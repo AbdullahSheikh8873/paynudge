@@ -8,7 +8,7 @@ from paynudge.money import format_amount
 
 
 def public_link(base_url: str, token: str) -> str:
-    """The client's link to the invoice page of the web app (the page itself arrives in PR 8)."""
+    """The client's link to the public invoice page of the web app (apps/web/src/app/i/[token])."""
     return f"{base_url.rstrip('/')}/i/{token}"
 
 

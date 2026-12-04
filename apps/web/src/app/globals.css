@@ -91,7 +91,8 @@ h2 {
   font-weight: 600;
 }
 
-input {
+input,
+select {
   font: inherit;
   padding: 0.5rem 0.65rem;
   border: 1px solid var(--line);
@@ -99,7 +100,8 @@ input {
   background: var(--surface);
 }
 
-input[aria-invalid="true"] {
+input[aria-invalid="true"],
+select[aria-invalid="true"] {
   border-color: var(--danger);
 }
 
@@ -192,4 +194,205 @@ td {
 th {
   color: var(--muted);
   font-weight: 600;
+}
+
+/* ---- Invoices, dashboard and the public invoice page (PR 8) ---- */
+
+.form.wide {
+  max-width: 760px;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.field-row .field {
+  flex: 1 1 150px;
+}
+
+.line-items {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin: 0;
+}
+
+.line-items legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.line-items td {
+  vertical-align: top;
+}
+
+.line-items input {
+  width: 100%;
+}
+
+.line-items > button {
+  margin-top: 0.75rem;
+}
+
+button.secondary {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.block {
+  display: block;
+}
+
+.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.total {
+  font-weight: 700;
+}
+
+.badge {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+  background: var(--line);
+  color: var(--ink);
+}
+
+.badge-sent {
+  background: var(--notice);
+  color: var(--accent);
+}
+
+.badge-overdue {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+.badge-paid {
+  background: #e3f4e8;
+  color: #1e6b37;
+}
+
+.badge-paused {
+  background: #fff4e0;
+  color: #8a5300;
+}
+
+.filters {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.filters a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.5rem;
+  margin: 0 0 1.5rem;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.invoice-actions {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.action-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.actions .action-form {
+  flex-direction: row;
+  align-items: center;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tile h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.tile-value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+ul.plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.public-invoice {
+  max-width: 760px;
+}
+
+.public-invoice header h1 {
+  margin-top: 0;
+}
+
+.public-invoice header .hint {
+  margin: 0;
+}
+
+.notice.paid {
+  background: #e3f4e8;
+  color: #1e6b37;
+}
+
+.notice.overdue {
+  background: #fdecea;
+  color: var(--danger);
 }

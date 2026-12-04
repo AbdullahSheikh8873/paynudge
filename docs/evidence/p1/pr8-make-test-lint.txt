@@ -1,0 +1,52 @@
+# PR 8 checks — captured 2026-12-04T22:55:34Z on branch feat/p1-web-invoices
+
+## make lint (ruff on apps/api; ESLint and tsc on apps/web)
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+All checks passed!
+69 files already formatted
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm run lint
+> paynudge-web@0.1.0 lint
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+Generating route types...
+✓ Types generated successfully
+make lint exit=0
+
+## make test (pytest with coverage on apps/api; node --test on apps/web)
+TOTAL                                         1375      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 273 passed, 1 warning in 143.28s (0:02:23) ==================
+ℹ tests 70
+ℹ suites 15
+ℹ pass 70
+ℹ fail 0
+web test files:
+▶ apiMessage
+▶ callApi
+▶ cookieMaxAge
+▶ cookieOptions
+▶ currencies.ts matches apps/api/src/paynudge/currencies.py
+▶ fieldErrors (FastAPI 422 body to form messages)
+▶ formatAmount (the same text as the API's format_amount)
+▶ isCurrency
+▶ isPublicToken
+▶ isUuid
+▶ parseAmount (typed price to integer minor units)
+▶ parseInvoiceForm
+▶ parseQuantity (a decimal string for the API)
+▶ safeNextPath (no open redirect after login)
+▶ text and rawText
+make test exit=0
+
+## make config
+compose config: OK
+
+## gitleaks 8.30.1 (working tree, and the git history including this branch)
+$ gitleaks dir . --redact
+INF scanned ~648258 bytes (648.26 KB) in 1.28s
+WRN leaks found: 3
+  (all three in deploy/local/.env: the git-ignored file that `make env` fills with random
+   local-only passwords, ADR 0003; `git check-ignore -v deploy/local/.env` -> .gitignore:1:.env.
+   No tracked file has a finding.)
+$ gitleaks git . --redact
+INF scanned ~811133 bytes (811.13 KB) in 24.1s
+INF no leaks found

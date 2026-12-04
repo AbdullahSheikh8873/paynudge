@@ -1,4 +1,5 @@
-// Runs before every page except /login, /register, /healthz and static files.
+// Runs before every page except /login, /register, the public invoice pages /i/<token>,
+// /healthz and static files.
 // - No access cookie but a refresh cookie: get a new access token from the API, set it on the
 //   response and pass it on to the page being rendered, so the user never sees the 15-minute
 //   expiry.
@@ -10,9 +11,12 @@ import { callApi } from "@/lib/api-client";
 import { ACCESS_COOKIE, cookieMaxAge, cookieOptions, REFRESH_COOKIE } from "@/lib/tokens";
 
 const PUBLIC_PATHS = new Set(["/login", "/register"]);
+// The client's invoice page (US-05): the token in the URL is the key, not a login.
+const PUBLIC_PREFIX = "/i/";
 
 export async function proxy(request: NextRequest) {
-  if (PUBLIC_PATHS.has(request.nextUrl.pathname)) return NextResponse.next();
+  const { pathname } = request.nextUrl;
+  if (PUBLIC_PATHS.has(pathname) || pathname.startsWith(PUBLIC_PREFIX)) return NextResponse.next();
   if (request.cookies.has(ACCESS_COOKIE)) return NextResponse.next();
 
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
