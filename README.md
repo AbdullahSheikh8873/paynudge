@@ -13,7 +13,7 @@ No Python or Node.js is needed on the host to run the stack or the tests.
 ```bash
 make up      # create deploy/local/.env with random passwords, build, start, wait until healthy
 make seed    # demo user demo@example.com (password: DEMO_PASSWORD in deploy/local/.env)
-make ps      # every service; `migrations` shows "Exited (0)" once the schema is up to date
+make ps      # every service; `migrations` shows "Exited (0)", the rest "healthy"
 make test    # pytest with coverage against real PostgreSQL and Redis containers
 make lint    # ruff
 make logs    # follow JSON logs from every service
@@ -50,8 +50,31 @@ set of reminders impossible. If the email cannot be sent, the response is 502 an
 stays a draft. `/mark-paid` and `/pause` cancel the reminders not yet sent; `/resume` restores
 those still in the future. The client opens `GET /v1/public/invoices/{token}` without logging
 in. See [ADR 0008](docs/adr/0008-email-delivery.md) and
-[ADR 0009](docs/adr/0009-reminder-lifecycle.md). The reminders themselves are sent by the worker
-(next pull request).
+[ADR 0009](docs/adr/0009-reminder-lifecycle.md).
+
+Reminder worker and scheduler (one image, `apps/worker/Dockerfile`, two services):
+
+- The **scheduler** runs every 15 minutes. It marks sent invoices past their due date as
+  `overdue`, locks due reminders with `SELECT … FOR UPDATE SKIP LOCKED`, queues them and, after
+  the commit, pushes their ids onto the Redis list `paynudge:reminders`.
+- When several reminders of one invoice are due at once (an invoice sent late, or after an
+  outage), only the **latest** is sent and the older ones are cancelled, so a client never gets
+  a burst of emails.
+- The **worker** takes an id, locks the reminder row with `SELECT … FOR UPDATE`, and sends only
+  while it is still `queued`. A duplicate queue message therefore never sends a second email.
+- A failed send is retried after 5, 10, 20 and 40 minutes. After 5 attempts the reminder is
+  `failed` and the error type is recorded.
+
+See [ADR 0010](docs/adr/0010-reminder-worker-and-latest-due-rule.md). To run the scheduler once
+now instead of waiting:
+
+```bash
+docker compose -f deploy/local/docker-compose.yml run --rm scheduler --once
+```
+
+Dashboard: `GET /v1/dashboard` returns the outstanding total of sent and overdue invoices (one
+line per currency, never converted), the number of overdue invoices and the number of reminders
+sent.
 
 Prometheus metrics are served on port 9100 inside the Compose network only
 ([ADR 0004](docs/adr/0004-metrics-on-internal-port.md)).

@@ -1,0 +1,85 @@
+# PR 6 live checks — captured 2026-12-04T00:54Z on branch feat/p1-worker-scheduler at f5f5145
+
+$ make up   (timed)
+make up finished in 40 s
+
+$ make ps
+SERVICE      STATUS
+api          Up 11 seconds (healthy)
+mailpit      Up 7 minutes (healthy)
+migrations   Exited (0) 11 seconds ago
+postgres     Up 7 minutes (healthy)
+redis        Up 7 minutes (healthy)
+scheduler    Up 10 seconds (healthy)
+worker       Up 11 seconds (healthy)
+
+$ docker inspect (user, read-only root fs, capabilities, health)
+worker: User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] Health=healthy
+scheduler: User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] Health=healthy
+api: User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] Health=healthy
+
+$ docker compose exec worker id; docker compose exec scheduler id
+uid=10001(app) gid=10001(app) groups=10001(app)
+uid=10001(app) gid=10001(app) groups=10001(app)
+
+$ image sizes (unpacked = sum of layers in docker history; compressed = image manifest)
+paynudge-worker:local unpacked about 259 MB
+paynudge-api:local unpacked about 259 MB
+REPOSITORY:TAG                                                           SIZE
+paynudge-worker:local                                                    346MB
+paynudge-api:local                                                       346MB
+
+$ scheduler started and ran once at start-up (JSON log)
+{"timestamp": "2026-12-04T00:55:17.755+00:00", "level": "INFO", "service": "scheduler", "request_id": null, "logger": "paynudge.scheduler", "message": "scheduler started", "interval_seconds": 900}
+{"timestamp": "2026-12-04T00:55:17.883+00:00", "level": "INFO", "service": "scheduler", "request_id": null, "logger": "paynudge.scheduler", "message": "scheduler run", "invoices_overdue": 0, "reminders_queued": 0, "reminders_requeued": 0, "reminders_superseded": 0, "reminders_closed": 0}
+
+$ register, log in, create a client and an invoice due YESTERDAY, then send it
+invoice INV-2026-0001 due 2026-12-03
+{"status":"sent","due_date":"2026-12-03"}
+emails to the client in Mailpit: 1   (the invoice email)
+
+$ reminders before the scheduler runs
+before_3d | 2026-11-30 09:00:00+00 | pending
+due | 2026-12-03 09:00:00+00 | pending
+after_3d | 2026-12-06 09:00:00+00 | pending
+after_7d | 2026-12-10 09:00:00+00 | pending
+
+$ docker compose run --rm scheduler --once
+{"timestamp": "2026-12-04T00:55:38.711+00:00", "level": "INFO", "service": "scheduler", "request_id": null, "logger": "paynudge.scheduler", "message": "scheduler run", "invoices_overdue": 1, "reminders_queued": 1, "reminders_requeued": 0, "reminders_superseded": 1, "reminders_closed": 0}
+
+$ reminders after: only the latest due one (due) was queued, and the running worker has already sent it; the older due one (before_3d) is cancelled (superseded)
+before_3d | cancelled | 0
+due | sent | 1
+after_3d | pending | 0
+after_7d | pending | 0
+overdue
+
+$ the running worker sent it
+due | sent | 1 | t
+emails to the client in Mailpit: 2
+
+$ redis-cli LPUSH paynudge:reminders <id>   (twice: duplicate messages)
+1
+1
+
+$ worker log for those messages
+{"timestamp": "2026-12-04T00:55:38.893+00:00", "level": "INFO", "service": "worker", "request_id": null, "logger": "paynudge.worker", "message": "reminder handled", "reminder_id": "7da102a1-e508-4736-9edf-cc2c67d1d854", "outcome": "sent"}
+{"timestamp": "2026-12-04T00:55:45.027+00:00", "level": "INFO", "service": "worker", "request_id": null, "logger": "paynudge.worker", "message": "reminder handled", "reminder_id": "7da102a1-e508-4736-9edf-cc2c67d1d854", "outcome": "duplicate"}
+{"timestamp": "2026-12-04T00:55:45.593+00:00", "level": "INFO", "service": "worker", "request_id": null, "logger": "paynudge.worker", "message": "reminder handled", "reminder_id": "7da102a1-e508-4736-9edf-cc2c67d1d854", "outcome": "duplicate"}
+
+$ Mailpit: still exactly one reminder email
+emails to the client in Mailpit: 2
+Overdue: invoice INV-2026-0001 was due on 2026-12-03
+Invoice INV-2026-0001 from PR6 Check
+
+$ redis-cli LLEN paynudge:reminders
+0
+
+$ GET /v1/dashboard
+{"outstanding":[{"currency":"EUR","minor_units":2,"total_cents":3630,"invoices":1}],"overdue_count":1,"reminders_sent":1}
+
+$ graceful stop: docker compose stop worker (SIGTERM), then start it again
+ Container paynudge-worker-1  Stopped
+{"timestamp": "2026-12-04T00:55:17.070+00:00", "level": "INFO", "service": "worker", "request_id": null, "logger": "paynudge.worker", "message": "worker started", "email_backend": "smtp"}
+{"timestamp": "2026-12-04T00:55:50.687+00:00", "level": "INFO", "service": "worker", "request_id": null, "logger": "paynudge.worker", "message": "worker stopped"}
+ Container paynudge-worker-1  Started

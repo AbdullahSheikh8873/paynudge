@@ -1,0 +1,126 @@
+# PR 6 checks — captured 2026-12-04T00:56Z on branch feat/p1-worker-scheduler at f5f5145
+
+$ make test
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+ Container paynudge-redis-1  Running
+ Container paynudge-postgres-1  Running
+ Container paynudge-mailpit-1  Running
+time="2026-12-04T05:56:11+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /src
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 273 items
+tests/test_auth.py .................................                     [ 12%]
+tests/test_clients.py ...........................                        [ 21%]
+tests/test_config.py ....                                                [ 23%]
+tests/test_dashboard.py ...                                              [ 24%]
+tests/test_health.py ......                                              [ 26%]
+tests/test_heartbeat.py ..                                               [ 27%]
+tests/test_invoice_actions.py ..........................                 [ 36%]
+tests/test_invoice_status.py ..................                          [ 43%]
+tests/test_invoices.py ................................................. [ 61%]
+..                                                                       [ 62%]
+tests/test_lifecycle.py ...                                              [ 63%]
+tests/test_logging.py ............                                       [ 67%]
+tests/test_mailer.py ......                                              [ 69%]
+tests/test_metrics.py ..                                                 [ 70%]
+tests/test_migrations.py ..                                              [ 71%]
+tests/test_money.py ......................                               [ 79%]
+tests/test_public.py ......                                              [ 81%]
+tests/test_reminders.py .......                                          [ 84%]
+tests/test_scheduler.py ....................                             [ 91%]
+tests/test_seed.py ...                                                   [ 92%]
+tests/test_worker.py ....................                                [100%]
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src/paynudge/__init__.py                         1      0   100%
+src/paynudge/api/__init__.py                     0      0   100%
+src/paynudge/api/app.py                         40      0   100%
+src/paynudge/api/deps.py                        33      1    97%   29
+src/paynudge/api/errors.py                      20      0   100%
+src/paynudge/api/middleware.py                  27      0   100%
+src/paynudge/api/routes/__init__.py              0      0   100%
+src/paynudge/api/routes/auth.py                 91      0   100%
+src/paynudge/api/routes/clients.py              68      0   100%
+src/paynudge/api/routes/dashboard.py            24      0   100%
+src/paynudge/api/routes/health.py               17      0   100%
+src/paynudge/api/routes/invoice_actions.py      77      0   100%
+src/paynudge/api/routes/invoices.py            142      0   100%
+src/paynudge/api/routes/public.py               39      0   100%
+src/paynudge/api/scoping.py                     13      0   100%
+src/paynudge/auth/__init__.py                    0      0   100%
+src/paynudge/auth/passwords.py                  17      0   100%
+src/paynudge/auth/rate_limit.py                 27      0   100%
+src/paynudge/auth/tokens.py                     28      0   100%
+src/paynudge/config.py                          52      0   100%
+src/paynudge/currencies.py                       4      0   100%
+src/paynudge/db.py                              18      1    94%   39
+src/paynudge/email_content.py                   25      0   100%
+src/paynudge/health.py                          21      0   100%
+src/paynudge/heartbeat.py                       19      0   100%
+src/paynudge/invoice_numbers.py                 10      0   100%
+src/paynudge/invoice_status.py                  18      0   100%
+src/paynudge/lifecycle.py                       15      0   100%
+src/paynudge/logs.py                            36      0   100%
+src/paynudge/mailer.py                          55      0   100%
+src/paynudge/metrics.py                         10      0   100%
+src/paynudge/models.py                          72      0   100%
+src/paynudge/money.py                           18      0   100%
+src/paynudge/queue.py                           18      1    94%   34
+src/paynudge/reminder_enums.py                  12      0   100%
+src/paynudge/reminders.py                       22      0   100%
+src/paynudge/scheduler.py                      111      0   100%
+src/paynudge/seed.py                            71      0   100%
+src/paynudge/worker.py                         104      0   100%
+--------------------------------------------------------------------------
+TOTAL                                         1375      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 273 passed, 1 warning in 147.45s (0:02:27) ==================
+exit: 0
+
+$ make lint
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+time="2026-12-04T05:58:52+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+All checks passed!
+69 files already formatted
+exit: 0
+
+$ make config
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools config --quiet && echo "compose config: OK"
+compose config: OK
+exit: 0
+
+$ gitleaks detect --redact
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+5:59AM INF 55 commits scanned.
+5:59AM INF scanned ~497194 bytes (497.19 KB) in 21s
+5:59AM INF no leaks found
+exit: 0
+
+$ gitleaks detect --redact --no-git --source docs/evidence
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+5:59AM INF scanned ~60451 bytes (60.45 KB) in 467ms
+5:59AM INF no leaks found
+exit: 0
