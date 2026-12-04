@@ -36,8 +36,8 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 
 | Image | Tag | Digest | Used by | Added |
 |---|---|---|---|---|
-| `python` | `3.12.16-slim-trixie` | `sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016` | `apps/api/Dockerfile` (build, test, runtime) | 2026-12-03 |
-| `ghcr.io/astral-sh/uv` | `0.13.12` | `sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb` | `apps/api/Dockerfile` (build stage only) | 2026-12-03 |
+| `python` | `3.12.16-slim-trixie` | `sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016` | `apps/api/Dockerfile` (build, test, runtime); `apps/worker/Dockerfile` (build, runtime) since 2026-12-04 | 2026-12-03 |
+| `ghcr.io/astral-sh/uv` | `0.13.12` | `sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb` | `apps/api/Dockerfile` and `apps/worker/Dockerfile` (build stage only) | 2026-12-03 |
 | `postgres` | `19.0-alpine3.24` | `sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` | `deploy/local/docker-compose.yml` | 2026-12-03 |
 | `redis` | `8.12.0-alpine3.23` | `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` | `deploy/local/docker-compose.yml` | 2026-12-03 |
 | `axllent/mailpit` | `v1.34.1` | `sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d` | `deploy/local/docker-compose.yml` (local only, never in production) | 2026-12-04 |
@@ -62,7 +62,7 @@ with hashes in `apps/api/uv.lock` ([ADR 0002](adr/0002-python-dependencies-with-
 | psycopg[binary] | 3.3.9 | PostgreSQL driver (binary wheel, so no compiler in the image) | 2026-12-03 |
 | pydantic | 2.14.4 | Data validation | 2026-12-03 |
 | pydantic-settings | 2.16.4 | Settings from environment variables | 2026-12-03 |
-| redis | 8.2.0 | Redis client (readiness check now, reminder queue later) | 2026-12-03 |
+| redis | 8.2.0 | Redis client (readiness check, and the reminder queue since PR 6) | 2026-12-03 |
 | prometheus-client | 0.26.0 | `/metrics` in Prometheus format | 2026-12-03 |
 | argon2-cffi | 25.1.0 | Argon2id password hashing (FR-01) | 2026-12-03 |
 | pyjwt | 2.15.1 | Signs and verifies JWT access and refresh tokens (FR-01) | 2026-12-03 |
