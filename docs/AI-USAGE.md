@@ -182,7 +182,7 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - What I accepted: the PR as proposed, including all five decisions: the web copy of the ISO 4217
   table kept equal by a test, refusing decimal commas, no "edit draft" page for now (add it in
   PR 9 only if time allows), no public link shown in the app, and the confirm dialogs on Send
-  and Mark paid only; reviewed PR 8.
+  and Mark paid only; reviewed and merged PR 8.
 - What I rejected and why: nothing.
 - What I verified myself: ran the "check it yourself" commands in the PR 8 description; all
   passed. Clicked through the invoice form, Send with the real confirm dialog (Cancel and OK),
@@ -195,3 +195,33 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `noindex` headers and meta tags, and a token shape check before the API call; the dashboard
   is now the home page; no "edit draft" page (the API supports it, the request did not list it);
   the freelancer cannot see the public link in the app (ADR 0012).
+
+## 2026-12-06 — Phase 1 PR 9 (login rate limit fix, end-to-end check, Phase 1 evidence)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: build PR 9 only (branch `feat/p1-e2e-and-evidence`): fix the login rate limit
+  that counted every browser as the web container, add a one-command end-to-end smoke check of
+  the Phase 1 flow (`make e2e`), check every Phase 1 acceptance criterion and user story against
+  the repository and write the table, update this log; then open the PR and stop.
+- What I accepted: the plan with all recommended decisions except D8: the browser's address
+  passed by the web server in `X-Forwarded-For` on login and registration only; the API trusting
+  it only from the web container's fixed address `10.89.0.10` (`TRUSTED_PROXY_IPS`, uvicorn's
+  `ProxyHeadersMiddleware` in the app); the three limits kept, no per-email limit; ADR 0013;
+  the e2e script in the pinned test image, running `paynudge.scheduler --once` itself; a
+  clean-clone `make up`; all three image-size numbers recorded; branch name. For D8 I gave the
+  two exact `git grep` checks. Files show them with split quotes (`"ey""J"`, `"gm""ail"`) so they
+  do not match themselves; the PR description has the exact text. CHANGE_ME: reviewed (and
+  merged) PR 9.
+- What I rejected and why: CHANGE_ME (owner to fill in after review).
+- What I verified myself: CHANGE_ME (owner to fill in: the "check it yourself" commands of the
+  PR 9 description, and the Phase 1 screenshots of the dashboard, the public invoice page and the
+  Mailpit inbox).
+- Design points the agent added beyond the plan (for review): Docker hands out addresses only
+  from `10.89.0.128/25`, so no other container can take the web container's `10.89.0.10`; a
+  `TRUSTED_PROXY_IPS` entry that is not an address stops the API at start-up instead of being
+  ignored silently; the e2e also checks the public page through the web app, tenant scoping,
+  the reminder rows in the database (1 sent, 3 cancelled) and a third scheduler run after
+  payment, and it was shown to fail when the worker is stopped; the rate-limit fix was also
+  checked by posting the real login form 21 times; ADR 0012 marked accepted. Found while
+  checking: `docker image ls` shows 346 to 347 MB (DISK USAGE) although the unpacked images are
+  258 to 261 MB, and the test-only images run as root (`phase1-acceptance.md`).
