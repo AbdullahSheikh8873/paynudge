@@ -97,6 +97,9 @@ services:
     environment:
       <<: *app-environment
       SERVICE_NAME: api
+      # Only the web container may tell the API a browser's address in X-Forwarded-For, which
+      # the login and registration limits count (ADR 0013). From anyone else it is ignored.
+      TRUSTED_PROXY_IPS: 10.89.0.10
     <<: *app-hardening
     ports:
       # Published on the loopback interface only. Port 9100 (metrics) is never published.
@@ -169,6 +172,10 @@ services:
       - /app/.next/cache:uid=10001,gid=10001,mode=0700
     ports:
       - "127.0.0.1:3000:3000"
+    networks:
+      default:
+        # Fixed, so the API can trust X-Forwarded-For from this address only (ADR 0013).
+        ipv4_address: 10.89.0.10
     depends_on:
       api:
         condition: service_healthy
@@ -225,6 +232,16 @@ services:
     image: paynudge-web:check
     environment:
       SERVICE_NAME: web-check
+
+networks:
+  default:
+    ipam:
+      config:
+        # A fixed subnet so that the web container can have a fixed address (ADR 0013). Docker
+        # hands out addresses only from ip_range (.128 to .255), so no other container can take
+        # 10.89.0.10 before the web container starts.
+        - subnet: 10.89.0.0/24
+          ip_range: 10.89.0.128/25
 
 volumes:
   pgdata:
