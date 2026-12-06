@@ -1,0 +1,25 @@
+# P1-AC-08 and the secret checks — captured 2026-12-06T17:46:00Z on branch feat/p1-e2e-and-evidence at f1297f6
+
+$ gitleaks version
+8.30.1
+
+$ gitleaks detect --redact
+INF 82 commits scanned.
+INF scanned ~946384 bytes (946.38 KB) in 8.89s
+INF no leaks found
+exit=0
+
+## The owner's two git grep checks; both must print nothing
+Written with split quotes so this file does not match itself; the shell joins "ey""J" into
+the same search text, so these are the owner's exact searches (see phase1-acceptance.md).
+
+$ git grep -n -I -E "\b[0-9]{12}\b|gm""ail"
+(output above, if any) exit=1  (1 = nothing found)
+
+$ git grep -n -I "ey""J"
+(output above, if any) exit=1  (1 = nothing found)
+
+## Files in this PR that hold fake data only
+Addresses: *@example.com (RFC 2606) and documentation IP ranges 192.0.2.0/24, 198.51.100.0/24,
+203.0.113.0/24 and 2001:db8::/32 (RFC 5737, RFC 3849). Passwords: random per run and never
+printed (e2e), or the obvious test value wrong-password-1.
