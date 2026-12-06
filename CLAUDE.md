@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P1 — Application and containers — PRs 1–8 merged; PR 9 of 9 open: `feat/p1-e2e-and-evidence` (rate-limit fix, `make e2e`, final evidence)
+- **Current phase:** P1 — Application and containers — PRs 1–8 merged; PR 9 of 9 reviewed and accepted by the owner, awaiting merge: `feat/p1-e2e-and-evidence` (rate-limit fix, `make e2e`, final evidence, screenshots)
 - **Last completed acceptance criterion:** all eight, P1-AC-01 to P1-AC-08, pass with evidence in PR 9 (`docs/evidence/p1/phase1-acceptance.md`; P1-AC-05 on the unpacked image size); merged only when PR 9 is
-- **Next task:** after PR 9 is reviewed and merged and the owner has taken the Phase 1 screenshots, and only when the owner says so, plan Phase 2 (CI and DevSecOps); the optional edit-draft page is not started
+- **Next task:** after the owner merges PR 9, and only when the owner says so, plan Phase 2 (CI and DevSecOps); the optional edit-draft page was rejected by the owner (the API's `PATCH` covers drafts)
 
 ---
 
