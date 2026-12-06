@@ -3,8 +3,9 @@
 A small invoicing web application that reminds clients automatically until an invoice is paid,
 built to demonstrate production DevOps practice on AWS.
 
-> **Status:** Phase 1 — application and containers, last pull request in review
-> ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Nothing is deployed yet.
+> **Status:** Phase 1 (application and containers) is complete
+> ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Phase 2 (CI and DevSecOps) is in
+> progress. Nothing is deployed yet.
 
 ## Quick start (local)
 
@@ -18,7 +19,8 @@ make seed    # demo user demo@example.com (password: DEMO_PASSWORD in deploy/loc
 make ps      # every service; `migrations` shows "Exited (0)", the rest "healthy"
 make e2e     # end-to-end smoke check of the whole Phase 1 flow; prints PASS/FAIL per step
 make test    # pytest with coverage (real PostgreSQL and Redis), then the web unit tests
-make lint    # ruff on the API; ESLint and the TypeScript compiler on the web app
+make lint    # workflow checks (pinned actions, actionlint); ruff on the API; ESLint and tsc on the web app
+make build   # build the three runtime images, as the CI `build` job does (no push)
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```
@@ -106,6 +108,23 @@ Prometheus metrics are served on port 9100 inside the Compose network only
 ([ADR 0004](docs/adr/0004-metrics-on-internal-port.md)).
 Local passwords are generated on first run and never committed
 ([ADR 0003](docs/adr/0003-local-secrets-generated-by-make.md)).
+
+## Continuous integration
+
+Every pull request to `main` runs [`.github/workflows/pr.yml`](.github/workflows/pr.yml). Each
+job calls the same `make` target you run locally, so a red check can be reproduced in WSL
+([ADR 0014](docs/adr/0014-ci-reuses-the-makefile-and-pinned-tools.md)):
+
+| Job | Command | Fails when |
+|---|---|---|
+| `lint` | `make lint` | an action is not pinned to a commit SHA, a workflow lacks least-privilege `permissions`, actionlint/shellcheck, ruff, ESLint or tsc report an error |
+| `test` | `make config`, `make test` | the Compose file is invalid, a test fails, or API coverage drops below 70% |
+| `build` | `make build` | one of the three runtime images does not build (nothing is pushed) |
+
+The workflow token can only read the repository, and no AWS credentials exist in GitHub.
+Security scans (Gitleaks, Hadolint, Trivy) and the release workflow follow in the next Phase 2
+pull requests. Repository settings that are not in code are listed in
+[docs/runbooks/github-settings.md](docs/runbooks/github-settings.md).
 
 ## What this repository will contain
 
