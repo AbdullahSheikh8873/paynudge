@@ -1,0 +1,82 @@
+# P1-AC-01 / NFR-01: make up on a clean clone — captured 2026-12-06T17:29:55Z at d9f342f
+
+The developer stack was stopped first (make down; its data volume kept). The clone runs as
+its own Compose project (COMPOSE_PROJECT_NAME=paynudge-cleanclone), so it starts with an empty
+database and no deploy/local/.env, and it is removed afterwards with its volumes.
+
+$ git clone --branch feat/p1-e2e-and-evidence <this repository> /tmp/paynudge-clean-clone
+cloned at d9f342f
+$ ls deploy/local/.env
+cannot access 'deploy/local/.env': No such file or directory
+
+$ time make up        (the README Quick start, step 1)
+Container paynudge-cleanclone-api-1  Created
+Container paynudge-cleanclone-api-1  Healthy
+Container paynudge-cleanclone-api-1  Started
+Container paynudge-cleanclone-mailpit-1  Created
+Container paynudge-cleanclone-mailpit-1  Healthy
+Container paynudge-cleanclone-mailpit-1  Started
+Container paynudge-cleanclone-migrations-1  Created
+Container paynudge-cleanclone-migrations-1  Exited
+Container paynudge-cleanclone-migrations-1  Started
+Container paynudge-cleanclone-postgres-1  Created
+Container paynudge-cleanclone-postgres-1  Healthy
+Container paynudge-cleanclone-postgres-1  Started
+Container paynudge-cleanclone-redis-1  Created
+Container paynudge-cleanclone-redis-1  Healthy
+Container paynudge-cleanclone-redis-1  Started
+Container paynudge-cleanclone-scheduler-1  Created
+Container paynudge-cleanclone-scheduler-1  Healthy
+Container paynudge-cleanclone-scheduler-1  Started
+Container paynudge-cleanclone-web-1  Created
+Container paynudge-cleanclone-web-1  Healthy
+Container paynudge-cleanclone-web-1  Started
+Container paynudge-cleanclone-worker-1  Created
+Container paynudge-cleanclone-worker-1  Healthy
+Container paynudge-cleanclone-worker-1  Started
+Network paynudge-cleanclone_default  Created
+Volume paynudge-cleanclone_pgdata  Created
+Volume paynudge-cleanclone_redisdata  Created
+init-env: added 4 variable(s) to deploy/local/.env
+make up exit=0, finished in 78 s
+
+$ make ps
+SERVICE      STATUS
+api          Up 11 seconds (healthy)
+mailpit      Up 21 seconds (healthy)
+migrations   Exited (0) 11 seconds ago
+postgres     Up 21 seconds (healthy)
+redis        Up 21 seconds (healthy)
+scheduler    Up 10 seconds (healthy)
+web          Up 5 seconds (healthy)
+worker       Up 11 seconds (healthy)
+
+$ curl the README URLs
+http://localhost:8000/healthz      HTTP 200
+http://localhost:8000/readyz       HTTP 200
+http://localhost:3000/login        HTTP 200
+http://localhost:8025/             HTTP 200
+
+$ make e2e
+PASS  01  API ready (database and Redis), web and Mailpit up
+PASS  02  US-01: registered a new freelancer and logged in
+PASS  03  US-02: created a client
+PASS  04  US-03: created INV-2026-0001, due 10 days ago, 1.5 x 100.00 + 1 x 6.30 EUR = 15630 cents
+PASS  05  US-04: sent; exactly 1 email in Mailpit, with the public link
+PASS  06  US-05: public link opens without login (API and web); an unknown token is 404
+PASS  07  FR-02: a second user gets 404 for the invoice and an empty list
+PASS  08  P1-AC-02, US-06: scheduler run once -> overdue, exactly 1 reminder email (2 in total); latest-only rule: 1 sent, 3 cancelled
+PASS  09  FR-09: scheduler run again -> still 2 emails, no duplicate
+PASS  10  US-08: dashboard shows 15630 EUR outstanding (1 invoice), 1 overdue, 1 reminder sent
+PASS  11  US-07, FR-10: marked paid; no reminder left pending or queued
+PASS  12  US-08: dashboard shows nothing outstanding, 0 overdue, 1 reminder sent
+PASS  13  FR-05: sending a paid invoice is 409; a third scheduler run sends nothing
+PASSED: 13 of 13 steps passed in 39 s
+make e2e exit=0
+
+Note: this machine already had the pinned base images and the BuildKit cache, so the build
+steps were cached. On a machine that has never built PayNudge, make up also downloads the
+base images and dependencies first and takes longer than the time above.
+
+$ docker compose down --volumes --remove-orphans   (only the paynudge-cleanclone project)
+removed

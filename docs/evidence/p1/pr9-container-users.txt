@@ -1,0 +1,59 @@
+# P1-AC-04: every application container runs as a non-root user — captured 2026-12-06T17:24:02Z at d9f342f
+
+$ make ps
+SERVICE      STATUS
+api          Up 5 minutes (healthy)
+mailpit      Up 13 minutes (healthy)
+migrations   Exited (0) 2 minutes ago
+postgres     Up 13 minutes (healthy)
+redis        Up 13 minutes (healthy)
+scheduler    Up 5 minutes (healthy)
+web          Up 5 minutes (healthy)
+worker       Up 2 minutes (healthy)
+
+$ docker inspect (configured user, read-only root fs, capabilities, no-new-privileges)
+api        User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true]
+worker     User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true]
+scheduler  User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true]
+web        User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true]
+migrations User=10001:10001 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true]
+mailpit    User=65534:65534 ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true]
+
+$ docker top <container> -o pid,uid,user,args   (pid column left out; the user the processes really run as)
+[api]
+UID USER COMMAND
+10001 10001 /opt/venv/bin/python /opt/venv/bin/uvicorn --factory paynudge.api.app:create_app --host 0.0.0.0 --port 8000 --no-access-log --no-proxy-headers
+[worker]
+UID USER COMMAND
+10001 10001 python -m paynudge.worker
+[scheduler]
+UID USER COMMAND
+10001 10001 python -m paynudge.scheduler
+[web]
+UID USER COMMAND
+10001 10001 next-server (v
+[mailpit]
+UID USER COMMAND
+65534 nobody /mailpit
+[postgres]
+UID USER COMMAND
+70 70 postgres
+70 70 postgres: io worker 0
+70 70 postgres: io worker 1
+[redis]
+UID USER COMMAND
+999 dnsmasq redis-server *:6379
+
+$ the seed container (make seed, profile "tools") uses the paynudge-api:local image
+paynudge-api:local Config.User=10001:10001
+paynudge-worker:local Config.User=10001:10001
+paynudge-web:local Config.User=10001:10001
+
+Notes:
+- postgres and redis are the official images. Their entrypoints start as root only to fix
+  the data folder's owner, then run the server as postgres (uid 70) and redis (uid 999),
+  as docker top shows (the USER column is the host's name for that uid, hence "dnsmasq").
+  They are not PayNudge application images.
+- The test-only images (paynudge-api:test for api-test and e2e, paynudge-web:check) run as
+  root. They exist only under the Compose profile "test", are never deployed, and have no
+  published port.
