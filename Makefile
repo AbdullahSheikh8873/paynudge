@@ -45,7 +45,7 @@ lint: env lint-workflows ## Lint the workflows, then ruff on apps/api, then ESLi
 	$(TEST_RUN) --no-deps web-check npm run lint
 
 lint-workflows: check-pins ## Run actionlint (with shellcheck) on .github/workflows
-	docker run --rm --volume "$(CURDIR):/repo:ro" --workdir /repo $(ACTIONLINT_IMAGE) -color
+	docker run --rm --user "$$(id -u):$$(id -g)" --volume "$(CURDIR):/repo:ro" --workdir /repo $(ACTIONLINT_IMAGE) -color
 	@echo "actionlint: OK"
 
 check-pins: ## Fail if an action is not pinned to a commit SHA or a workflow lacks least-privilege permissions
