@@ -179,10 +179,14 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - Prompt intent: build PR 8 only (branch `feat/p1-web-invoices`): the invoice list and form, the
   invoice page with Send, Mark paid and Pause/Resume, the dashboard and the client's public
   invoice page in the Next.js app; then open the PR and stop.
-- What I accepted: _to be filled in by the owner after review._
-- What I rejected and why: _to be filled in by the owner after review._
-- What I verified myself: _to be filled in by the owner after running the "check it yourself"
-  commands in the PR 8 description._
+- What I accepted: the PR as proposed, including all five decisions: the web copy of the ISO 4217
+  table kept equal by a test, refusing decimal commas, no "edit draft" page for now (add it in
+  PR 9 only if time allows), no public link shown in the app, and the confirm dialogs on Send
+  and Mark paid only; reviewed PR 8.
+- What I rejected and why: nothing.
+- What I verified myself: ran the "check it yourself" commands in the PR 8 description; all
+  passed. Clicked through the invoice form, Send with the real confirm dialog (Cancel and OK),
+  Pause, Resume, Mark paid, the dashboard and the public invoice page in the browser.
 - Design points the agent added beyond the plan (for review): a copy of the API's ISO 4217 table
   in the web app, kept equal by a test that reads `currencies.py` through a named build context
   of the `web-check` image, so typed prices become integer minor units without a new API
