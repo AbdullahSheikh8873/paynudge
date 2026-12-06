@@ -3,7 +3,8 @@
 A small invoicing web application that reminds clients automatically until an invoice is paid,
 built to demonstrate production DevOps practice on AWS.
 
-> **Status:** Phase 1 — application and containers, in progress. Nothing is deployed yet.
+> **Status:** Phase 1 — application and containers, last pull request in review
+> ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Nothing is deployed yet.
 
 ## Quick start (local)
 
@@ -11,9 +12,11 @@ Requirements: WSL Ubuntu with Docker and GNU Make (see [ADR 0001](docs/adr/0001-
 No Python or Node.js is needed on the host to run the stack or the tests.
 
 ```bash
+git clone <this repository's URL> && cd PayNudge
 make up      # create deploy/local/.env with random passwords, build, start, wait until healthy
 make seed    # demo user demo@example.com (password: DEMO_PASSWORD in deploy/local/.env)
 make ps      # every service; `migrations` shows "Exited (0)", the rest "healthy"
+make e2e     # end-to-end smoke check of the whole Phase 1 flow; prints PASS/FAIL per step
 make test    # pytest with coverage (real PostgreSQL and Redis), then the web unit tests
 make lint    # ruff on the API; ESLint and the TypeScript compiler on the web app
 make logs    # follow JSON logs from every service
@@ -30,7 +33,16 @@ make down    # stop everything (the database volume is kept)
 
 Authentication: `POST /v1/auth/register`, `/login` and `/refresh`. Passwords are hashed with
 Argon2id; access tokens last 15 minutes and refresh tokens 7 days. Refresh tokens cannot be
-revoked early — see [ADR 0006](docs/adr/0006-stateless-refresh-tokens.md).
+revoked early — see [ADR 0006](docs/adr/0006-stateless-refresh-tokens.md). Failed logins and
+registrations are rate-limited per browser address: the web server passes the browser's address
+in `X-Forwarded-For`, and the API believes that header only from the web container
+(`TRUSTED_PROXY_IPS`, [ADR 0013](docs/adr/0013-rate-limits-see-the-browsers-address.md)).
+
+`make e2e` runs [apps/api/tests/e2e/smoke.py](apps/api/tests/e2e/smoke.py) against the running
+stack: register, add a client, create an invoice due 10 days ago, send it (one email in
+Mailpit), open the public link, run the scheduler once (exactly one reminder email), run it again
+(no duplicate), check the dashboard, mark the invoice paid and check the dashboard again. It uses
+fake `@example.com` addresses only and exits with an error if any step fails.
 
 Clients: `GET POST /v1/clients`, `GET PATCH DELETE /v1/clients/{id}`. `DELETE` archives the
 client (it is hidden from the list unless `?include_archived=true`); clients are never deleted.
