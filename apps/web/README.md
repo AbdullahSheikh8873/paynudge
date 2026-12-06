@@ -12,6 +12,8 @@ start it from the repository root with `make up` and open <http://localhost:3000
 - `src/app/i/[token]/` — the client's public invoice page: no login, no navigation, `noindex`
   and `no-referrer` (ADR 0012).
 - `src/lib/api-client.ts` — the only code that calls the API (`API_URL`, server side only).
+- `src/lib/client-ip.ts` — the browser's address from `X-Forwarded-For`, passed to the API on
+  login and registration so its rate limits count each browser (ADR 0013).
 - `src/lib/money.ts`, `src/lib/invoice-form.ts` — typed prices to integer minor units, and the
   invoice form to the API's request body. `src/lib/currencies.ts` is a copy of the API's ISO 4217
   table; `currencies.test.ts` fails if the two differ.
