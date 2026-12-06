@@ -51,9 +51,10 @@ Option 2.
 - **Login rate limits see the web container's address.** The API's per-IP limits (SEC-13:
   20 failed logins per minute, 10 registrations per 10 minutes) now count every browser
   together, because every request reaches the API from the `web` container. The per-account
-  limit (5 failures per minute per IP and email) still protects each account. To be decided
-  in PR 9 or Phase 4: pass the browser's address in `X-Forwarded-For` and let uvicorn trust it
-  only from the `web` container (`--proxy-headers --forwarded-allow-ips`), with no new library.
+  limit (5 failures per minute per IP and email) still protects each account. Decided in PR 9
+  (ADR 0013): the web server passes the browser's address in `X-Forwarded-For` on login and
+  registration, and the API believes it only from the `web` container's fixed address
+  (`TRUSTED_PROXY_IPS`, uvicorn's `ProxyHeadersMiddleware` in the app), with no new library.
 - "Log out" deletes the cookies in that browser only; a copied refresh token stays valid until
   it expires (the limitation already accepted in ADR 0006).
 - Next.js prints its start-up banner and unexpected server errors as plain text, not JSON.

@@ -1,0 +1,25 @@
+# P1-AC-05: image sizes — captured 2026-12-06T17:24:02Z at d9f342f
+
+Three measures. This machine uses Docker's containerd image store, whose `docker image ls`
+shows DISK USAGE (the unpacked files PLUS the compressed download kept next to them) and
+CONTENT SIZE (the compressed download). The classic "image size" is the unpacked files:
+the sum of the layer sizes in `docker history`. The P1-AC-05 claim (under 300 MB) uses
+that unpacked size. The DISK USAGE column is over 300 MB for all three images.
+
+$ docker image ls
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+paynudge-api:local   6f36349b83c0        346MB         87.3MB   U    
+paynudge-worker:local   06728ba5a5b6        346MB         87.3MB   U    
+paynudge-web:local   8dcf926468d9        347MB         85.9MB   U    
+
+IMAGE                        UNPACKED     COMPRESSED UNDER 300 MB
+paynudge-api:local           258.4 MB        87.3 MB          yes
+paynudge-worker:local        258.3 MB        87.3 MB          yes
+paynudge-web:local           260.7 MB        85.9 MB          yes
+
+unpacked   = sum of docker history --human=false layer sizes (MB = 10^6 bytes)
+compressed = docker image inspect .Size (the content-store size of the image)
+The migrations and seed containers use paynudge-api:local; scheduler uses paynudge-worker:local.
+Test-only images, never deployed and not covered by P1-AC-05:
+paynudge-api:test   bb3bbc090633        464MB          121MB        
+paynudge-web:check   7df545637294        975MB          202MB        

@@ -1,0 +1,38 @@
+# P1 end-to-end smoke check (make e2e) — captured 2026-12-06T17:26:21Z at d9f342f
+
+Spec Phase 1 task 8 and P1-AC-02. Runs apps/api/tests/e2e/smoke.py in the "e2e" container
+(paynudge-api:test image) on the Compose network, against the stack started by make up.
+Fake @example.com data only; the password is random and never printed; no token or id is shown.
+
+$ make e2e
+PayNudge Phase 1 end-to-end smoke check, run e2e-d3b843ef
+started 2026-12-06T17:27:08Z; API http://api:8000, web http://web:3000, Mailpit http://mailpit:8025
+fake data only: e2e-d3b843ef-alice@example.com, e2e-d3b843ef-bob@example.com, e2e-d3b843ef-client@example.com
+PASS  01  API ready (database and Redis), web and Mailpit up
+PASS  02  US-01: registered a new freelancer and logged in
+PASS  03  US-02: created a client
+PASS  04  US-03: created INV-2026-0001, due 10 days ago, 1.5 x 100.00 + 1 x 6.30 EUR = 15630 cents
+PASS  05  US-04: sent; exactly 1 email in Mailpit, with the public link
+PASS  06  US-05: public link opens without login (API and web); an unknown token is 404
+PASS  07  FR-02: a second user gets 404 for the invoice and an empty list
+PASS  08  P1-AC-02, US-06: scheduler run once -> overdue, exactly 1 reminder email (2 in total); latest-only rule: 1 sent, 3 cancelled
+PASS  09  FR-09: scheduler run again -> still 2 emails, no duplicate
+PASS  10  US-08: dashboard shows 15630 EUR outstanding (1 invoice), 1 overdue, 1 reminder sent
+PASS  11  US-07, FR-10: marked paid; no reminder left pending or queued
+PASS  12  US-08: dashboard shows nothing outstanding, 0 overdue, 1 reminder sent
+PASS  13  FR-05: sending a paid invoice is 409; a third scheduler run sends nothing
+PASSED: 13 of 13 steps passed in 38 s
+make e2e exit=0
+
+## The check can fail: the same run with the worker stopped (nobody sends the reminder)
+$ docker compose stop worker; docker compose --profile test run --rm --no-deps e2e; docker compose start worker
+PASS  01  API ready (database and Redis), web and Mailpit up
+PASS  02  US-01: registered a new freelancer and logged in
+PASS  03  US-02: created a client
+PASS  04  US-03: created INV-2026-0001, due 10 days ago, 1.5 x 100.00 + 1 x 6.30 EUR = 15630 cents
+PASS  05  US-04: sent; exactly 1 email in Mailpit, with the public link
+PASS  06  US-05: public link opens without login (API and web); an unknown token is 404
+PASS  07  FR-02: a second user gets 404 for the invoice and an empty list
+FAIL  08  scheduler: 1 emails to the client, expected 2
+FAILED: 7 of 13 steps passed in 78 s
+exit=1

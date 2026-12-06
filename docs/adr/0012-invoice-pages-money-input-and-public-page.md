@@ -1,6 +1,6 @@
 # 0012. Invoice pages: typed prices become minor units in the web server, and the public page is locked down
 
-- Status: Proposed (PR 8)
+- Status: Accepted (proposed in PR 8; the five decisions were approved and PR 8 was merged)
 - Date: 2026-12-05
 
 ## Context

@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from paynudge import __version__
 from paynudge.api.errors import register_error_handlers
@@ -57,6 +58,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.email_sender = build_sender(settings)
     app.middleware("http")(request_context)
+    if settings.trusted_proxies:
+        # Added last, so it runs first: request.client becomes the browser's address, taken from
+        # X-Forwarded-For only when the sender is a trusted proxy (ADR 0013). uvicorn's own
+        # handling of the header is switched off in the Dockerfile, so this is the only place.
+        app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(auth.router)

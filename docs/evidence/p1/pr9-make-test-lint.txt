@@ -1,0 +1,68 @@
+# PR 9 checks — captured 2026-12-06T17:24:23Z on branch feat/p1-e2e-and-evidence at d9f342f
+
+## make config
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools config --quiet && echo "compose config: OK"
+compose config: OK
+make config exit=0
+
+## make lint (ruff on apps/api; ESLint and tsc on apps/web)
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+All checks passed!
+71 files already formatted
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm run lint
+> paynudge-web@0.1.0 lint
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+Generating route types...
+✓ Types generated successfully
+make lint exit=0
+
+## make test (pytest with coverage on apps/api; node --test on apps/web)
+tests/test_auth.py .................................                     [ 11%]
+tests/test_client_address.py ...............                             [ 16%]
+tests/test_clients.py ...........................                        [ 26%]
+tests/test_config.py ....                                                [ 27%]
+tests/test_dashboard.py ...                                              [ 28%]
+tests/test_health.py ......                                              [ 30%]
+tests/test_heartbeat.py ..                                               [ 31%]
+tests/test_invoice_actions.py ..........................                 [ 40%]
+tests/test_invoice_status.py ..................                          [ 46%]
+tests/test_invoices.py ................................................. [ 63%]
+tests/test_lifecycle.py ...                                              [ 65%]
+tests/test_logging.py ............                                       [ 69%]
+tests/test_mailer.py ......                                              [ 71%]
+tests/test_metrics.py ..                                                 [ 72%]
+tests/test_migrations.py ..                                              [ 72%]
+tests/test_money.py ......................                               [ 80%]
+tests/test_public.py ......                                              [ 82%]
+tests/test_reminders.py .......                                          [ 85%]
+tests/test_scheduler.py ....................                             [ 92%]
+tests/test_seed.py ...                                                   [ 93%]
+tests/test_worker.py ....................                                [100%]
+src/paynudge/api/app.py                         43      0   100%
+src/paynudge/api/deps.py                        33      1    97%   29
+src/paynudge/config.py                          68      0   100%
+TOTAL                                         1394      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 288 passed, 1 warning in 81.98s (0:01:21) ===================
+ℹ tests 74
+ℹ suites 16
+ℹ pass 74
+ℹ fail 0
+web test files:
+▶ apiMessage
+▶ browserAddress
+▶ callApi
+▶ cookieMaxAge
+▶ cookieOptions
+▶ currencies.ts matches apps/api/src/paynudge/currencies.py
+▶ fieldErrors (FastAPI 422 body to form messages)
+▶ formatAmount (the same text as the API's format_amount)
+▶ isCurrency
+▶ isPublicToken
+▶ isUuid
+▶ parseAmount (typed price to integer minor units)
+▶ parseInvoiceForm
+▶ parseQuantity (a decimal string for the API)
+▶ safeNextPath (no open redirect after login)
+▶ text and rawText
+make test exit=0

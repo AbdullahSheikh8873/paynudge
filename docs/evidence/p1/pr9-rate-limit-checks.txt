@@ -1,0 +1,47 @@
+# PR 9 rate-limit checks (SEC-13, ADR 0013) — captured 2026-12-06T17:24:02Z on branch feat/p1-e2e-and-evidence at d9f342f
+
+## 1. Who is trusted
+$ docker network inspect paynudge_default (IPAM)
+subnet=10.89.0.0/24 dynamic range=10.89.0.128/25 gateway=10.89.0.128
+$ addresses of the containers
+web        10.89.0.10
+api        10.89.0.132
+worker     10.89.0.133
+scheduler  10.89.0.134
+mailpit    10.89.0.131
+postgres   10.89.0.130
+redis      10.89.0.129
+$ docker inspect paynudge-api-1: TRUSTED_PROXY_IPS and the uvicorn command
+TRUSTED_PROXY_IPS=10.89.0.10
+["uvicorn","--factory","paynudge.api.app:create_app","--host","0.0.0.0","--port","8000","--no-access-log","--no-proxy-headers"]
+
+## 2. Live checks against the running stack (scratch script, run in the paynudge-api:test
+## image on the Compose network; it posts the login form the way a browser without
+## JavaScript does, with the hidden Server Action fields taken from GET /login)
+Fake data only: e2e-rl-<run>-N@example.com addresses that do not exist, the password
+wrong-password-1, browser addresses from the documentation range 203.0.113.0/24 (RFC 5737).
+
+## A. Through the real login form (web -> API), 20 failures from browser A
+Browser A = 203.0.113.122, browser B = 203.0.113.123 (sent as X-Forwarded-For to the web server)
+browser A, 20 different emails, wrong password: 20 x Invalid email or password (401)
+browser A, 21st attempt:                         Too many attempts (429)
+browser B, next attempt:                         Invalid email or password (401)
+Before PR 9 the API counted every browser as the web container, so browser B's attempt
+would have been refused too (test_failed_logins_from_one_browser_do_not_block_another).
+
+## B. Per account, through the web form: 5 failures for one email from one browser
+browser A2 (203.0.113.124), same email, 5 attempts: 5 x Invalid email or password (401)
+browser A2, 6th attempt:                            Too many attempts (429)
+browser B2 (203.0.113.125), same email:               Invalid email or password (401)
+
+## C. Directly to the API from a container that is not the web server (10.89.0.128/25)
+It sends a different invented X-Forwarded-For each time; the API ignores the header.
+6 wrong logins for one email, claimed addresses 198.51.100.0 to .5: [401, 401, 401, 401, 401, 429]
+The 6th is 429: all six were counted against the container's real address.
+
+## 3. Automated tests (part of make test, see pr9-make-test-lint.txt)
+apps/api/tests/test_client_address.py: 15 tests: header used only from the trusted address,
+  ignored from others and when nothing is trusted, only the last hop believed, networks,
+  bad TRUSTED_PROXY_IPS entries stop start-up, per-browser login and registration limits.
+apps/web/src/lib/client-ip.test.ts: last entry only, IPv4/IPv6, anything else dropped.
+apps/web/src/lib/api-client.test.ts: X-Forwarded-For sent only when given, never logged.

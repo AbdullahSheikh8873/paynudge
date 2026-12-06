@@ -1,10 +1,11 @@
 "use server";
 // Register, log in and log out (US-01). The tokens from the API go straight into httpOnly
 // cookies and are never sent to the browser's JavaScript (ADR 0011).
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { callApi } from "@/lib/api-client";
+import { browserAddress, FORWARDED_FOR } from "@/lib/client-ip";
 import {
   fieldErrors,
   rawText,
@@ -20,8 +21,16 @@ type TokenPair = { access_token: string; refresh_token: string; expires_in: numb
 
 const TOO_MANY = "Too many attempts. Wait a minute and try again.";
 
+/** So the API's per-address limits count this browser, not the web container (ADR 0013). */
+async function clientIp(): Promise<string | undefined> {
+  return browserAddress((await headers()).get(FORWARDED_FOR));
+}
+
 async function logIn(email: string, password: string): Promise<number> {
-  const result = await callApi<TokenPair>("POST", "/v1/auth/login", { body: { email, password } });
+  const result = await callApi<TokenPair>("POST", "/v1/auth/login", {
+    body: { email, password },
+    clientIp: await clientIp(),
+  });
   if (!result.ok) return result.status;
   const accessAge = cookieMaxAge(result.data.access_token);
   const refreshAge = cookieMaxAge(result.data.refresh_token);
@@ -58,6 +67,7 @@ export async function register(_previous: FormState, form: FormData): Promise<Fo
   }
   const result = await callApi("POST", "/v1/auth/register", {
     body: { name, email, password, ...(businessName ? { business_name: businessName } : {}) },
+    clientIp: await clientIp(),
   });
   if (result.status === 409) {
     return { values, fieldErrors: { email: "An account with this email already exists." } };
