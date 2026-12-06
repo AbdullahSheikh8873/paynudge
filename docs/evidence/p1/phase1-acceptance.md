@@ -2,7 +2,9 @@
 
 Checked on 2026-12-06 against branch `feat/p1-e2e-and-evidence` (PR 9), on top of `main` with
 PRs 1 to 8 merged. "Pass" means checked in this PR, against the repository and the running stack.
-Files named below are in `docs/evidence/p1/` unless a path is given.
+Files named below are in `docs/evidence/p1/` unless a path is given. The owner's screenshots
+were added on 2026-12-07 (see "Screenshots"); the other evidence from the spec, the `docker images`
+output and the test report, is in `image-sizes.txt` and `pr9-make-test-lint.txt`.
 
 ## Acceptance criteria (spec Section 6, Phase 1)
 
@@ -25,6 +27,17 @@ the commands are identical to the owner's, but this file does not match itself:
 git grep -n -I -E "\b[0-9]{12}\b|gm""ail"
 git grep -n -I "ey""J"
 ```
+
+## Screenshots (spec "Evidence to capture")
+
+Taken by the owner on 2026-12-07 from the local stack, with fake data only, in
+`docs/evidence/p1/screenshots/`.
+
+| Screenshot | What it shows | Supports |
+|---|---|---|
+| [`dashboard.png`](screenshots/dashboard.png) | The dashboard after login: 31.30 EUR outstanding on 1 invoice, 0 overdue invoices, 0 reminders sent | US-08 |
+| [`public-invoice.png`](screenshots/public-invoice.png) | The client's public invoice page, no login and no navigation: INV-2026-0002 from Erin Studio to Dave Client, two line items, total 31.30 EUR, due 20 Dec 2026 | US-04, US-05 |
+| [`mailpit-inbox.png`](screenshots/mailpit-inbox.png) | Mailpit with exactly one message: "Invoice INV-2026-0002 from Erin Studio" to `dave@example.com`, with the link to the public page (cut off before the token) | US-04 |
 
 ## User stories (spec Section 3.2)
 
@@ -57,9 +70,6 @@ git grep -n -I "ey""J"
 
 ## Not done, or done differently (honest list)
 
-- **Screenshots** of the dashboard, the public invoice page and the Mailpit inbox (spec "Evidence
-  to capture"): not taken. They are for the owner to take. `docker images` output and the test
-  report are in `image-sizes.txt` and `pr9-make-test-lint.txt`.
 - **Image size wording** (P1-AC-05): under 300 MB unpacked, but `docker image ls` on this machine
   shows 346 to 347 MB in its DISK USAGE column. An examiner who reads only that column sees a
   failure; `image-sizes.txt` explains the difference.
