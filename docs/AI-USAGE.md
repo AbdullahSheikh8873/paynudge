@@ -210,12 +210,16 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   the e2e script in the pinned test image, running `paynudge.scheduler --once` itself; a
   clean-clone `make up`; all three image-size numbers recorded; branch name. For D8 I gave the
   two exact `git grep` checks. Files show them with split quotes (`"ey""J"`, `"gm""ail"`) so they
-  do not match themselves; the PR description has the exact text. CHANGE_ME: reviewed (and
-  merged) PR 9.
-- What I rejected and why: CHANGE_ME (owner to fill in after review).
-- What I verified myself: CHANGE_ME (owner to fill in: the "check it yourself" commands of the
-  PR 9 description, and the Phase 1 screenshots of the dashboard, the public invoice page and the
-  Mailpit inbox).
+  do not match themselves; the PR description has the exact text. I accepted all the decisions
+  (D1 to D9, E1 and E2) and PR 9 as proposed; reviewed PR 9 (not yet merged when this entry was
+  written).
+- What I rejected and why: the optional edit-draft page. I left it out to keep PR 9 small, and
+  `PATCH /v1/invoices/{id}` already lets a draft be edited through the API.
+- What I verified myself: ran the "check it yourself" commands in the PR 9 description
+  (`make test`, `make lint`, `make config`, `make e2e`, `gitleaks detect` and both `git grep`
+  checks); all passed. Tried registration and login in the browser, including the rate limit
+  with a wrong password. Took the three Phase 1 screenshots (dashboard, public invoice page,
+  Mailpit inbox) in `docs/evidence/p1/screenshots/`.
 - Design points the agent added beyond the plan (for review): Docker hands out addresses only
   from `10.89.0.128/25`, so no other container can take the web container's `10.89.0.10`; a
   `TRUSTED_PROXY_IPS` entry that is not an address stops the API at start-up instead of being
