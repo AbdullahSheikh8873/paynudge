@@ -19,6 +19,12 @@ export type CallOptions = {
   body?: unknown;
   /** The access token; sent as `Authorization: Bearer ...`. */
   token?: string;
+  /**
+   * The browser's address (`browserAddress`), sent as `X-Forwarded-For`. Only login and
+   * registration pass it: they are the calls the API rate-limits per address (ADR 0013).
+   * It is never logged.
+   */
+  clientIp?: string;
   timeoutMs?: number;
 };
 
@@ -50,6 +56,7 @@ export async function callApi<T = unknown>(
   const headers: Record<string, string> = { Accept: "application/json", "X-Request-ID": requestId };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.token) headers.Authorization = `Bearer ${options.token}`;
+  if (options.clientIp) headers["X-Forwarded-For"] = options.clientIp;
 
   const started = performance.now();
   let status = 0;

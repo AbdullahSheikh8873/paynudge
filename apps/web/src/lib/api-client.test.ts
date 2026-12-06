@@ -49,6 +49,15 @@ describe("callApi", () => {
     assert.equal(seen.body, '{"name":"Ada"}');
   });
 
+  it("sends the browser's address only when given, and never logs it", async () => {
+    await callApi("POST", "/v1/auth/login", { body: {}, clientIp: "203.0.113.1" });
+    assert.equal(seen.headers["x-forwarded-for"], "203.0.113.1");
+    assert.ok(!lines.join("\n").includes("203.0.113.1"));
+
+    await callApi("POST", "/v1/auth/login", { body: {} });
+    assert.equal(seen.headers["x-forwarded-for"], undefined);
+  });
+
   it("encodes route parameters and adds the query", async () => {
     await callApi("GET", "/v1/clients/{id}", { params: { id: "a/../b c" }, query: { x: "1" } });
     assert.equal(seen.url, "/v1/clients/a%2F..%2Fb%20c?x=1");
