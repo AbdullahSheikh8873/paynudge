@@ -4,14 +4,19 @@ All configuration comes from environment variables (FR-15). Nothing is read from
 secrets are held as ``SecretStr`` so they never appear in a ``repr`` or a log line.
 """
 
+import ipaddress
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
 from paynudge.heartbeat import DEFAULT_PATH as DEFAULT_HEARTBEAT_PATH
+
+
+def proxy_entries(value: str) -> list[str]:
+    return [entry.strip() for entry in value.split(",") if entry.strip()]
 
 
 class Settings(BaseSettings):
@@ -44,7 +49,13 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 7
 
-    # Rate limits for authentication endpoints (SEC-13): at most N attempts per window.
+    # Reverse proxies whose X-Forwarded-For header is believed, as a comma-separated list of
+    # addresses or networks (ADR 0013): the web container locally, Caddy too in production.
+    # From any other sender the header is ignored. Empty: believe nobody.
+    trusted_proxy_ips: str = ""
+
+    # Rate limits for authentication endpoints (SEC-13): at most N attempts per window. The
+    # client IP is the browser's address when the request came through a trusted proxy.
     login_failures_per_account: int = 5  # failed logins per (client IP, email)
     login_failures_per_ip: int = 20  # failed logins per client IP, any email
     login_window_seconds: int = 60
@@ -77,6 +88,21 @@ class Settings(BaseSettings):
     # The worker and scheduler touch this file while they are healthy; the container health
     # check reads its age (paynudge/heartbeat.py). /tmp is a tmpfs: the root fs is read-only.
     heartbeat_file: str = DEFAULT_HEARTBEAT_PATH
+
+    @field_validator("trusted_proxy_ips")
+    @classmethod
+    def _proxies_are_addresses(cls, value: str) -> str:
+        """Refuse a typo at start-up; uvicorn would treat it as a name that never matches."""
+        for entry in proxy_entries(value):
+            try:
+                ipaddress.ip_network(entry)  # "10.89.0.10" is the network 10.89.0.10/32
+            except ValueError:
+                raise ValueError(f"not an IP address or network: {entry!r}") from None
+        return value
+
+    @property
+    def trusted_proxies(self) -> list[str]:
+        return proxy_entries(self.trusted_proxy_ips)
 
     @property
     def database_url(self) -> URL:

@@ -48,4 +48,5 @@ USER 10001:10001
 EXPOSE 8000 9100
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
-CMD ["uvicorn", "--factory", "paynudge.api.app:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+# --no-proxy-headers: X-Forwarded-For is handled in the app, from TRUSTED_PROXY_IPS (ADR 0013).
+CMD ["uvicorn", "--factory", "paynudge.api.app:create_app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]

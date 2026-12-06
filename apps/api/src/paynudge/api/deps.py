@@ -61,4 +61,9 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 def client_ip(request: Request) -> str:
+    """The address the rate limits count (SEC-13).
+
+    Behind a trusted proxy (``TRUSTED_PROXY_IPS``) this is the browser's address from
+    ``X-Forwarded-For``; from anyone else it is the address of the connection (ADR 0013).
+    """
     return request.client.host if request.client else "unknown"
