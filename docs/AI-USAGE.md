@@ -229,3 +229,32 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   checked by posting the real login form 21 times; ADR 0012 marked accepted. Found while
   checking: `docker image ls` shows 346 to 347 MB (DISK USAGE) although the unpacked images are
   258 to 261 MB, and the test-only images run as root (`phase1-acceptance.md`).
+
+## 2026-12-07 — Phase 2 plan and PR 1 (pull-request workflow)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: read the Phase 2 section, Sections 9 and 10, the ADRs and the Phase 1 evidence;
+  list the Phase 2 acceptance criteria as MUST or SHOULD, split the phase into small pull
+  requests, list the decisions with trade-offs and my manual steps; then build PR 1 only (branch
+  `ci/p2-pr-workflow`): `pr.yml` with the `lint`, `test` and `build` jobs calling the Makefile,
+  workflow hardening, `make check-pins`, actionlint and `make build`; then open the PR and stop.
+- What I accepted: the classification (every P2-AC is MUST; Dependabot and the badge are SHOULD
+  but done anyway); the six gaps the agent found between the spec and the tools (G1: the PR
+  pipeline needs a Trivy image scan for P2-AC-02; G2: Trivy config does not cover Compose;
+  G3: linear history versus the merge commits used so far; G4: GitHub Actions cache; G5: Grype
+  report-only; G6: a wider `make scan`); decisions D1–D8, D10, D11 (public GHCR packages), D13,
+  D15; actionlint and `make check-pins`.
+- What I rejected or changed and why: D9 — chose option (a) instead of custom Rego checks for
+  Compose: record the gap and rely on review, `docker compose config` and the existing hardening,
+  and revisit only if time is left. D12 — accepted linear history, rebase merge only, no bypass
+  and 0 approvals, but **not** "require branch up to date"; required checks are added in two
+  stages (after PR 1: `lint`, `test`, `build`; after PR 2: the four scan jobs). D14 — `SKIP=gitleaks`
+  is allowed for the single drill commit on the drill branch only; if GitHub push protection
+  fires, the agent stops and asks.
+- What I verified myself: (to be filled in after my review of PR 1)
+- Design points the agent added beyond the plan (for review): `make check-pins` also fails on a
+  missing top-level `permissions:` and on `write-all` (both part of P2-AC-04), not only on
+  unpinned actions; `make lint` now runs `check-pins` and actionlint first, so the CI `lint` job
+  is one command; the settings runbook was created in PR 1 instead of PR 5, because step 1
+  (required checks) is needed right after PR 1; the advisories behind SHA pinning are cited by ID
+  in ADR 0014 (GHSA-mw4p-6x4p-x5m5, GHSA-69fq-xp46-6x23).
