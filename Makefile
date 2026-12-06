@@ -6,11 +6,13 @@ SHELL := /usr/bin/env bash
 COMPOSE := docker compose --file deploy/local/docker-compose.yml
 # The test images run the linters too, so no Python or Node.js tools are needed on the host.
 TEST_RUN := $(COMPOSE) --profile test run --rm --build
+# Workflow linter, pinned by digest (docs/versions.md). It also runs shellcheck on every `run:`.
+ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
-.PHONY: help env up down logs ps seed test lint config e2e
+.PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e
 
 help: ## List the available commands
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-8s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-15s %s\n", $$1, $$2}'
 
 env: ## Create deploy/local/.env with random local-only passwords (never overwrites a value)
 	@bash deploy/local/init-env.sh
@@ -38,9 +40,19 @@ test: env ## Run pytest with coverage (real PostgreSQL and Redis), then the web 
 e2e: up ## End-to-end smoke check of the Phase 1 flow against the running stack (fake data only)
 	$(TEST_RUN) e2e
 
-lint: env ## Run ruff on apps/api, then ESLint and the TypeScript compiler on apps/web
+lint: env lint-workflows ## Lint the workflows, then ruff on apps/api, then ESLint and the TypeScript compiler on apps/web
 	$(TEST_RUN) --no-deps api-test sh -c 'ruff check . && ruff format --check .'
 	$(TEST_RUN) --no-deps web-check npm run lint
 
+lint-workflows: check-pins ## Run actionlint (with shellcheck) on .github/workflows
+	docker run --rm --volume "$(CURDIR):/repo:ro" --workdir /repo $(ACTIONLINT_IMAGE) -color
+	@echo "actionlint: OK"
+
+check-pins: ## Fail if an action is not pinned to a commit SHA or a workflow lacks least-privilege permissions
+	@bash .github/scripts/check-pins.sh
+
 config: env ## Validate the compose file
 	$(COMPOSE) --profile test --profile tools config --quiet && echo "compose config: OK"
+
+build: env ## Build the api, worker and web runtime images from the compose file (no push)
+	$(COMPOSE) build migrations worker web
