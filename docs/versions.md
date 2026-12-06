@@ -47,7 +47,7 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 
 | Data | Version | Source | Used by | Added |
 |---|---|---|---|---|
-| ISO 4217 currency codes and minor units | List One, published 2026-09-17 (155 circulating currencies) | SIX, the ISO 4217 maintenance agency (`list-one.xml`) | `apps/api/src/paynudge/currencies.py` ([ADR 0007](adr/0007-money-and-invoice-numbers.md)) | 2026-12-04 |
+| ISO 4217 currency codes and minor units | List One, published 2026-09-17 (155 circulating currencies) | SIX, the ISO 4217 maintenance agency (`list-one.xml`) | `apps/api/src/paynudge/currencies.py` ([ADR 0007](adr/0007-money-and-invoice-numbers.md)); copied to `apps/web/src/lib/currencies.ts`, kept equal by `currencies.test.ts` ([ADR 0012](adr/0012-invoice-pages-money-input-and-public-page.md), 2026-12-05) | 2026-12-04 |
 
 ## Python dependencies (`apps/api`)
 

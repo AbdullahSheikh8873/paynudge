@@ -14,6 +14,11 @@ RUN --mount=type=cache,target=/root/.npm \
 
 # ---- check: ESLint, the TypeScript compiler and the unit tests; `make lint` and `make test` only ----
 FROM deps AS check
+# The API's currency table, so currencies.test.ts can check that the web's copy matches it.
+# `api` is a named build context (deploy/local/docker-compose.yml, service web-check). Only this
+# stage uses it: the runtime image is built without it.
+COPY --from=api src/paynudge/currencies.py /api/currencies.py
+ENV API_CURRENCIES_PY=/api/currencies.py
 COPY . .
 CMD ["npm", "test"]
 
