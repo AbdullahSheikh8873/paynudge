@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P1 — Application and containers — PRs 1–8 merged; PR 9 of 9 reviewed and accepted by the owner, awaiting merge: `feat/p1-e2e-and-evidence` (rate-limit fix, `make e2e`, final evidence, screenshots)
-- **Last completed acceptance criterion:** all eight, P1-AC-01 to P1-AC-08, pass with evidence in PR 9 (`docs/evidence/p1/phase1-acceptance.md`; P1-AC-05 on the unpacked image size); merged only when PR 9 is
-- **Next task:** after the owner merges PR 9, and only when the owner says so, plan Phase 2 (CI and DevSecOps); the optional edit-draft page was rejected by the owner (the API's `PATCH` covers drafts)
+- **Current phase:** P2 — CI and DevSecOps — plan accepted 2026-12-07 (7 PRs plus two drills); PR 1 of 7 open for review: `ci/p2-pr-workflow` (`pr.yml` with `lint`, `test`, `build`; `make check-pins`, actionlint, `make build`; ADR 0014; settings runbook)
+- **Last completed acceptance criterion:** Phase 1 complete, all PRs merged (`main` at `04723eb`); no Phase 2 criterion is complete yet (P2-AC-04 starts in PR 1)
+- **Next task:** after the owner merges PR 1 and does runbook step 1 (`docs/runbooks/github-settings.md`), PR 2 `ci/p2-make-scan`: `make scan` (Gitleaks, Trivy fs and config, Hadolint as pinned containers) and the `secrets`, `dockerfile`, `deps` and `iac` jobs
 
 ---
 
@@ -102,7 +102,8 @@ make down        # stop it
 make logs        # tail all service logs
 make seed        # create a demo user with sample data
 make test        # pytest with coverage
-make lint        # ruff + eslint
+make lint        # check-pins + actionlint, then ruff + eslint
+make build       # build the api, worker and web runtime images (no push)
 make e2e         # end-to-end: create overdue invoice, run scheduler, assert one email in Mailpit
 make scan        # gitleaks + trivy fs locally
 ```
