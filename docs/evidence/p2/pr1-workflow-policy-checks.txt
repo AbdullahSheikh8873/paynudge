@@ -1,0 +1,56 @@
+# PR 1 (ci/p2-pr-workflow): workflow policy checks, 2026-12-06T22:15Z
+
+## 1. make check-pins and make lint-workflows on this branch
+$ make lint-workflows
+check-pins: OK (1 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+docker run --rm --user "$(id -u):$(id -g)" --volume "/mnt/d/Project-Devops/PayNudge:/repo:ro" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+actionlint: OK
+[exit 0]
+
+## 2. check-pins can fail: a copy of .github with one bad workflow added
+--- bad.yml ---
+name: bad
+on: push
+jobs:
+  a:
+    runs-on: ubuntu-24.04
+    permissions: write-all
+    steps:
+      - uses: actions/checkout@v7
+      - uses: "docker/setup-buildx-action@main"  # tag
+      - uses: ./local-action
+      - uses: actions/cache@0123456789abcdef0123456789abcdef01234567 # v1
+---
+$ bash .github/scripts/check-pins.sh   (in the copy)
+.github/workflows/bad.yml:8: not pinned to a full commit SHA: actions/checkout@v7
+.github/workflows/bad.yml:9: not pinned to a full commit SHA: docker/setup-buildx-action@main
+.github/workflows/bad.yml: no top-level 'permissions:' key
+6:    permissions: write-all
+.github/workflows/bad.yml: grants write-all
+check-pins: FAILED
+[exit 1]
+Expected: lines 8 and 9 are reported (tag and branch); ./local-action and the SHA pin pass;
+the missing top-level permissions and write-all are reported.
+
+## 3. actionlint can fail: the same copy with script injection and a shellcheck issue
+$ actionlint   (in the copy, after git init)
+.github/workflows/bad.yml:9:9: shellcheck reported issue in this script: SC2086:info:1:45: Double quote to prevent globbing and word splitting [shellcheck]
+  |
+9 |       - run: echo ${{ github.event.pull_request.title }} $UNQUOTED
+  |         ^~~~
+.github/workflows/bad.yml:9:23: "github.event.pull_request.title" is potentially untrusted. avoid using it directly in inline scripts. instead, pass it through an environment variable. see https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks for more details [expression]
+  |
+9 |       - run: echo ${{ github.event.pull_request.title }} $UNQUOTED
+  |                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+[exit 1]
+
+## 4. gitleaks over every commit of this branch
+$ gitleaks git --redact --no-banner
+3:15AM INF 93 commits scanned.
+3:15AM INF scanned ~964684 bytes (964.68 KB) in 19.8s
+3:15AM INF no leaks found
+[exit 0]
+
+## 5. The two git grep checks (account-ID-like numbers and personal emails; JWTs). No output = clean.
+[exit 1 - 1 means no match]
+[exit 1 - 1 means no match]
