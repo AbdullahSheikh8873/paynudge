@@ -43,6 +43,25 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 | `node` | `26.14.0-trixie-slim` | `sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389` | `apps/web/Dockerfile` (deps, check, build; the runtime stage is this image with npm and the C headers removed, copied into `scratch`) | 2026-12-04 |
 | `axllent/mailpit` | `v1.34.1` | `sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d` | `deploy/local/docker-compose.yml` (local only, never in production) | 2026-12-04 |
 
+## CI (GitHub Actions)
+
+Every action is pinned to a full commit SHA; `make check-pins` fails otherwise
+([ADR 0014](adr/0014-ci-reuses-the-makefile-and-pinned-tools.md)). Update the SHA and the tag
+comment together.
+
+| Item | Version | Pin | Used by | Added |
+|---|---|---|---|---|
+| Runner image | `ubuntu-24.04` | GitHub-hosted label (not `ubuntu-latest`) | `.github/workflows/pr.yml` | 2026-12-07 |
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` | `.github/workflows/pr.yml` | 2026-12-07 |
+
+## CI tool images
+
+Run by the Makefile with `docker run`, locally and in CI, pinned by the digest of the image index.
+
+| Image | Tag | Digest | Used by | Added |
+|---|---|---|---|---|
+| `rhysd/actionlint` | `1.7.12` (bundles ShellCheck 0.11.0) | `sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667` | `make lint-workflows` (part of `make lint`) | 2026-12-07 |
+
 ## Reference data
 
 | Data | Version | Source | Used by | Added |
