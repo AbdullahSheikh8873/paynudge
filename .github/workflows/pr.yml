@@ -1,0 +1,66 @@
+# Pull-request pipeline (spec Section 9.1, ADR 0014). No AWS access, no registry push.
+# Every job calls the same Makefile target a developer runs locally inside WSL.
+# Actions are pinned to a full commit SHA (the tag is in the comment); docs/versions.md lists them.
+name: pr
+
+on:
+  pull_request:
+    branches: [main]
+
+# Least privilege: the GITHUB_TOKEN can only read the repository. No job asks for more.
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run that is now out of date.
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Pinned actions and permissions (check-pins), actionlint, then ruff, ESLint and tsc.
+      - name: Lint workflows and code
+        run: make lint
+
+  test:
+    name: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate the Compose file
+        run: make config
+      - name: Run pytest with the 70% coverage gate, then the web unit tests
+        run: make test
+      - name: Stop the stack
+        if: always()
+        run: make down
+
+  build:
+    name: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the api, worker and web runtime images (no push)
+        run: make build
+      - name: List the images and their sizes
+        run: docker image ls --filter 'reference=paynudge-*:local'
