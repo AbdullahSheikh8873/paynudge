@@ -219,6 +219,33 @@ services:
       mailpit:
         condition: service_healthy
 
+  # `make e2e` only: the Phase 1 smoke check (apps/api/tests/e2e/smoke.py) against the running
+  # stack, with the same settings as the scheduler, so it can run `paynudge.scheduler --once`.
+  # Its address comes from the dynamic range, so the API does not trust its X-Forwarded-For.
+  e2e:
+    profiles: [test]
+    build:
+      context: ../../apps/api
+      target: test
+    image: paynudge-api:test
+    command: ["python", "tests/e2e/smoke.py"]
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: e2e
+      E2E_API_URL: http://api:8000
+      E2E_WEB_URL: http://web:3000
+      E2E_MAILPIT_URL: http://mailpit:8025
+    <<: *app-hardening
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+
   # `make test` and `make lint` only: the web unit tests, ESLint and the TypeScript compiler.
   # Needs no other service: the tests start their own throw-away HTTP server.
   web-check:

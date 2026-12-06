@@ -7,7 +7,7 @@ COMPOSE := docker compose --file deploy/local/docker-compose.yml
 # The test images run the linters too, so no Python or Node.js tools are needed on the host.
 TEST_RUN := $(COMPOSE) --profile test run --rm --build
 
-.PHONY: help env up down logs ps seed test lint config
+.PHONY: help env up down logs ps seed test lint config e2e
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-8s %s\n", $$1, $$2}'
@@ -34,6 +34,9 @@ ps: ## Show the state of every container, including the finished migrations cont
 test: env ## Run pytest with coverage (real PostgreSQL and Redis), then the web unit tests
 	$(TEST_RUN) api-test
 	$(TEST_RUN) --no-deps web-check npm test
+
+e2e: up ## End-to-end smoke check of the Phase 1 flow against the running stack (fake data only)
+	$(TEST_RUN) e2e
 
 lint: env ## Run ruff on apps/api, then ESLint and the TypeScript compiler on apps/web
 	$(TEST_RUN) --no-deps api-test sh -c 'ruff check . && ruff format --check .'
