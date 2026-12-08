@@ -1,0 +1,18 @@
+# Accepted Trivy findings (ADR 0015). Empty means: nothing is accepted.
+#
+# Add an entry only when a finding cannot be fixed now, in a pull request of its own, with:
+#   id          the CVE or check ID (for example CVE-2026-12345 or DS-0002)
+#   paths or purls  where it applies, as narrow as possible
+#   statement   why it is accepted and what limits the risk
+#   expired_at  at most 30 days ahead; the finding fails the build again after that date
+#
+# Example (not active):
+# vulnerabilities:
+#   - id: CVE-0000-00000
+#     purls:
+#       - pkg:pypi/example@1.0.0
+#     statement: "No fixed release yet; the vulnerable function is not used (see ADR 0015)."
+#     expired_at: 2027-01-08
+
+vulnerabilities: []
+misconfigurations: []

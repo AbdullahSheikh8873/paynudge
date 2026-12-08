@@ -1,0 +1,7 @@
+# Hadolint configuration (make scan-dockerfiles, CI job `dockerfile`; ADR 0015).
+# Only error-level findings fail the check; warnings and info are shown in the report.
+failure-threshold: error
+# Base images may come only from these registries (Docker Hub and GHCR).
+trustedRegistries:
+  - docker.io
+  - ghcr.io
