@@ -9,7 +9,7 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P2 — CI and DevSecOps — PR 1 (#11) merged, runbook step 1 done (except "rebase only"); PR 2 of 7 open for review: `ci/p2-make-scan` (`make scan`; jobs `secrets`, `dockerfile`, `deps`, `iac`; ADR 0015)
+- **Current phase:** P2 — CI and DevSecOps — PR 1 (#11) merged, runbook step 1 done (except "rebase only"); PR 2 of 7 (#12) reviewed by the owner, 7/7 checks green, awaiting merge: `ci/p2-make-scan` (`make scan`; jobs `secrets`, `dockerfile`, `deps`, `iac`; ADR 0015)
 - **Last completed acceptance criterion:** none of P2 fully yet; P2-AC-04 (SHA pins, no write-all) holds for every workflow so far and is enforced by `make check-pins` and the repository setting
 - **Next task:** after the owner merges PR 2 and does runbook step 2 (add the four scan checks), PR 3 `ci/p2-image-scan`: `make scan-images` and `make sbom` (Trivy image, Syft, Grype on saved image tars) in the PR `build` job; extend ADR 0015
 
