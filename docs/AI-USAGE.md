@@ -261,3 +261,27 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   is one command; the settings runbook was created in PR 1 instead of PR 5, because step 1
   (required checks) is needed right after PR 1; the advisories behind SHA pinning are cited by ID
   in ADR 0014 (GHSA-mw4p-6x4p-x5m5, GHSA-69fq-xp46-6x23).
+
+## 2026-12-09 — Phase 2 PR 2 (make scan and the four security jobs)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: after PR 1 was merged and runbook step 1 done, build PR 2 only (branch
+  `ci/p2-make-scan`): `make scan` with Gitleaks, Trivy fs, Trivy config and Hadolint as
+  containers pinned by digest, and the CI jobs `secrets`, `dockerfile`, `deps` and `iac` calling
+  the same targets, with reports in the job summary and as artifacts; then open the PR and stop.
+- What I accepted: (to be filled in after my review of PR 2)
+- What I rejected and why: (to be filled in after my review of PR 2)
+- What I verified myself: (to be filled in after my review of PR 2)
+- Design points the agent added beyond the plan (for review): Trivy 0.77.0 chosen after reading
+  the March 2026 advisory (0.69.4–0.69.6 were malicious; digest pins were not affected); Trivy
+  runs with `--disable-telemetry` (it sends usage data to Aqua by default); every scanner runs as
+  the calling user with the repository mounted read-only and only `reports/` writable; Gitleaks
+  prints findings with `--verbose` but redacted; four Hadolint warnings handled with inline
+  ignores and a reason (DL3022 ×3, named build context; DL3067, the deliberate `scratch` copy);
+  the `iac` job skips the 80 MB vulnerability database (config checks do not need it), only
+  `deps` caches it per day; the planned `trivy.yaml` was left out so every flag is visible in the
+  Makefile; ADR 0015 (planned for PR 3) is written now because the gates start here, and PR 3
+  will extend it for the image scan; while checking step 1 the agent found that the ruleset still
+  allows merge, squash and rebase (only rebase was planned) — recorded in the runbook as an
+  open item; a fresh-checkout bug (Docker creating `reports/` as root) was found by the negative
+  tests and fixed before the PR.

@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P2 — CI and DevSecOps — plan accepted 2026-12-07 (7 PRs plus two drills); PR 1 of 7 (#11) reviewed by the owner, checks green, awaiting merge: `ci/p2-pr-workflow` (`pr.yml` with `lint`, `test`, `build`; `make check-pins`, actionlint, `make build`; ADR 0014; settings runbook)
-- **Last completed acceptance criterion:** Phase 1 complete, all PRs merged (`main` at `04723eb`); no Phase 2 criterion is complete yet (P2-AC-04 starts in PR 1)
-- **Next task:** after the owner merges PR 1 and does runbook step 1 (`docs/runbooks/github-settings.md`), PR 2 `ci/p2-make-scan`: `make scan` (Gitleaks, Trivy fs and config, Hadolint as pinned containers) and the `secrets`, `dockerfile`, `deps` and `iac` jobs
+- **Current phase:** P2 — CI and DevSecOps — PR 1 (#11) merged, runbook step 1 done (except "rebase only"); PR 2 of 7 open for review: `ci/p2-make-scan` (`make scan`; jobs `secrets`, `dockerfile`, `deps`, `iac`; ADR 0015)
+- **Last completed acceptance criterion:** none of P2 fully yet; P2-AC-04 (SHA pins, no write-all) holds for every workflow so far and is enforced by `make check-pins` and the repository setting
+- **Next task:** after the owner merges PR 2 and does runbook step 2 (add the four scan checks), PR 3 `ci/p2-image-scan`: `make scan-images` and `make sbom` (Trivy image, Syft, Grype on saved image tars) in the PR `build` job; extend ADR 0015
 
 ---
 
@@ -105,7 +105,7 @@ make test        # pytest with coverage
 make lint        # check-pins + actionlint, then ruff + eslint
 make build       # build the api, worker and web runtime images (no push)
 make e2e         # end-to-end: create overdue invoice, run scheduler, assert one email in Mailpit
-make scan        # gitleaks + trivy fs locally
+make scan        # gitleaks + trivy fs + trivy config + hadolint locally (as the CI security jobs)
 ```
 
 Mailpit UI: <http://localhost:8025> · Web: <http://localhost:3000> · API docs: <http://localhost:8000/docs>
