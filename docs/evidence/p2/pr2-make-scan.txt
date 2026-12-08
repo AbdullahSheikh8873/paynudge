@@ -1,0 +1,47 @@
+# PR 2 (ci/p2-make-scan): make scan on the branch, 2026-12-08T23:03Z, WSL Ubuntu, Docker 29.1.3
+# The docker run command lines are left out; the Makefile shows them.
+
+$ make scan
+11:03PM INF 109 commits scanned.
+11:03PM INF scanned ~1063057 bytes (1.06 MB) in 25.9s
+11:03PM INF no leaks found
+
+Report Summary
+
+┌────────────────────────────┬──────┬─────────────────┐
+│           Target           │ Type │ Vulnerabilities │
+├────────────────────────────┼──────┼─────────────────┤
+│ apps/api/uv.lock           │  uv  │        0        │
+├────────────────────────────┼──────┼─────────────────┤
+│ apps/web/package-lock.json │ npm  │        0        │
+└────────────────────────────┴──────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+trivy fs: no CRITICAL vulnerability with a fix available
+
+Report Summary
+
+┌────────────────────────┬────────────┬───────────────────┐
+│         Target         │    Type    │ Misconfigurations │
+├────────────────────────┼────────────┼───────────────────┤
+│ apps/api/Dockerfile    │ dockerfile │         0         │
+├────────────────────────┼────────────┼───────────────────┤
+│ apps/web/Dockerfile    │ dockerfile │         0         │
+├────────────────────────┼────────────┼───────────────────┤
+│ apps/worker/Dockerfile │ dockerfile │         0         │
+└────────────────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+trivy config: no HIGH or CRITICAL misconfiguration (Compose files are not covered, ADR 0015)
+hadolint: no error-level finding
+scan: OK (reports in reports/)
+[exit 0, 215 s]
+
+$ make lint-workflows
+check-pins: OK (1 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+actionlint: OK
+[exit 0]

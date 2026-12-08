@@ -1,0 +1,389 @@
+# PR 2 (ci/p2-make-scan) standard checks, 2026-12-08T23:05Z, WSL Ubuntu, Docker 29.1.3
+# Build logs are left out (lines starting with #); the full run is reproducible with the same commands.
+
+$ make lint
+check-pins: OK (1 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+docker run --rm --user "$(id -u):$(id -g)" --volume "/mnt/d/Project-Devops/PayNudge:/repo:ro" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+actionlint: OK
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+All checks passed!
+71 files already formatted
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm run lint
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+> paynudge-web@0.1.0 lint
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+[exit 0, 32 s]
+
+$ make test
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /src
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 288 items
+
+tests/test_auth.py .................................                     [ 11%]
+tests/test_client_address.py ...............                             [ 16%]
+tests/test_clients.py ...........................                        [ 26%]
+tests/test_config.py ....                                                [ 27%]
+tests/test_dashboard.py ...                                              [ 28%]
+tests/test_health.py ......                                              [ 30%]
+tests/test_heartbeat.py ..                                               [ 31%]
+tests/test_invoice_actions.py ..........................                 [ 40%]
+tests/test_invoice_status.py ..................                          [ 46%]
+tests/test_invoices.py ................................................. [ 63%]
+..                                                                       [ 64%]
+tests/test_lifecycle.py ...                                              [ 65%]
+tests/test_logging.py ............                                       [ 69%]
+tests/test_mailer.py ......                                              [ 71%]
+tests/test_metrics.py ..                                                 [ 72%]
+tests/test_migrations.py ..                                              [ 72%]
+tests/test_money.py ......................                               [ 80%]
+tests/test_public.py ......                                              [ 82%]
+tests/test_reminders.py .......                                          [ 85%]
+tests/test_scheduler.py ....................                             [ 92%]
+tests/test_seed.py ...                                                   [ 93%]
+tests/test_worker.py ....................                                [100%]
+
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src/paynudge/__init__.py                         1      0   100%
+src/paynudge/api/__init__.py                     0      0   100%
+src/paynudge/api/app.py                         43      0   100%
+src/paynudge/api/deps.py                        33      1    97%   29
+src/paynudge/api/errors.py                      20      0   100%
+src/paynudge/api/middleware.py                  27      0   100%
+src/paynudge/api/routes/__init__.py              0      0   100%
+src/paynudge/api/routes/auth.py                 91      0   100%
+src/paynudge/api/routes/clients.py              68      0   100%
+src/paynudge/api/routes/dashboard.py            24      0   100%
+src/paynudge/api/routes/health.py               17      0   100%
+src/paynudge/api/routes/invoice_actions.py      77      0   100%
+src/paynudge/api/routes/invoices.py            142      0   100%
+src/paynudge/api/routes/public.py               39      0   100%
+src/paynudge/api/scoping.py                     13      0   100%
+src/paynudge/auth/__init__.py                    0      0   100%
+src/paynudge/auth/passwords.py                  17      0   100%
+src/paynudge/auth/rate_limit.py                 27      0   100%
+src/paynudge/auth/tokens.py                     28      0   100%
+src/paynudge/config.py                          68      0   100%
+src/paynudge/currencies.py                       4      0   100%
+src/paynudge/db.py                              18      1    94%   39
+src/paynudge/email_content.py                   25      0   100%
+src/paynudge/health.py                          21      0   100%
+src/paynudge/heartbeat.py                       19      0   100%
+src/paynudge/invoice_numbers.py                 10      0   100%
+src/paynudge/invoice_status.py                  18      0   100%
+src/paynudge/lifecycle.py                       15      0   100%
+src/paynudge/logs.py                            36      0   100%
+src/paynudge/mailer.py                          55      0   100%
+src/paynudge/metrics.py                         10      0   100%
+src/paynudge/models.py                          72      0   100%
+src/paynudge/money.py                           18      0   100%
+src/paynudge/queue.py                           18      1    94%   34
+src/paynudge/reminder_enums.py                  12      0   100%
+src/paynudge/reminders.py                       22      0   100%
+src/paynudge/scheduler.py                      111      0   100%
+src/paynudge/seed.py                            71      0   100%
+src/paynudge/worker.py                         104      0   100%
+--------------------------------------------------------------------------
+TOTAL                                         1394      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 288 passed, 1 warning in 151.89s (0:02:31) ==================
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm test
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+> paynudge-web@0.1.0 test
+> node --test "src/**/*.test.ts"
+
+▶ callApi
+  ✔ sends the token, a request id and a JSON body, and parses the answer (77.297751ms)
+  ✔ sends the browser's address only when given, and never logs it (21.151114ms)
+  ✔ encodes route parameters and adds the query (11.639708ms)
+  ✔ logs the route template, never the filled-in path or the token (10.726207ms)
+  ✔ returns an error status with the body (10.447407ms)
+  ✔ returns status 0 when the API cannot be reached (3.073302ms)
+  ✔ refuses a route with a missing parameter (2.773702ms)
+✔ callApi (140.357194ms)
+▶ browserAddress
+  ✔ returns the address the nearest proxy wrote (3.125602ms)
+  ✔ accepts IPv6, including the IPv4-mapped form Node.js reports (13.354909ms)
+  ✔ drops anything that is not a plain address (0.5049ms)
+✔ browserAddress (21.279615ms)
+▶ currencies.ts matches apps/api/src/paynudge/currencies.py
+  ✔ has the same codes and minor units (6.149104ms)
+  ✔ is copied from the same ISO 4217 publication (0.605801ms)
+✔ currencies.ts matches apps/api/src/paynudge/currencies.py (10.311207ms)
+▶ safeNextPath (no open redirect after login)
+  ✔ keeps a path on this site, with its query (2.807801ms)
+  ✔ refuses "//evil.example" (0.5171ms)
+  ✔ refuses "/\\evil.example" (0.5364ms)
+  ✔ refuses "https://evil.example" (0.2569ms)
+  ✔ refuses "javascript:alert(1)" (0.234ms)
+  ✔ refuses "clients" (0.2205ms)
+  ✔ refuses "/clients\n/x" (0.258101ms)
+  ✔ refuses "" (0.2475ms)
+  ✔ refuses "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.4252ms)
+  ✔ refuses a repeated parameter and anything that is not a string (0.705301ms)
+✔ safeNextPath (no open redirect after login) (15.836211ms)
+▶ fieldErrors (FastAPI 422 body to form messages)
+  ✔ maps body fields and keeps the first message per field (1.890202ms)
+  ✔ puts errors that are not about one field under _form and drops 'Value error, ' (0.2195ms)
+  ✔ keys a nested field by its path (one line item of an invoice) (0.29ms)
+  ✔ puts the API's own plain-text 422 under _form (0.1839ms)
+  ✔ ignores bodies that are not a validation error (0.421801ms)
+✔ fieldErrors (FastAPI 422 body to form messages) (3.621403ms)
+▶ apiMessage
+  ✔ returns a plain-text detail only (0.1965ms)
+✔ apiMessage (0.3508ms)
+▶ isPublicToken
+  ✔ accepts a token_urlsafe(32) token (0.3431ms)
+  ✔ refuses "short" (0.429201ms)
+  ✔ refuses "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.0798ms)
+  ✔ refuses "abc/def-ghijklmnopq" (0.0448ms)
+  ✔ refuses "../../v1/clients" (0.0834ms)
+  ✔ refuses "a ba ba ba ba ba ba ba ba ba b" (0.0578ms)
+✔ isPublicToken (1.450901ms)
+▶ text and rawText
+  ✔ trims text but keeps a password exactly as typed (78.151153ms)
+  ✔ treats an uploaded file as an empty field (1.037101ms)
+✔ text and rawText (79.722554ms)
+▶ isUuid
+  ✔ accepts a UUID and refuses anything else (0.3229ms)
+✔ isUuid (0.4671ms)
+▶ parseInvoiceForm
+  ✔ builds the API body with integer minor units and quantities as strings (91.286661ms)
+  ✔ uses the currency's minor units (JPY has none, KWD has 3) (1.593502ms)
+  ✔ puts each problem under the API's path for that field and keeps the typed values (0.6349ms)
+  ✔ refuses a due date before the issue date, and impossible dates (0.888901ms)
+  ✔ needs between 1 and 100 lines (4.512303ms)
+✔ parseInvoiceForm (102.852569ms)
+✔ writes one JSON line with the same fields as the API's logs (4.790704ms)
+▶ formatAmount (the same text as the API's format_amount)
+  ✔ formats 2, 0 and 3 decimal currencies (1.880201ms)
+  ✔ pads small amounts and keeps the sign (0.4238ms)
+  ✔ refuses a float (1.116501ms)
+✔ formatAmount (the same text as the API's format_amount) (6.511004ms)
+▶ parseAmount (typed price to integer minor units)
+  ✔ converts by the currency's minor units (1.404001ms)
+  ✔ is exact where floating point is not (0.3066ms)
+  ✔ refuses "12,50" with 2 decimals (0.3157ms)
+  ✔ refuses "1,250.00" with 2 decimals (0.2576ms)
+  ✔ refuses "12.345" with 2 decimals (0.3573ms)
+  ✔ refuses "12.5" with 0 decimals (0.200401ms)
+  ✔ refuses "-1" with 2 decimals (0.3418ms)
+  ✔ refuses "1e3" with 2 decimals (0.1645ms)
+  ✔ refuses "" with 2 decimals (0.0813ms)
+  ✔ refuses ".5" with 2 decimals (0.0623ms)
+  ✔ refuses "12." with 2 decimals (0.0645ms)
+  ✔ refuses "٣" with 2 decimals (0.214901ms)
+  ✔ refuses more than the API's maximum unit price (0.2309ms)
+✔ parseAmount (typed price to integer minor units) (8.361206ms)
+▶ parseQuantity (a decimal string for the API)
+  ✔ keeps valid quantities as text (0.494101ms)
+  ✔ refuses "0" (0.1139ms)
+  ✔ refuses "0.000" (0.0928ms)
+  ✔ refuses "-1" (0.1029ms)
+  ✔ refuses "1.2345" (0.2339ms)
+  ✔ refuses "1000000.001" (0.1043ms)
+  ✔ refuses "1,5" (0.191001ms)
+  ✔ refuses "abc" (0.0846ms)
+  ✔ refuses "" (0.0787ms)
+✔ parseQuantity (a decimal string for the API) (2.626702ms)
+▶ isCurrency
+  ✔ knows circulating ISO 4217 codes only (0.2165ms)
+✔ isCurrency (0.3849ms)
+▶ cookieMaxAge
+  ✔ lasts until the token expires, minus 30 seconds (2.759602ms)
+  ✔ is 0 for an expired or almost expired token (1.134801ms)
+  ✔ is 0 for anything that is not a JWT with a numeric exp (0.5967ms)
+✔ cookieMaxAge (7.902205ms)
+▶ cookieOptions
+  ✔ is httpOnly, SameSite=Lax and site-wide (2.042702ms)
+  ✔ is Secure unless COOKIE_SECURE is exactly 'false' (0.2826ms)
+✔ cookieOptions (2.856602ms)
+ℹ tests 74
+ℹ suites 16
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 622.712718
+[exit 0, 177 s]
+
+$ make config
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools config --quiet && echo "compose config: OK"
+compose config: OK
+[exit 0, 0 s]
+
+$ make build
+docker compose --file deploy/local/docker-compose.yml build migrations worker web
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ migrations  Built
+ web  Built
+ worker  Built
+[exit 0, 7 s]
+
+$ docker image ls --filter reference=paynudge-*:local
+WARNING: This output is designed for human readability. For machine-readable output, please use --format.
+IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+paynudge-api:local      a8e222020ab1        346MB         87.3MB        
+paynudge-web:local      bb1308de0f6a        347MB         85.9MB        
+paynudge-worker:local   b9584eba243b        346MB         87.3MB        
+[exit 0, 0 s]
+
+$ make down
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools down --remove-orphans
+[exit 0, 11 s]
