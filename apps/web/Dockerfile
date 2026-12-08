@@ -16,7 +16,8 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM deps AS check
 # The API's currency table, so currencies.test.ts can check that the web's copy matches it.
 # `api` is a named build context (deploy/local/docker-compose.yml, service web-check). Only this
-# stage uses it: the runtime image is built without it.
+# stage uses it: the runtime image is built without it. Hadolint cannot see build contexts.
+# hadolint ignore=DL3022
 COPY --from=api src/paynudge/currencies.py /api/currencies.py
 ENV API_CURRENCIES_PY=/api/currencies.py
 COPY . .
@@ -43,6 +44,8 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/include/node \
 # out for real, which keeps the image well under the 300 MB limit (NFR-02). It also removes
 # npm's own bundled packages from what Trivy scans in Phase 2.
 FROM scratch AS runtime
+# Copying the whole trimmed filesystem is the point of this stage (see above).
+# hadolint ignore=DL3067
 COPY --from=node-base / /
 WORKDIR /app
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
