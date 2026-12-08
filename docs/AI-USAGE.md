@@ -269,9 +269,15 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `ci/p2-make-scan`): `make scan` with Gitleaks, Trivy fs, Trivy config and Hadolint as
   containers pinned by digest, and the CI jobs `secrets`, `dockerfile`, `deps` and `iac` calling
   the same targets, with reports in the job summary and as artifacts; then open the PR and stop.
-- What I accepted: (to be filled in after my review of PR 2)
-- What I rejected and why: (to be filled in after my review of PR 2)
-- What I verified myself: (to be filled in after my review of PR 2)
+- What I accepted: PR 2 as it implements the plan decisions D1, D2, D5–D9 and D15 (scanners as
+  pinned containers called from the Makefile, the failure policy, redaction, reports in the job
+  summary and as artifacts, the exception process, the Compose gap recorded instead of scanned);
+  reviewed PR 2 (#12).
+- What I rejected and why: nothing at review.
+- What I verified myself: all seven checks (`lint`, `test`, `build`, `secrets`, `dockerfile`,
+  `deps`, `iac`) were green on PR 2 (first run 1 min 35 s from start to finish); `make scan`
+  passed on my machine; the two `git grep` checks printed nothing; `gitleaks` found no leaks; the
+  `.env` filter in "Files changed" matched no files.
 - Design points the agent added beyond the plan (for review): Trivy 0.77.0 chosen after reading
   the March 2026 advisory (0.69.4–0.69.6 were malicious; digest pins were not affected); Trivy
   runs with `--disable-telemetry` (it sends usage data to Aqua by default); every scanner runs as
