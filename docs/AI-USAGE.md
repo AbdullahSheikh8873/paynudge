@@ -251,7 +251,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   stages (after PR 1: `lint`, `test`, `build`; after PR 2: the four scan jobs). D14 — `SKIP=gitleaks`
   is allowed for the single drill commit on the drill branch only; if GitHub push protection
   fires, the agent stops and asks.
-- What I verified myself: (to be filled in after my review of PR 1)
+- What I verified myself: reviewed PR 1 (#11). All three checks, `lint`, `test` and `build`,
+  were green on GitHub (first run 1 min 30 s from start to finish). The two `git grep` checks
+  (account-ID-like numbers and personal emails; JWTs) printed nothing, `gitleaks` found no leaks,
+  and the `.env` filter in "Files changed" matched no files.
 - Design points the agent added beyond the plan (for review): `make check-pins` also fails on a
   missing top-level `permissions:` and on `write-all` (both part of P2-AC-04), not only on
   unpinned actions; `make lint` now runs `check-pins` and actionlint first, so the CI `lint` job
