@@ -21,6 +21,7 @@ make e2e     # end-to-end smoke check of the whole Phase 1 flow; prints PASS/FAI
 make test    # pytest with coverage (real PostgreSQL and Redis), then the web unit tests
 make lint    # workflow checks (pinned actions, actionlint); ruff on the API; ESLint and tsc on the web app
 make build   # build the three runtime images, as the CI `build` job does (no push)
+make scan    # Gitleaks, Trivy fs, Trivy config and Hadolint, as the CI security jobs do
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```
@@ -120,10 +121,20 @@ job calls the same `make` target you run locally, so a red check can be reproduc
 | `lint` | `make lint` | an action is not pinned to a commit SHA, a workflow lacks least-privilege `permissions`, actionlint/shellcheck, ruff, ESLint or tsc report an error |
 | `test` | `make config`, `make test` | the Compose file is invalid, a test fails, or API coverage drops below 70% |
 | `build` | `make build` | one of the three runtime images does not build (nothing is pushed) |
+| `secrets` | `make scan-secrets` | Gitleaks finds a secret in the pull request's commits or anywhere in the history |
+| `dockerfile` | `make scan-dockerfiles` | Hadolint reports an error-level issue in a Dockerfile |
+| `deps` | `make scan-deps` | Trivy finds a CRITICAL vulnerability **that has a fix** in `uv.lock` or `package-lock.json` (HIGH is reported, not blocking) |
+| `iac` | `make scan-config` | Trivy finds a HIGH or CRITICAL misconfiguration in a Dockerfile (later Terraform and Ansible) |
 
-The workflow token can only read the repository, and no AWS credentials exist in GitHub.
-Security scans (Gitleaks, Hadolint, Trivy) and the release workflow follow in the next Phase 2
-pull requests. Repository settings that are not in code are listed in
+`make scan` runs all four security checks locally, with the same pinned tool images as CI
+(about 3.5 minutes the first time; reports in `reports/`, which Git ignores). Each CI job also
+puts its report in the job summary and uploads `reports/` as an artifact for 14 days. The failure
+policy, how to fix or accept a finding, and what is not covered (Docker Compose files) are in
+[ADR 0015](docs/adr/0015-security-gates-and-failure-policy.md).
+
+The workflow token can only read the repository, and no AWS credentials exist in GitHub. The
+image scan, SBOMs and the release workflow follow in the next Phase 2 pull requests. Repository
+settings that are not in code are listed in
 [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md).
 
 ## What this repository will contain
