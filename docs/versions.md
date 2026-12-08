@@ -53,6 +53,8 @@ comment together.
 |---|---|---|---|---|
 | Runner image | `ubuntu-24.04` | GitHub-hosted label (not `ubuntu-latest`) | `.github/workflows/pr.yml` | 2026-12-07 |
 | `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` | `.github/workflows/pr.yml` | 2026-12-07 |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `pr.yml` (scan reports) | 2026-12-09 |
+| `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | `pr.yml` (Trivy database, job `deps`) | 2026-12-09 |
 
 ## CI tool images
 
@@ -61,6 +63,13 @@ Run by the Makefile with `docker run`, locally and in CI, pinned by the digest o
 | Image | Tag | Digest | Used by | Added |
 |---|---|---|---|---|
 | `rhysd/actionlint` | `1.7.12` (bundles ShellCheck 0.11.0) | `sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667` | `make lint-workflows` (part of `make lint`) | 2026-12-07 |
+| `ghcr.io/gitleaks/gitleaks` | `v8.30.1` (same version as the pre-commit hook and the WSL CLI) | `sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` | `make scan-secrets`, CI job `secrets` | 2026-12-09 |
+| `aquasec/trivy` | `0.77.0` (after the March 2026 compromise of 0.69.4–0.69.6, GHSA-69fq-xp46-6x23; pinned by digest, which the advisory lists as unaffected) | `sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36` | `make scan-deps`, `make scan-config`, CI jobs `deps` and `iac` | 2026-12-09 |
+| `hadolint/hadolint` | `v2.16.1` | `sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d` | `make scan-dockerfiles`, CI job `dockerfile` | 2026-12-09 |
+
+Trivy also downloads its vulnerability database (`mirror.gcr.io/aquasec/trivy-db:2`) and check
+bundle (`mirror.gcr.io/aquasec/trivy-checks:2`) at scan time. These are data, refreshed every few
+hours by Aqua, and are deliberately not pinned: a pinned database would miss new CVEs.
 
 ## Reference data
 
