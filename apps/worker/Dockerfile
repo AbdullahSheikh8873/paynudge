@@ -16,9 +16,12 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/opt/venv
 WORKDIR /src
+# `api` is a named build context (apps/api), not a stage; Hadolint cannot see build contexts.
+# hadolint ignore=DL3022
 COPY --from=api pyproject.toml uv.lock README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
+# hadolint ignore=DL3022
 COPY --from=api src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-editable
