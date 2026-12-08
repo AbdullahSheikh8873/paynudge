@@ -6,16 +6,25 @@ Take a screenshot after each change and save it in `docs/evidence/p2/`.
 
 Decided in the Phase 2 plan (D11, D12, D13; ADR 0014).
 
-## Current values (read on 2026-12-07)
+## Current values (read on 2026-12-09, after step 1)
 
 | Setting | Value |
 |---|---|
-| Ruleset `protect-main` (target: default branch) | Active; restrict deletions; block force pushes; require a pull request (0 approvals); allowed merge methods merge, squash, rebase; no bypass list; no required status checks; no linear history |
+| Ruleset `protect-main` (target: default branch) | Active; restrict deletions; block force pushes; require a pull request (0 approvals); **require linear history**; **required checks `lint`, `test`, `build` (source GitHub Actions)**; "require branches up to date" off; no bypass list. Allowed merge methods still **merge, squash, rebase** (step 1.4 not yet applied) |
 | Actions → General → Workflow permissions | Read repository contents (`read`); Actions may not approve pull requests |
-| Actions → General → Require actions pinned to a full-length commit SHA | Off |
+| Actions → General → Require actions pinned to a full-length commit SHA | **On** |
+| Actions → General → Fork pull request workflows | **Require approval for all external contributors** |
 | Code security → Secret scanning and push protection | On |
 | Code security → Dependabot alerts and security updates | Off |
 | Actions secrets and variables | None (0 and 0) |
+
+Evidence: `ruleset-step1.png`, `actions-settings.png`.
+
+On 2026-12-07, before step 1: no required checks, no linear history, SHA pinning off.
+
+Open item from step 1: item 4 (rebase only). Linear history already blocks merge commits, but
+"Squash and merge" is still offered; untick **Merge commit** and **Squash** under "Allowed merge
+methods" in the ruleset so that rebase is the only method.
 
 ## Step 1 — after Phase 2 PR 1 has run once
 
@@ -63,7 +72,17 @@ The first command should list `required_status_checks` and `required_linear_hist
 Ruleset `protect-main` → Require status checks to pass → add `secrets`, `dockerfile`, `deps` and
 `iac` (source GitHub Actions). The list is then the seven jobs of spec Section 9.1:
 `lint`, `test`, `secrets`, `dockerfile`, `deps`, `iac`, `build`.
+Keep "Require branches to be up to date" off. If step 1 item 4 is still open, do it now.
 Screenshot: `docs/evidence/p2/ruleset-step2.png`.
+
+Check from WSL (read-only); it should print `["rebase"]` and the seven names (plus an empty `[]`
+line for the pull-request rule):
+
+```bash
+gh api repos/AbdullahSheikh8873/paynudge/rulesets --jq '.[].id' \
+  | xargs -I{} gh api repos/AbdullahSheikh8873/paynudge/rulesets/{} \
+    --jq '.rules[] | select(.type=="required_status_checks" or .type=="pull_request") | .parameters | (.required_status_checks // [] | map(.context)), (.allowed_merge_methods // empty)'
+```
 
 ## Later steps (added by the pull requests that need them)
 
