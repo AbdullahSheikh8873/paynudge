@@ -64,3 +64,117 @@ jobs:
         run: make build
       - name: List the images and their sizes
         run: docker image ls --filter 'reference=paynudge-*:local'
+
+  # ---- Security gates (ADR 0015). Each job runs one `make scan-*` target, adds its report to
+  # the job summary and uploads reports/ as an artifact for 14 days. ----
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pull request with the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks on the commits of this pull request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: make scan-secrets GITLEAKS_LOG_OPTS="$BASE_SHA..$HEAD_SHA" GITLEAKS_REPORT=gitleaks-diff
+      - name: Gitleaks on the full history (every branch and tag)
+        if: ${{ !cancelled() }}
+        run: make scan-secrets GITLEAKS_REPORT=gitleaks-history
+      - name: Add the reports to the job summary
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/report-summary.sh "Gitleaks (redacted)" reports/gitleaks-diff.txt reports/gitleaks-history.txt
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-secrets
+          path: reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+  dockerfile:
+    name: dockerfile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Hadolint on the three Dockerfiles
+        run: make scan-dockerfiles
+      - name: Add the report to the job summary
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/report-summary.sh "Hadolint" reports/hadolint.txt
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-dockerfile
+          path: reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+  deps:
+    name: deps
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Today's date, the key of the Trivy database cache
+        id: today
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - name: Restore the Trivy database
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ steps.today.outputs.date }}
+          restore-keys: trivy-db-
+      - name: Trivy fs on uv.lock and package-lock.json
+        run: make scan-deps
+      - name: Add the report to the job summary
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/report-summary.sh "Trivy fs (HIGH and CRITICAL)" reports/trivy-fs.txt
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-deps
+          path: reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+  iac:
+    name: iac
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Needs only Trivy's check bundle (a few MB), not the vulnerability database.
+      # Dockerfiles now; Terraform and Ansible are picked up when they exist (Phases 3 and 4).
+      # Docker Compose files are not covered by Trivy config (ADR 0015).
+      - name: Trivy config on the Dockerfiles and infrastructure code
+        run: make scan-config
+      - name: Add the report to the job summary
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/report-summary.sh "Trivy config" reports/trivy-config.txt
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-iac
+          path: reports/
+          retention-days: 14
+          if-no-files-found: warn
