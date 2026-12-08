@@ -24,6 +24,7 @@ htmlcov/
 next-env.d.ts
 *.tsbuildinfo
 *.log
+reports/
 .idea/
 .vscode/
 Thumbs.db
