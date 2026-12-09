@@ -14,6 +14,8 @@ ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47e
 GITLEAKS_IMAGE := ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
 TRIVY_IMAGE := aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
 HADOLINT_IMAGE := hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
+SYFT_IMAGE := anchore/syft:v1.57.2@sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a
+GRYPE_IMAGE := anchore/grype:v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c
 REPORTS := reports
 # Trivy's vulnerability database and check bundle; CI caches this directory between runs.
 TRIVY_CACHE ?= $(HOME)/.cache/trivy
@@ -25,14 +27,33 @@ SCAN_RUN = docker run --rm --user "$$(id -u):$$(id -g)" --env HOME=/tmp \
 	--volume "$(CURDIR):/repo:ro" --volume "$(CURDIR)/$(REPORTS):/repo/$(REPORTS)" --workdir /repo
 TRIVY = $(SCAN_RUN) --volume "$(TRIVY_CACHE):/cache" $(TRIVY_IMAGE)
 # No secret scanning in Trivy (Gitleaks is the one secret gate), no telemetry to Aqua.
-TRIVY_FLAGS := --cache-dir /cache --disable-telemetry --skip-version-check \
-	--ignorefile .trivyignore.yaml --skip-dirs $(REPORTS)
+TRIVY_COMMON := --cache-dir /cache --disable-telemetry --skip-version-check --ignorefile .trivyignore.yaml
+TRIVY_FLAGS := $(TRIVY_COMMON) --skip-dirs $(REPORTS)
 # The database is downloaded once by `trivy-db`; the scans then use that copy.
 TRIVY_FS = $(TRIVY) fs $(TRIVY_FLAGS) --skip-db-update --scanners vuln --quiet
 TRIVY_CONFIG = $(TRIVY) config $(TRIVY_FLAGS) --quiet
 
+# ---- Image scans and SBOMs (ADR 0015). `make build` creates paynudge-<name>:<IMAGE_TAG>; each image
+# is saved as a tar file (about 260 MB, outside the repository) that the scanners read through a
+# read-only mount, so no scanner gets the Docker socket.
+IMAGE_NAMES := api worker web
+IMAGE_TAG ?= local
+IMAGES_DIR ?= $(HOME)/.cache/paynudge/images
+GRYPE_CACHE ?= $(HOME)/.cache/grype
+IMAGE_SCAN_RUN = $(SCAN_RUN) --volume "$(IMAGES_DIR):/images:ro"
+TRIVY_IMG = $(IMAGE_SCAN_RUN) --volume "$(TRIVY_CACHE):/cache" $(TRIVY_IMAGE) image $(TRIVY_COMMON) \
+	--skip-db-update --scanners vuln --quiet
+# Syft and Grype would otherwise ask GitHub for a newer release on every run. Their images have no
+# /tmp a non-root user can write to (Docker's default tmpfs is root-only too), and Syft unpacks the
+# image layers there: give them a world-writable tmpfs.
+TMPFS := --tmpfs /tmp:mode=1777
+SYFT = $(IMAGE_SCAN_RUN) $(TMPFS) --env SYFT_CHECK_FOR_APP_UPDATE=false $(SYFT_IMAGE)
+GRYPE = $(SCAN_RUN) $(TMPFS) --volume "$(GRYPE_CACHE):/cache" --env GRYPE_DB_CACHE_DIR=/cache \
+	--env GRYPE_CHECK_FOR_APP_UPDATE=false $(GRYPE_IMAGE)
+
 .PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e \
-	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db
+	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db \
+	image-tars scan-images sbom grype-cache
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-15s %s\n", $$1, $$2}'
@@ -119,3 +140,36 @@ scan-dockerfiles: | $(REPORTS) ## Hadolint on the three Dockerfiles; fails on er
 	$(SCAN_RUN) $(HADOLINT_IMAGE) /bin/hadolint --config .hadolint.yaml --no-color $(DOCKERFILES) 2>&1 \
 		| tee $(REPORTS)/hadolint.txt
 	@echo "hadolint: no error-level finding"
+
+image-tars: ## Save the three runtime images from `make build` as tar files for the scanners (only if changed)
+	@bash .github/scripts/save-images.sh "$(IMAGES_DIR)" "$(IMAGE_TAG)" $(IMAGE_NAMES)
+
+# Every image is scanned and reported first; the gate then fails if any of them has a finding.
+scan-images: $(addprefix scan-image-,$(IMAGE_NAMES)) ## Trivy image on the three runtime images; fails on a CRITICAL that has a fix, reports HIGH
+	@failed=""; for name in $(IMAGE_NAMES); do \
+		$(TRIVY_IMG) --input /images/$$name.tar --severity CRITICAL --ignore-unfixed --exit-code 1 \
+			> /dev/null || failed="$$failed $$name"; \
+	done; \
+	if [[ -n $$failed ]]; then \
+		echo "trivy image: FAILED for$$failed, a CRITICAL vulnerability with a fix is listed above" >&2; exit 1; \
+	fi
+	@echo "trivy image: no CRITICAL vulnerability with a fix available in $(IMAGE_NAMES)"
+
+# The text report leaves out Trivy's summary table, which lists every Python package (about 100
+# rows) and would fill the job summary; the JSON report has everything.
+scan-image-%: image-tars trivy-db
+	$(TRIVY_IMG) --input /images/$*.tar --format json --output $(REPORTS)/trivy-image-$*.json
+	$(TRIVY_IMG) --input /images/$*.tar --severity HIGH,CRITICAL --table-mode detailed \
+		| tee $(REPORTS)/trivy-image-$*.txt
+
+grype-cache: | $(REPORTS)
+	@mkdir -p "$(GRYPE_CACHE)"
+
+sbom: $(addprefix sbom-,$(IMAGE_NAMES)) ## Syft SBOM (SPDX JSON) of each runtime image, then Grype on each SBOM (report only)
+	@echo "sbom: OK ($(REPORTS)/sbom-*.spdx.json; Grype reports only, it never fails the build)"
+
+sbom-%: image-tars grype-cache
+	$(SYFT) scan docker-archive:/images/$*.tar --source-name paynudge-$* --source-version $(IMAGE_TAG) \
+		--output spdx-json=$(REPORTS)/sbom-$*.spdx.json
+	$(GRYPE) sbom:$(REPORTS)/sbom-$*.spdx.json --output table --output json=$(REPORTS)/grype-$*.json \
+		| tee $(REPORTS)/grype-$*.txt
