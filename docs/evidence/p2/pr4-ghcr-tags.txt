@@ -1,0 +1,14 @@
+# GHCR tag lists, read anonymously on 2026-12-09T20:59:58Z (no docker login, no gh token)
+# GET https://ghcr.io/v2/abdullahsheikh8873/paynudge-<name>/tags/list with an anonymous pull token
+
+paynudge-api:
+{"name":"abdullahsheikh8873/paynudge-api","tags":["8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b"]}
+
+paynudge-worker:
+{"name":"abdullahsheikh8873/paynudge-worker","tags":["8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b"]}
+
+paynudge-web:
+{"name":"abdullahsheikh8873/paynudge-web","tags":["8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b"]}
+
+# origin/main (the release run's commit):
+8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b
