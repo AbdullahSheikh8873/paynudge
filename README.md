@@ -20,7 +20,7 @@ make ps      # every service; `migrations` shows "Exited (0)", the rest "healthy
 make e2e     # end-to-end smoke check of the whole Phase 1 flow; prints PASS/FAIL per step
 make test    # pytest with coverage (real PostgreSQL and Redis), then the web unit tests
 make lint    # workflow checks (pinned actions, actionlint); ruff on the API; ESLint and tsc on the web app
-make build   # build the three runtime images, as the CI `build` job does (no push)
+make build   # build the three runtime images, as the CI `build` job does (no push; IMAGE_TAG=local)
 make scan    # Gitleaks, Trivy fs, Trivy config and Hadolint, as the CI security jobs do
 make scan-images  # after make build: Trivy on the three images, as the CI `build` job does
 make sbom    # after make build: Syft SBOM (SPDX JSON) per image, then Grype on each (report only)
@@ -138,10 +138,37 @@ artifact for 14 days (the `build` job's artifact includes the three SBOMs). The 
 how to fix or accept a finding, and what is not covered (Docker Compose files) are in
 [ADR 0015](docs/adr/0015-security-gates-and-failure-policy.md).
 
-The workflow token can only read the repository, and no AWS credentials exist in GitHub. The
-release workflow follows in the next Phase 2 pull request. Repository
-settings that are not in code are listed in
+The workflow token can only read the repository, and no AWS credentials exist in GitHub.
+Repository settings that are not in code are listed in
 [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md).
+
+## Releases
+
+Every merge to `main` runs [`.github/workflows/release.yml`](.github/workflows/release.yml)
+([ADR 0016](docs/adr/0016-release-pushes-the-scanned-image.md)). There is no other way to publish
+an image:
+
+1. **`scan (api)`, `scan (worker)`, `scan (web)`**, in parallel. Each runs the same targets as the
+   pull-request `build` job for one image, tagged with the full 40-character commit SHA:
+   `make build`, `make scan-images` (the Trivy gate), `make sbom` (Syft, then Grype, report only).
+   Each uploads its SBOM as the artifact `sbom-paynudge-<name>` (SPDX JSON, kept 90 days), so every
+   release run has exactly three SBOM artifacts. Only when the gate and the SBOM passed does it
+   hand the saved image tar to the next job.
+2. **`push (api)`, `push (worker)`, `push (web)`**, only after all three scans passed. They are the
+   only jobs with `packages: write`. Each loads the tar that was scanned (no rebuild) and checks
+   its image ID. It logs in to GHCR with the run's own `GITHUB_TOKEN` and pushes one tag. Then it
+   checks that GHCR holds the same image.
+
+Images: `ghcr.io/<owner>/paynudge-api`, `paynudge-worker` and `paynudge-web`, each tagged only
+with the commit SHA (never `latest`). To pull the image of a commit:
+
+```bash
+docker pull ghcr.io/<owner>/paynudge-api:$(git rev-parse HEAD)
+```
+
+A pull request cannot run this workflow. Reproduce it locally with
+`make build scan-images sbom IMAGE_NAMES=api IMAGE_TAG=$(git rev-parse HEAD)`. From Phase 3 the
+push goes to Amazon ECR through the OIDC role instead of GHCR.
 
 ## What this repository will contain
 
