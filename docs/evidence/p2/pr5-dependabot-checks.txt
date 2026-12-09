@@ -1,0 +1,67 @@
+# Output of docs/evidence/p2/pr5-dependabot-checks.sh, run in WSL on 2026-12-10
+
+== 1-5. dependabot.yml structure, directories, coverage, ignore rules, labels
+  ok    version: 2
+  5 entries: uv, npm, docker, docker-compose, github-actions
+  ok    uv: weekly schedule
+  ok    uv: open-pull-requests-limit 2
+  ok    uv: one group with pattern * (python)
+  ok    uv: cooldown 7 days
+  ok    uv: labels ['dependencies', 'python']
+  ok    uv: commit prefix 'chore' with scope -> 'chore(deps): ...'
+  ok    uv: /apps/api/pyproject.toml exists
+  ok    uv: /apps/api/uv.lock exists
+  ok    npm: weekly schedule
+  ok    npm: open-pull-requests-limit 2
+  ok    npm: one group with pattern * (npm)
+  ok    npm: cooldown 7 days
+  ok    npm: labels ['dependencies', 'javascript']
+  ok    npm: commit prefix 'chore' with scope -> 'chore(deps): ...'
+  ok    npm: /apps/web/package.json exists
+  ok    npm: /apps/web/package-lock.json exists
+  ok    docker: weekly schedule
+  ok    docker: open-pull-requests-limit 2
+  ok    docker: one group with pattern * (docker-images)
+  ok    docker: cooldown 7 days
+  ok    docker: labels ['dependencies', 'docker']
+  ok    docker: commit prefix 'chore' with scope -> 'chore(deps): ...'
+  ok    docker: /apps/api/Dockerfile exists
+  ok    docker: /apps/worker/Dockerfile exists
+  ok    docker: /apps/web/Dockerfile exists
+  ok    docker-compose: weekly schedule
+  ok    docker-compose: open-pull-requests-limit 2
+  ok    docker-compose: one group with pattern * (compose-images)
+  ok    docker-compose: cooldown 7 days
+  ok    docker-compose: labels ['dependencies', 'docker']
+  ok    docker-compose: commit prefix 'chore' with scope -> 'chore(deps): ...'
+  ok    docker-compose: /deploy/local/docker-compose.yml exists
+  ok    github-actions: weekly schedule
+  ok    github-actions: open-pull-requests-limit 2
+  ok    github-actions: one group with pattern * (github-actions)
+  ok    github-actions: cooldown 7 days
+  ok    github-actions: labels ['dependencies', 'github-actions']
+  ok    github-actions: commit prefix 'ci' with scope -> 'ci(deps): ...'
+  ok    github-actions: directory / has 2 workflows (pr.yml, release.yml)
+  ok    coverage: apps/api/pyproject.toml is in the uv entry
+  ok    coverage: apps/web/package.json is in the npm entry
+  ok    coverage: apps/api/Dockerfile is in the docker entry
+  ok    coverage: apps/web/Dockerfile is in the docker entry
+  ok    coverage: apps/worker/Dockerfile is in the docker entry
+  ok    coverage: deploy/local/docker-compose.yml is in the docker-compose entry
+  ok    uv: ignore 'uv_build' matches a dependency in the repository
+  ok    npm: ignore 'typescript' matches a dependency in the repository
+  ok    npm: ignore 'eslint' matches a dependency in the repository
+  ok    npm: ignore '@types/node' matches a dependency in the repository
+  ok    docker: ignore 'python' matches a dependency in the repository
+  ok    docker: ignore 'node' matches a dependency in the repository
+  ok    docker: ignore '*astral-sh/uv' matches a dependency in the repository
+  ok    docker-compose: ignore 'postgres' matches a dependency in the repository
+  RESULT: all checks passed
+
+== 6. make check-pins on a workflow written the way Dependabot updates it
+-- Dependabot format (SHA + version comment), expected: OK
+check-pins: OK (1 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+-- the same line with a tag instead of a SHA, expected: FAILED
+.github/workflows/after-dependabot.yml:9: not pinned to a full commit SHA: actions/checkout@v7.0.2
+check-pins: FAILED
+-- refused as expected
