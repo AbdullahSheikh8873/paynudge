@@ -1,0 +1,4 @@
+# Gitleaks drill, Phase 2 PR 6a (P2-AC-01). DO NOT MERGE.
+# The value below is FAKE: random characters generated at run time in the shape of an
+# AWS access key id. It belongs to no AWS account and grants nothing.
+aws_access_key_id = AKIAAHZJAOFNJTCEGE5D
