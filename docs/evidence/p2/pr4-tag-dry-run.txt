@@ -1,0 +1,44 @@
+SHA = 423be46700cccf47475207d20e48f7ed571d2df1 (HEAD of ci/p2-release when the dry run ran; owner Example-Owner is a sample)
+(In this file the full commit SHA is written <SHA> after this header: Gitleaks reads "paynudge-api:" followed by 40 hex characters as an API key, ADR 0015.)
+== Accepted: the full 40-character commit SHA, owner lower-cased ==
+$ push-image.sh --dry-run /tmp api <SHA> Example-Owner
+push-image: would push paynudge-api:<SHA> as ghcr.io/example-owner/paynudge-api:<SHA>
+exit code: 0
+
+$ push-image.sh --dry-run /tmp worker <SHA> Example-Owner
+push-image: would push paynudge-worker:<SHA> as ghcr.io/example-owner/paynudge-worker:<SHA>
+exit code: 0
+
+$ push-image.sh --dry-run /tmp web <SHA> Example-Owner
+push-image: would push paynudge-web:<SHA> as ghcr.io/example-owner/paynudge-web:<SHA>
+exit code: 0
+
+== Refused ==
+$ push-image.sh --dry-run /tmp api latest Example-Owner
+push-image: refusing tag 'latest': release images are tagged only with the full 40-character commit SHA
+exit code: 1
+
+$ push-image.sh --dry-run /tmp api 423be46 Example-Owner
+push-image: refusing tag '423be46': release images are tagged only with the full 40-character commit SHA
+exit code: 1
+
+$ push-image.sh --dry-run /tmp api 423BE46700CCCF47475207D20E48F7ED571D2DF1 Example-Owner
+push-image: refusing tag '423BE46700CCCF47475207D20E48F7ED571D2DF1': release images are tagged only with the full 40-character commit SHA
+exit code: 1
+
+$ push-image.sh --dry-run /tmp api v1.0.0 Example-Owner
+push-image: refusing tag 'v1.0.0': release images are tagged only with the full 40-character commit SHA
+exit code: 1
+
+$ push-image.sh --dry-run /tmp api <SHA>-dirty Example-Owner
+push-image: refusing tag '<SHA>-dirty': release images are tagged only with the full 40-character commit SHA
+exit code: 1
+
+$ push-image.sh --dry-run /tmp db <SHA> Example-Owner
+push-image: unknown image 'db' (expected api, worker or web)
+exit code: 1
+
+$ push-image.sh --dry-run /tmp api <SHA> bad/owner
+push-image: invalid owner 'bad/owner'
+exit code: 1
+

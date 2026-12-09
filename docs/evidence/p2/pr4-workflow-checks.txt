@@ -1,0 +1,63 @@
+SHA = 0123456789abcdef0123456789abcdef01234567 (a made-up 40-character example for the IMAGE_TAG checks below)
+(In this file the full commit SHA is written <SHA> after this header: Gitleaks reads "paynudge-api:" followed by 40 hex characters as an API key, ADR 0015.)
+== commit 1060c90974e286df05e9d6b2cc2d162453b1a043 (branch ci/p2-release) ==
+
+$ make lint-workflows   # check-pins, then actionlint (with shellcheck on every run: block)
+check-pins: OK (2 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+docker run --rm --user "$(id -u):$(id -g)" --volume "/mnt/d/Project-Devops/PayNudge:/repo:ro" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+actionlint: OK
+
+$ shellcheck .github/scripts/*.sh   # (the shellcheck bundled in the pinned actionlint image)
+shellcheck: OK (4 scripts)
+
+$ grep -nE "permissions:|packages:|contents:|cancel-in-progress|runs-on|timeout-minutes|persist-credentials|uses:" .github/workflows/release.yml
+14:# `packages: write`.
+15:permissions:
+16:  contents: read
+22:  cancel-in-progress: false
+34:    runs-on: ubuntu-24.04
+35:    timeout-minutes: 30
+45:        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+47:          persist-credentials: false
+55:        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+81:        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+89:        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+100:        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+111:  # The only job with `packages: write`; it logs in with this run's GITHUB_TOKEN, nothing else.
+115:    runs-on: ubuntu-24.04
+116:    timeout-minutes: 15
+117:    permissions:
+118:      contents: read
+119:      packages: write
+128:        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+130:          persist-credentials: false
+133:        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+
+$ grep -nE "latest|write-all" .github/workflows/release.yml || echo "(no match)"
+5:# Tag: the full 40-character commit SHA. No `latest`, no other tag.
+
+$ IMAGE_TAG=<40-hex example> docker compose -f deploy/local/docker-compose.yml config --images | grep paynudge
+paynudge-api:<SHA>
+paynudge-web:<SHA>
+paynudge-worker:<SHA>
+
+$ docker compose -f deploy/local/docker-compose.yml config --images | grep paynudge   # default
+paynudge-api:local
+paynudge-api:test
+paynudge-web:check
+paynudge-web:local
+paynudge-worker:local
+
+$ make -n build IMAGE_NAMES=api IMAGE_TAG=<sha>   # one image per release job
+IMAGE_TAG="<SHA>" docker compose --file deploy/local/docker-compose.yml build migrations
+$ make -n build   # the pull-request build job: all three, tag local
+IMAGE_TAG="local" docker compose --file deploy/local/docker-compose.yml build migrations worker web
+
+== the action SHAs, looked up on GitHub (gh api, read-only) ==
+actions/checkout v7.0.1 -> 3d3c42e5aac5ba805825da76410c181273ba90b1
+actions/upload-artifact v7.0.2 -> cf430e030ddbb5b0abf93d22962f4752f3646cd9
+actions/cache v6.1.0 -> 55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+actions/download-artifact v8.0.2 -> 9000827ccba6bdab643e8b6fd33ac0654aef8333
+
+$ gh api repos/<owner>/paynudge/actions/permissions   # read-only
+{"enabled":true,"allowed_actions":"all","sha_pinning_required":true}
