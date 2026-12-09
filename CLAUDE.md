@@ -106,6 +106,8 @@ make lint        # check-pins + actionlint, then ruff + eslint
 make build       # build the api, worker and web runtime images (no push)
 make e2e         # end-to-end: create overdue invoice, run scheduler, assert one email in Mailpit
 make scan        # gitleaks + trivy fs + trivy config + hadolint locally (as the CI security jobs)
+make scan-images # after make build: trivy image on saved image tars (gate of the CI build job)
+make sbom        # after make build: syft SPDX JSON per image, then grype on each SBOM (report only)
 ```
 
 Mailpit UI: <http://localhost:8025> · Web: <http://localhost:3000> · API docs: <http://localhost:8000/docs>
