@@ -26,11 +26,13 @@ Option 2.
 
 - `pr.yml` (pull requests to `main`) has one job per check, named as in spec Section 9.1, so the
   required status checks keep stable names. Phase 2 PR 1 adds `lint`, `test` and `build`; PR 2
-  adds `secrets`, `dockerfile`, `deps` and `iac`. The jobs run in parallel.
+  adds `secrets`, `dockerfile`, `deps` and `iac`; PR 3 adds the image scan and SBOMs to `build`
+  (ADR 0015). The jobs run in parallel.
 - Each job runs a Makefile target: `make lint` (check-pins, actionlint, ruff, ESLint, tsc),
   `make config` and `make test` (pytest with the 70% gate, web unit tests), `make build` (the
-  three runtime images from `deploy/local/docker-compose.yml`, no push). `make env` creates a
-  throw-away `.env` with random values on the runner.
+  three runtime images from `deploy/local/docker-compose.yml`, no push), then in the same job
+  `make scan-images` and `make sbom` on those images. `make env` creates a throw-away `.env` with
+  random values on the runner.
 - Trigger `pull_request` only, never `pull_request_target`, so a pull request never runs with
   write access or secrets. No `paths:` filters: a required check that is skipped stays pending.
 - Top-level `permissions: contents: read`; a job that needs more asks for it itself
