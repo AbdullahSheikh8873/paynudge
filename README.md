@@ -22,6 +22,8 @@ make test    # pytest with coverage (real PostgreSQL and Redis), then the web un
 make lint    # workflow checks (pinned actions, actionlint); ruff on the API; ESLint and tsc on the web app
 make build   # build the three runtime images, as the CI `build` job does (no push)
 make scan    # Gitleaks, Trivy fs, Trivy config and Hadolint, as the CI security jobs do
+make scan-images  # after make build: Trivy on the three images, as the CI `build` job does
+make sbom    # after make build: Syft SBOM (SPDX JSON) per image, then Grype on each (report only)
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```
@@ -120,20 +122,24 @@ job calls the same `make` target you run locally, so a red check can be reproduc
 |---|---|---|
 | `lint` | `make lint` | an action is not pinned to a commit SHA, a workflow lacks least-privilege `permissions`, actionlint/shellcheck, ruff, ESLint or tsc report an error |
 | `test` | `make config`, `make test` | the Compose file is invalid, a test fails, or API coverage drops below 70% |
-| `build` | `make build` | one of the three runtime images does not build (nothing is pushed) |
+| `build` | `make build`, `make scan-images`, `make sbom` | one of the three runtime images does not build (nothing is pushed), or Trivy finds a CRITICAL vulnerability **that has a fix** in one of them (HIGH is reported; the Syft SBOMs and Grype's scan of them are reports only) |
 | `secrets` | `make scan-secrets` | Gitleaks finds a secret in the pull request's commits or anywhere in the history |
 | `dockerfile` | `make scan-dockerfiles` | Hadolint reports an error-level issue in a Dockerfile |
 | `deps` | `make scan-deps` | Trivy finds a CRITICAL vulnerability **that has a fix** in `uv.lock` or `package-lock.json` (HIGH is reported, not blocking) |
 | `iac` | `make scan-config` | Trivy finds a HIGH or CRITICAL misconfiguration in a Dockerfile (later Terraform and Ansible) |
 
-`make scan` runs all four security checks locally, with the same pinned tool images as CI
-(about 3.5 minutes the first time; reports in `reports/`, which Git ignores). Each CI job also
-puts its report in the job summary and uploads `reports/` as an artifact for 14 days. The failure
-policy, how to fix or accept a finding, and what is not covered (Docker Compose files) are in
+`make scan` runs all four source checks locally, with the same pinned tool images as CI
+(about 3.5 minutes the first time; reports in `reports/`, which Git ignores). After `make build`,
+`make scan-images` and `make sbom` run the image checks of the `build` job; the images are saved
+as tar files in `~/.cache/paynudge/images` and the scanners read those, so no scanner gets the
+Docker socket. The first `make sbom` downloads Grype's database (about 3.6 GB unpacked, a few
+minutes). Each CI job also puts its report in the job summary and uploads `reports/` as an
+artifact for 14 days (the `build` job's artifact includes the three SBOMs). The failure policy,
+how to fix or accept a finding, and what is not covered (Docker Compose files) are in
 [ADR 0015](docs/adr/0015-security-gates-and-failure-policy.md).
 
 The workflow token can only read the repository, and no AWS credentials exist in GitHub. The
-image scan, SBOMs and the release workflow follow in the next Phase 2 pull requests. Repository
+release workflow follows in the next Phase 2 pull request. Repository
 settings that are not in code are listed in
 [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md).
 
