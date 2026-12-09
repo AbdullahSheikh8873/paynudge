@@ -29,6 +29,8 @@ Raw output: [evidence/p0/tool-versions.txt](evidence/p0/tool-versions.txt).
 | pre-commit | 4.7.0 | `pipx install pre-commit==4.7.0` | 2026-12-03 |
 | Gitleaks (standalone CLI) | 8.30.1 | GitHub release tarball, SHA-256 verified, in `~/.local/bin` | 2026-12-03 |
 | uv | 0.13.12 | `pipx install uv==0.13.12` (enforced by `required-version` in `apps/api/pyproject.toml`) | 2026-12-03 |
+| curl | 8.5.0 | Ubuntu apt (used by `docs/evidence/p2/pr4-ghcr-tags.sh`, anonymous read of the GHCR tag lists) | 2026-12-10 |
+| PyYAML | 6.0.1 | Ubuntu apt `python3-yaml` (used by `docs/evidence/p2/pr5-dependabot-checks.sh`) | 2026-12-10 |
 
 ## Container base images
 
@@ -56,6 +58,22 @@ comment together.
 | `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `pr.yml` (scan reports); `release.yml` (SBOMs, reports, image tars) since 2026-12-09 | 2026-12-09 |
 | `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | `pr.yml` (Trivy database: saved and restored in job `deps`; restored only, as `actions/cache/restore` at the same SHA, in job `build` since 2026-12-09, PR 3); `release.yml` job `scan` (restore only) | 2026-12-09 |
 | `actions/download-artifact` | v8.0.2 (latest release, 2026-10-07; fails on an artifact digest mismatch by default) | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | `release.yml` job `push` (the scanned image tar) | 2026-12-09 |
+
+## Dependency updates (Dependabot)
+
+Dependabot is a GitHub service, not something we install, so it has no version to pin. Its
+configuration is `.github/dependabot.yml` (format `version: 2`, added 2026-12-10, Phase 2 PR 5,
+[ADR 0017](adr/0017-dependency-updates-with-dependabot.md)): weekly, grouped per ecosystem, 7-day
+cooldown, for uv (`apps/api`), npm (`apps/web`), the Dockerfile base images, the Compose images
+and the GitHub Actions above.
+
+When a Dependabot pull request changes a version listed in this file, the same pull request gets
+one `docs:` commit that updates the row here (runbook
+[Handling a Dependabot pull request](runbooks/github-settings.md#handling-a-dependabot-pull-request)).
+Updated by hand, not by Dependabot: the CI tool images below (they are pinned in the `Makefile`,
+which Dependabot does not read), the pre-commit hooks, the `ghcr.io/astral-sh/uv` image and
+`uv_build` (they move with `required-version`), and every version Dependabot is told to hold back
+(ADR 0017).
 
 ## CI tool images
 
