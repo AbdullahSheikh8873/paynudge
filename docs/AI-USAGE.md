@@ -321,3 +321,38 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   gate was shown to fail on an old Python base image (15 CRITICAL) before the PR; found while
   scanning: 0 CRITICAL but 51–54 HIGH in the Debian base, some (OpenSSL) already fixed by Debian,
   so the base image digests are due for an update.
+
+## 2026-12-09 — Phase 2 PR 4 (release workflow to GHCR)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: after PR 3 was merged, build PR 4 only (branch `ci/p2-release`): `release.yml` on
+  push to `main`, a matrix over the three images reusing `make build`, `make scan-images` and
+  `make sbom` (no scanner command lines in the workflow), one SBOM artifact per image kept 90
+  days, a push to GHCR only after the gate passed and of the exact image that was scanned, tags =
+  full git SHA only, `packages: write` on the push job only, `GITHUB_TOKEN` login, concurrency
+  without cancelling, every action pinned to a SHA that was looked up; validate locally what a pull
+  request cannot run, say what stays untested, update the docs; then open the PR and stop.
+- What I accepted: (to be filled in after my review of PR 4)
+- What I rejected and why: (to be filled in after my review of PR 4)
+- What I verified myself: (to be filled in after my review of PR 4 and the first release run)
+- Design points the agent added beyond the prompt (for review): ADR 0016 instead of only extending
+  ADR 0015, because the release design (two jobs, tar hand-off, two digest checks) has its own
+  options and trade-offs; two jobs per image (`scan` without and `push` with `packages: write`),
+  and `push` needs all three scans, so a release publishes all three images or none; the hand-off
+  artifact holds the tar and its image ID (`save-images.sh` already wrote it) and is kept 1 day;
+  `push-image.sh` checks the tag before logging in (`--dry-run`), checks the loaded image ID, and
+  after the push reads the manifest back from GHCR and compares the image configuration digest
+  with the scanned tar (valid for both Docker image stores; locally the containerd store pushes the
+  index unchanged, so the GHCR digest equals the scanned image ID); `docker login
+  --password-stdin` and `docker logout` instead of `docker/login-action` (one third-party action
+  fewer); `actions/download-artifact` v8.0.2, which fails on a digest mismatch; the Compose file
+  now tags the images `${IMAGE_TAG:-local}` and `make build` builds only `IMAGE_NAMES`, so
+  `make build IMAGE_NAMES=api IMAGE_TAG=<sha>` works locally (the Makefile comment already
+  claimed `make build` used `IMAGE_TAG`, which was not true until now); the reports are a
+  separate 14-day artifact that leaves out the SBOMs, so a run has exactly three SBOM artifacts;
+  the SBOM step failing (for example Grype's database download) also blocks the push; the whole
+  flow was simulated locally against a throw-away `registry:3` on 127.0.0.1 (pinned by digest,
+  test only), which found that `docker manifest inspect` needs `--insecure` for a plain-HTTP
+  registry (test-only switch `RELEASE_REGISTRY_INSECURE`); GitHub's documentation says a new
+  package starts private and that making it public cannot be undone, which is now in the runbook
+  step 3.

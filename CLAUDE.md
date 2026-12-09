@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P2 — CI and DevSecOps — PRs 1 (#11) and 2 (#12) merged, runbook steps 1 and 2 done (seven required checks, rebase only); PR 3 of 7 (#13) reviewed by the owner, 7/7 checks green, awaiting merge: `ci/p2-image-scan` (`make scan-images`, `make sbom`; Trivy image gate, Syft SBOMs and Grype in the `build` job; ADR 0015 extended)
-- **Last completed acceptance criterion:** none of P2 fully yet; P2-AC-04 (SHA pins, no write-all) holds for every workflow so far; the PR half of P2-AC-02 (a vulnerable base image fails `build`) is shown locally in `pr3-image-gate-fail.txt`, the drill itself is PR 6
-- **Next task:** after the owner merges PR 3, PR 4 (release workflow, branch name as in the Phase 2 plan): `release.yml` on push to `main` (build tagged with the full git SHA, `make scan-images` and `make sbom` with `IMAGE_TAG`, three SBOM artifacts, push to GHCR with `packages: write` on that job only)
+- **Current phase:** P2 — CI and DevSecOps — PRs 1 (#11), 2 (#12) and 3 (#13) merged, runbook steps 1 and 2 done (seven required checks, rebase only); PR 4 of 7 open, awaiting the owner's review: `ci/p2-release` (`release.yml` on push to `main`: `scan` matrix per image with the same Make targets, then `push` matrix with `packages: write` that loads the scanned tar and pushes `ghcr.io/<owner>/paynudge-<name>:<full SHA>`; `push-image.sh`; ADR 0016)
+- **Last completed acceptance criterion:** none of P2 fully yet; P2-AC-04 (SHA pins, no write-all) holds for both workflows; P2-AC-03 and P2-AC-05 are implemented and simulated locally (`pr4-release-simulation.txt`) but proven only by the first release run on `main`; the PR half of P2-AC-02 is shown in `pr3-image-gate-fail.txt`, the drill itself is PR 6
+- **Next task:** after the owner merges PR 4: check the first release run (if red, a small follow-up `fix:`/`ci:` pull request), owner does runbook step 3 (packages public, evidence in `pr4-release-evidence.md`); then PR 5 (Dependabot; scope and branch name as in the Phase 2 plan)
 
 ---
 
