@@ -4,9 +4,9 @@ These settings live in the GitHub web interface, not in the repository, so they 
 the owner by hand and recorded here. The agent only reads them (`gh api`, read-only).
 Take a screenshot after each change and save it in `docs/evidence/p2/`.
 
-Decided in the Phase 2 plan (D11, D12, D13; ADR 0014).
+Decided in the Phase 2 plan (D11, D12, D13; ADR 0014, ADR 0017).
 
-## Current values (read on 2026-12-09, after step 2)
+## Current values (read on 2026-12-09 after step 2; packages after step 3, 2026-12-10)
 
 | Setting | Value |
 |---|---|
@@ -15,11 +15,16 @@ Decided in the Phase 2 plan (D11, D12, D13; ADR 0014).
 | Actions → General → Require actions pinned to a full-length commit SHA | **On** |
 | Actions → General → Fork pull request workflows | **Require approval for all external contributors** |
 | Code security → Secret scanning and push protection | On |
-| Code security → Dependabot alerts and security updates | Off |
+| Advanced Security → Dependabot alerts and Dependabot security updates | Off (step 4 turns them on) |
+| Dependabot version updates | Enabled by `.github/dependabot.yml` once it is on `main` (Phase 2 PR 5); no setting needed |
+| Labels for Dependabot | Not created yet (step 4) |
 | Actions secrets and variables | None (0 and 0) |
+| GHCR packages `paynudge-api`, `paynudge-worker`, `paynudge-web` | Linked to `paynudge`, **Public**, one tag each: the full SHA of the first release commit (step 3) |
 
 Evidence: `ruleset-step2.png` (and `ruleset-step1.png` before it), `actions-settings.png`. The
-step 2 check below printed `["rebase"]` and the seven check names on 2026-12-09.
+step 2 check below printed `["rebase"]` and the seven check names on 2026-12-09. Step 3:
+`pr4-ghcr-paynudge-*.png`, `pr4-ghcr-tags.txt`, `pr4-release-run-artifacts.png`
+([pr4-release-evidence.md](../evidence/p2/pr4-release-evidence.md)).
 
 On 2026-12-07, before step 1: no required checks, no linear history, SHA pinning off.
 After step 1 (2026-12-09): `lint`, `test`, `build` required; merge, squash and rebase still
@@ -111,31 +116,110 @@ For each of the three packages (profile → **Packages** → `paynudge-<name>`):
    be made private again. The images contain no secrets (runtime secrets come from the environment,
    ADR 0003), and the repository that builds them is already public.
 4. Screenshot the package page showing **Public** and the single SHA tag:
-   `docs/evidence/p2/ghcr-paynudge-<name>.png`.
+   `docs/evidence/p2/pr4-ghcr-paynudge-<name>.png`.
 
 Then save the release evidence (`docs/evidence/p2/pr4-release-evidence.md` lists the files):
 
 5. The run page of that release run, with the **Artifacts** section showing `sbom-paynudge-api`,
-   `sbom-paynudge-worker` and `sbom-paynudge-web` (P2-AC-03): `release-run-sbom-artifacts.png`.
-6. The tag list (P2-AC-05). The API needs the `read:packages` scope once
-   (`gh auth refresh --scopes read:packages`). Each command should print exactly one tag, the
-   40-character SHA of the merge commit, and no `latest`:
-
-   ```bash
-   for name in api worker web; do
-     echo "paynudge-$name:"
-     gh api "users/AbdullahSheikh8873/packages/container/paynudge-$name/versions" \
-       --jq '.[] | "  \(.name)  tags=\(.metadata.container.tags)"'
-   done | tee docs/evidence/p2/ghcr-tags.txt
-   git rev-parse origin/main
-   ```
-
-7. Check an anonymous pull works (after step 3): `docker logout ghcr.io`, then
+   `sbom-paynudge-worker` and `sbom-paynudge-web` (P2-AC-03): `pr4-release-run-artifacts.png`.
+6. The tag list (P2-AC-05). Each package should list exactly one tag, the 40-character SHA of the
+   merge commit, and no `latest`. Read it from the registry without logging in (this also shows
+   the packages are public): `bash docs/evidence/p2/pr4-ghcr-tags.sh`, output in
+   `docs/evidence/p2/pr4-ghcr-tags.txt`. The alternative, `gh api
+   users/AbdullahSheikh8873/packages/container/paynudge-<name>/versions`, needs the
+   `read:packages` scope (`gh auth refresh --scopes read:packages`).
+7. Check an anonymous pull works: `docker logout ghcr.io`, then
    `docker pull ghcr.io/abdullahsheikh8873/paynudge-api:$(git rev-parse origin/main)`.
 
-## Later steps (added by the pull requests that need them)
+Done on 2026-12-09/10 for release run #1 (commit `8afecbe`). Note: the package page shows a grey
+**Latest** badge next to the version. That is GitHub's marker for the newest version of a
+package, not an image tag; the tag list (item 6) shows the only tag is the SHA.
 
-- PR 5: turn on Dependabot alerts and Dependabot security updates.
+## Step 4 — Dependabot (Phase 2 PR 5)
+
+Version updates need no setting: `.github/dependabot.yml` turns them on as soon as it is on
+`main` ([ADR 0017](../adr/0017-dependency-updates-with-dependabot.md)). Alerts and security
+updates are settings.
+
+**Before merging PR 5**, create the labels the file uses. Dependabot does not create custom
+labels; a pull request opened before they exist simply has no labels. From WSL:
+
+```bash
+gh label create dependencies   --color 0366d6 --description "Dependency update (Dependabot)"
+gh label create python         --color 2b67c6 --description "Python packages (apps/api, uv)"
+gh label create javascript     --color f1e05a --description "npm packages (apps/web)"
+gh label create docker         --color 21ceff --description "Base images and Compose images"
+gh label create github-actions --color 000000 --description "GitHub Actions"
+```
+
+**Settings → Advanced Security** (left sidebar, section "Security"), in the **Dependabot** part
+of the page:
+
+1. **Dependency graph**: must be on (it is on by default for public repositories).
+2. **Dependabot alerts** → **Enable**. Alerts appear under **Security → Dependabot**, visible only
+   to people with write access; they are not public.
+3. **Dependabot security updates** → **Enable**. Dependabot then opens a pull request for an
+   alert that has a fix, even outside the weekly schedule and without the 7-day cooldown. It uses
+   the labels and commit message of the matching entry in `dependabot.yml`.
+4. **Grouped security updates**: leave **off** (each security fix stays its own pull request, so it
+   can be merged at once).
+5. **Dependabot version updates**: shows **Enabled** (or a link to `dependabot.yml`) after the
+   merge; nothing to click.
+6. Screenshot: `docs/evidence/p2/pr5-dependabot-settings.png`.
+
+**After merging PR 5:** Insights → Dependency graph → **Dependabot** lists the five entries
+(`uv`, `npm`, `docker`, `docker-compose`, `github-actions`) with "Last checked" and any error.
+Screenshot it once each entry has run: `docs/evidence/p2/pr5-dependabot-jobs.png`. An error in
+the `uv` entry about `required-version` is a known risk (ADR 0017): report it, do not change
+`pyproject.toml` in a hurry.
+
+Dependabot will open its first pull requests within minutes or hours. They are expected. Handle
+them one at a time as below, after PR 5 is merged and its release run is green.
+
+## Handling a Dependabot pull request
+
+Dependabot pull requests come from a branch in this repository (`dependabot/...`), run `pr.yml`
+like any other pull request (read-only token, no secrets: the workflow uses none) and need the
+same seven checks. Nothing merges on its own: no auto-merge, no bypass, 0 approvals.
+
+1. **Read it.** The description lists each update with its release notes. Check that "Files
+   changed" touches only the manifests of that ecosystem (and, for actions, only `uses:` lines
+   whose new SHA has a version comment). Labels and the title prefix (`chore(deps)`,
+   `chore(deps-dev)`, `ci(deps)`) show which entry opened it.
+2. **Wait for the seven checks.** Green: go on. Red: open the failing job; reproduce it locally
+   with the same target (`gh pr checkout <number>`, then `make lint`, `make test`, `make build
+   scan-images` …). A small fix can be pushed to the Dependabot branch as an ordinary commit; a
+   bigger one means closing the pull request (see "major" below).
+3. **Record the versions.** Add one `docs:` commit to the branch that updates
+   `docs/versions.md` (and `engines.node` in `apps/web/package.json` if the node image moved).
+   After someone else pushes to its branch, Dependabot no longer rebases it, so do this last.
+4. **Merge with "Rebase and merge"** (the only button). "Require branches to be up to date" is
+   off, so a branch that is only behind `main` can be merged. If GitHub reports a conflict:
+   comment `@dependabot rebase` when nobody else has pushed to the branch; otherwise
+   `@dependabot recreate` (this drops the extra commits; add the `docs:` commit again).
+5. **Watch the release run.** Every merge publishes three new images; the release badge in the
+   README shows the result.
+
+One Dependabot pull request at a time: each merge changes `main`, and Dependabot rebases the
+others itself.
+
+**A major version bump** comes as a pull request of its own (minor and patch are grouped).
+Python minor and major, Node.js major, PostgreSQL major, the uv image and `uv_build` never come:
+`dependabot.yml` ignores them (ADR 0017), and such a change is planned in a pull request of its
+own with an ADR. For any other major:
+
+- Read the upstream changelog or migration guide before looking at CI. Green checks show it
+  builds and the tests pass, not that nothing changed in behaviour.
+- If it needs code changes, close the pull request and do the upgrade in a planned pull request
+  (`chore:` or `fix:`), with the changes and the tests together.
+- If it should not happen now, close it with the comment `@dependabot ignore this major version`
+  (on a grouped pull request: `@dependabot ignore <dependency name> major version`) and write
+  one line in `docs/versions.md` saying why the older major is kept.
+- Never merge a major only because the checks are green.
+
+While the Gitleaks drill branch of Phase 2 PR 6 exists, every pull request, Dependabot's
+included, fails the `secrets` check (it scans all branches). Do not merge anything until the
+drill branch is deleted.
 
 ## Undo
 
