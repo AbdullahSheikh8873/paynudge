@@ -15,11 +15,34 @@ the owner adds after the first release run
 | `pr4-release-simulation.txt` | Its output: per image, `make build`, `make scan-images` and `make sbom` with the full SHA; then, with the built image removed, the push from the tar to a registry on 127.0.0.1, the image ID check and the read-back of the configuration digest; the registry holds one SHA tag per image; a tar with the wrong image ID is refused |
 | `pr4-make-lint-test-build.txt` | `make lint`, `make test`, `make config`, the pull-request `build` path with the default `local` tag, and Gitleaks on the full history |
 
-## After the first release run (owner)
+## After the first release run (owner, recorded in Phase 2 PR 5)
+
+Release run #1, triggered by the merge of PR 4: commit
+8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b (written `8afecbe` or `<SHA>` below).
+<https://github.com/AbdullahSheikh8873/paynudge/actions/runs/48215686454>, event `push`,
+conclusion **success**, 2026-12-09 02:45:59 to 02:48:40 UTC: **2 min 41 s**. Six jobs green
+(`scan (api)`, `scan (worker)`, `scan (web)`, `push (api)`, `push (worker)`, `push (web)`), nine
+artifacts.
 
 | Criterion | File | Status |
 |---|---|---|
-| P2-AC-03: three SBOM artifacts in one release run | `release-run-sbom-artifacts.png`: the run page, **Artifacts** section with `sbom-paynudge-api`, `sbom-paynudge-worker`, `sbom-paynudge-web` | _TODO (owner): add after the first release run_ |
-| P2-AC-05: only the SHA tag, no `latest` | `ghcr-tags.txt`: output of the `gh api` loop in runbook step 3, plus the `git rev-parse origin/main` it should match | _TODO (owner)_ |
-| P2-AC-05 and D11: packages public and linked | `ghcr-paynudge-api.png`, `ghcr-paynudge-worker.png`, `ghcr-paynudge-web.png` | _TODO (owner)_ |
-| Release run link and duration | Run URL and the time from start to finish of the run: _TODO (owner)_ | _TODO (owner)_ |
+| P2-AC-03: three SBOM artifacts in one release run | `pr4-release-run-artifacts.png`: the run's six green jobs and its **Artifacts**: `sbom-paynudge-api` (333 KB), `sbom-paynudge-worker` (333 KB), `sbom-paynudge-web` (294 KB), plus `reports-release-*` ×3 and `image-paynudge-*` ×3 | **Pass** for run #1 |
+| P2-AC-05: only the SHA tag, no `latest` | `pr4-ghcr-tags.txt` (made by `pr4-ghcr-tags.sh`): the registry's tag list of each package, read anonymously; each holds exactly one tag, `<SHA>`, equal to `git rev-parse origin/main` printed below it | **Pass** for run #1 |
+| P2-AC-05 and D11: packages public and linked | `pr4-ghcr-paynudge-api.png`, `pr4-ghcr-paynudge-worker.png`, `pr4-ghcr-paynudge-web.png`: each page shows **Public**, the repository `paynudge`, and one tagged version, `<SHA>`. The anonymous read in `pr4-ghcr-tags.txt` (no login) also shows they are public | **Pass** |
+| Release run link and duration | Above: run #1, 2 min 41 s | Recorded |
+
+The package pages also show a grey **Latest** badge. That is GitHub's label for the newest version
+of a package, not an image tag: the registry's tag list has no `latest`.
+
+### What this run does not show
+- **The red path is not demonstrated on `main`.** Run #1 passed every gate, so it shows that a
+  green scan leads to a push; it does not show that a red scan stops the push. That rests on the
+  workflow (`push` has `needs: scan`, and the tar is uploaded only after the gate and the SBOM
+  passed) and on the local simulation (`pr4-release-simulation.txt`). The pull-request side of the
+  red path (a vulnerable base image blocked) is shown by INC-001 in Phase 2 PR 6; that drill
+  never reaches `main`, so the release red path stays undemonstrated unless a real finding causes
+  it.
+- The digests the push step compared are in the `push` job summaries of the run, not copied here.
+- Every later merge to `main` publishes three more images under that commit's SHA, so the tag
+  lists will grow; `pr4-ghcr-tags.txt` is the state right after run #1 (read before any other
+  merge).
