@@ -355,4 +355,7 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   test only), which found that `docker manifest inspect` needs `--insecure` for a plain-HTTP
   registry (test-only switch `RELEASE_REGISTRY_INSECURE`); GitHub's documentation says a new
   package starts private and that making it public cannot be undone, which is now in the runbook
-  step 3.
+  step 3; the Gitleaks pre-commit hook flagged `paynudge-api:<40-hex SHA>` in the evidence as a
+  `generic-api-key` (12 false positives), so instead of a `.gitleaksignore` entry (ADR 0015 allows
+  none without an ADR) each evidence file names the SHA once in its header and writes `<SHA>`
+  below. The real workflow logs are not affected (Gitleaks scans the repository, not the logs).
