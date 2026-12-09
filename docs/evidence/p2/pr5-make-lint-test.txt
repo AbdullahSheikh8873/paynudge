@@ -1,0 +1,552 @@
+# Phase 2 PR 5 checks, WSL, 2026-12-09, branch ci/p2-dependabot at cfe851a
+
+$ make lint
+check-pins: OK (2 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+docker run --rm --user "$(id -u):$(id -g)" --volume "/mnt/d/Project-Devops/PayNudge:/repo:ro" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+actionlint: OK
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+ Network paynudge_default  Creating
+ Network paynudge_default  Created
+time="2026-12-10T02:11:05+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [api-test internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.56kB 0.1s done
+#1 DONE 0.1s
+
+#2 [api-test internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.1s
+
+#3 [api-test internal] load metadata for ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#3 DONE 0.1s
+
+#4 [api-test internal] load .dockerignore
+#4 transferring context: 253B 0.0s done
+#4 DONE 0.1s
+
+#5 [api-test uv 1/1] FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#5 resolve ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb 0.1s done
+#5 DONE 0.1s
+
+#6 [api-test internal] load build context
+#6 ...
+
+#7 [api-test build 1/7] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#7 DONE 0.1s
+
+#6 [api-test internal] load build context
+#6 transferring context: 146.13kB 0.7s done
+#6 DONE 0.8s
+
+#8 [api-test test 3/4] COPY alembic ./alembic
+#8 CACHED
+
+#9 [api-test build 2/7] COPY --from=uv /uv /usr/local/bin/uv
+#9 CACHED
+
+#10 [api-test build 5/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-install-project
+#10 CACHED
+
+#11 [api-test build 4/7] COPY pyproject.toml uv.lock README.md ./
+#11 CACHED
+
+#12 [api-test build 7/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-editable
+#12 CACHED
+
+#13 [api-test test 1/4] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked
+#13 CACHED
+
+#14 [api-test test 2/4] COPY alembic.ini ./
+#14 CACHED
+
+#15 [api-test build 6/7] COPY src ./src
+#15 CACHED
+
+#16 [api-test build 3/7] WORKDIR /src
+#16 CACHED
+
+#17 [api-test test 4/4] COPY tests ./tests
+#17 CACHED
+
+#18 [api-test] exporting to image
+#18 exporting layers 0.0s done
+#18 exporting manifest sha256:9ea8349d7c18f07ee03c7a6c4ac8c7d20d014c9002d50166065fa23bc706d9f7 done
+#18 exporting config sha256:1e1749c3124f6bdbc32e30793fb54df3620ff9ae323bafb74b1575eb7d97bd51 done
+#18 exporting attestation manifest sha256:567822728101ef06961d2c1a130308d78c030fdc2015ce200b268ebe460a448a 0.0s done
+#18 exporting manifest list sha256:80415a0f2c0b0caab8d59796e19c5d3dd29a357b8bfb9733602b1e1703b08f57
+#18 exporting manifest list sha256:80415a0f2c0b0caab8d59796e19c5d3dd29a357b8bfb9733602b1e1703b08f57 0.0s done
+#18 naming to docker.io/library/paynudge-api:test done
+#18 unpacking to docker.io/library/paynudge-api:test 0.0s done
+#18 DONE 0.2s
+
+#19 [api-test] resolving provenance for metadata file
+#19 DONE 0.0s
+All checks passed!
+71 files already formatted
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm run lint
+time="2026-12-10T02:11:09+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [web-check internal] load build definition from Dockerfile
+#1 DONE 0.0s
+
+#1 [web-check internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.34kB 0.0s done
+#1 DONE 0.0s
+
+#2 [web-check context api] load .dockerignore
+#2 transferring api: 253B 0.0s done
+#2 DONE 0.1s
+
+#3 [web-check internal] load metadata for docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#3 DONE 3.5s
+
+#4 [web-check internal] load .dockerignore
+#4 transferring context: 229B 0.0s done
+#4 DONE 0.1s
+
+#5 [web-check context api] load from client
+#5 DONE 0.0s
+
+#6 [web-check internal] load build context
+#6 ...
+
+#7 [web-check deps 1/4] FROM docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#7 resolve docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 0.0s done
+#7 DONE 0.0s
+
+#6 [web-check internal] load build context
+#6 ...
+
+#5 [web-check context api] load from client
+#5 transferring api: 103B 0.2s done
+#5 DONE 0.2s
+
+#6 [web-check internal] load build context
+#6 transferring context: 3.26kB 0.6s done
+#6 DONE 0.6s
+
+#8 [web-check deps 2/4] WORKDIR /src
+#8 CACHED
+
+#9 [web-check deps 3/4] COPY package.json package-lock.json ./
+#9 CACHED
+
+#10 [web-check deps 4/4] RUN --mount=type=cache,target=/root/.npm     npm ci --ignore-scripts --no-audit --no-fund
+#10 CACHED
+
+#11 [web-check check 1/2] COPY --from=api src/paynudge/currencies.py /api/currencies.py
+#11 CACHED
+
+#12 [web-check check 2/2] COPY . .
+#12 CACHED
+
+#13 [web-check] exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:ed5260bf547a25d07d7e3184b0fedf479728a9bba3d91bbc2800380b7e7be71a done
+#13 exporting config sha256:8ec004e2bee9c91c56b63793c9c69896ae14ba5ece4752bb3a3c41980adb5cad done
+#13 exporting attestation manifest sha256:4abe1849ecb87aab094136ac8341ed636afd0e0c8ea28fd0104acd4e0de5de6d 0.0s done
+#13 exporting manifest list sha256:c0b88658aaaa13c4e562011339a9e0a51137783f95dc564cd4c05cd7ae0b8ac5
+#13 exporting manifest list sha256:c0b88658aaaa13c4e562011339a9e0a51137783f95dc564cd4c05cd7ae0b8ac5 0.0s done
+#13 naming to docker.io/library/paynudge-web:check done
+#13 unpacking to docker.io/library/paynudge-web:check 0.0s done
+#13 DONE 0.2s
+
+#14 [web-check] resolving provenance for metadata file
+#14 DONE 0.0s
+
+> paynudge-web@0.1.0 lint
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+exit 0
+
+$ make config
+exit 0 (output not shown: it prints the resolved Compose file)
+
+$ make test
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+ Container paynudge-redis-1  Creating
+ Container paynudge-postgres-1  Creating
+ Container paynudge-mailpit-1  Creating
+ Container paynudge-mailpit-1  Created
+ Container paynudge-redis-1  Created
+ Container paynudge-postgres-1  Created
+ Container paynudge-redis-1  Starting
+ Container paynudge-postgres-1  Starting
+ Container paynudge-mailpit-1  Starting
+ Container paynudge-mailpit-1  Started
+ Container paynudge-postgres-1  Started
+ Container paynudge-redis-1  Started
+time="2026-12-10T02:11:25+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [api-test internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.56kB 0.0s done
+#1 DONE 0.0s
+
+#2 [api-test internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.0s
+
+#3 [api-test internal] load metadata for ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#3 DONE 0.0s
+
+#4 [api-test internal] load .dockerignore
+#4 transferring context: 253B 0.0s done
+#4 DONE 0.0s
+
+#5 [api-test internal] load build context
+#5 ...
+
+#6 [api-test uv 1/1] FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#6 resolve ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb 0.0s done
+#6 DONE 0.1s
+
+#7 [api-test build 1/7] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#7 DONE 0.1s
+
+#5 [api-test internal] load build context
+#5 transferring context: 3.70kB 0.5s done
+#5 DONE 0.5s
+
+#8 [api-test build 2/7] COPY --from=uv /uv /usr/local/bin/uv
+#8 CACHED
+
+#9 [api-test build 6/7] COPY src ./src
+#9 CACHED
+
+#10 [api-test build 7/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-editable
+#10 CACHED
+
+#11 [api-test build 4/7] COPY pyproject.toml uv.lock README.md ./
+#11 CACHED
+
+#12 [api-test test 3/4] COPY alembic ./alembic
+#12 CACHED
+
+#13 [api-test build 3/7] WORKDIR /src
+#13 CACHED
+
+#14 [api-test build 5/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-install-project
+#14 CACHED
+
+#15 [api-test test 1/4] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked
+#15 CACHED
+
+#16 [api-test test 2/4] COPY alembic.ini ./
+#16 CACHED
+
+#17 [api-test test 4/4] COPY tests ./tests
+#17 CACHED
+
+#18 [api-test] exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:9ea8349d7c18f07ee03c7a6c4ac8c7d20d014c9002d50166065fa23bc706d9f7 done
+#18 exporting config sha256:1e1749c3124f6bdbc32e30793fb54df3620ff9ae323bafb74b1575eb7d97bd51 done
+#18 exporting attestation manifest sha256:14434941f55393936fc37eba1080da971a297c08cc5967af2e04c4bb8504da2d
+#18 exporting attestation manifest sha256:14434941f55393936fc37eba1080da971a297c08cc5967af2e04c4bb8504da2d 0.1s done
+#18 exporting manifest list sha256:45137c75da869109989cc14277e42e86071974cb8d175addb42ba823b8494b30 0.0s done
+#18 naming to docker.io/library/paynudge-api:test done
+#18 unpacking to docker.io/library/paynudge-api:test 0.0s done
+#18 DONE 0.2s
+
+#19 [api-test] resolving provenance for metadata file
+#19 DONE 0.0s
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /src
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 288 items
+
+tests/test_auth.py .................................                     [ 11%]
+tests/test_client_address.py ...............                             [ 16%]
+tests/test_clients.py ...........................                        [ 26%]
+tests/test_config.py ....                                                [ 27%]
+tests/test_dashboard.py ...                                              [ 28%]
+tests/test_health.py ......                                              [ 30%]
+tests/test_heartbeat.py ..                                               [ 31%]
+tests/test_invoice_actions.py ..........................                 [ 40%]
+tests/test_invoice_status.py ..................                          [ 46%]
+tests/test_invoices.py ................................................. [ 63%]
+..                                                                       [ 64%]
+tests/test_lifecycle.py ...                                              [ 65%]
+tests/test_logging.py ............                                       [ 69%]
+tests/test_mailer.py ......                                              [ 71%]
+tests/test_metrics.py ..                                                 [ 72%]
+tests/test_migrations.py ..                                              [ 72%]
+tests/test_money.py ......................                               [ 80%]
+tests/test_public.py ......                                              [ 82%]
+tests/test_reminders.py .......                                          [ 85%]
+tests/test_scheduler.py ....................                             [ 92%]
+tests/test_seed.py ...                                                   [ 93%]
+tests/test_worker.py ....................                                [100%]
+
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src/paynudge/__init__.py                         1      0   100%
+src/paynudge/api/__init__.py                     0      0   100%
+src/paynudge/api/app.py                         43      0   100%
+src/paynudge/api/deps.py                        33      1    97%   29
+src/paynudge/api/errors.py                      20      0   100%
+src/paynudge/api/middleware.py                  27      0   100%
+src/paynudge/api/routes/__init__.py              0      0   100%
+src/paynudge/api/routes/auth.py                 91      0   100%
+src/paynudge/api/routes/clients.py              68      0   100%
+src/paynudge/api/routes/dashboard.py            24      0   100%
+src/paynudge/api/routes/health.py               17      0   100%
+src/paynudge/api/routes/invoice_actions.py      77      0   100%
+src/paynudge/api/routes/invoices.py            142      0   100%
+src/paynudge/api/routes/public.py               39      0   100%
+src/paynudge/api/scoping.py                     13      0   100%
+src/paynudge/auth/__init__.py                    0      0   100%
+src/paynudge/auth/passwords.py                  17      0   100%
+src/paynudge/auth/rate_limit.py                 27      0   100%
+src/paynudge/auth/tokens.py                     28      0   100%
+src/paynudge/config.py                          68      0   100%
+src/paynudge/currencies.py                       4      0   100%
+src/paynudge/db.py                              18      1    94%   39
+src/paynudge/email_content.py                   25      0   100%
+src/paynudge/health.py                          21      0   100%
+src/paynudge/heartbeat.py                       19      0   100%
+src/paynudge/invoice_numbers.py                 10      0   100%
+src/paynudge/invoice_status.py                  18      0   100%
+src/paynudge/lifecycle.py                       15      0   100%
+src/paynudge/logs.py                            36      0   100%
+src/paynudge/mailer.py                          55      0   100%
+src/paynudge/metrics.py                         10      0   100%
+src/paynudge/models.py                          72      0   100%
+src/paynudge/money.py                           18      0   100%
+src/paynudge/queue.py                           18      1    94%   34
+src/paynudge/reminder_enums.py                  12      0   100%
+src/paynudge/reminders.py                       22      0   100%
+src/paynudge/scheduler.py                      111      0   100%
+src/paynudge/seed.py                            71      0   100%
+src/paynudge/worker.py                         104      0   100%
+--------------------------------------------------------------------------
+TOTAL                                         1394      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 288 passed, 1 warning in 85.41s (0:01:25) ===================
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm test
+time="2026-12-10T02:13:02+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [web-check internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.34kB 0.0s done
+#1 DONE 0.0s
+
+#2 [web-check internal] load metadata for docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#2 DONE 0.0s
+
+#3 [web-check context api] load .dockerignore
+#3 transferring api: 253B 0.0s done
+#3 DONE 0.1s
+
+#4 [web-check internal] load .dockerignore
+#4 transferring context: 229B 0.0s done
+#4 DONE 0.0s
+
+#5 [web-check deps 1/4] FROM docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#5 resolve docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 0.0s done
+#5 DONE 0.0s
+
+#6 [web-check context api] load from client
+#6 transferring api: 103B 0.2s done
+#6 DONE 0.2s
+
+#7 [web-check internal] load build context
+#7 transferring context: 3.26kB 0.4s done
+#7 DONE 0.4s
+
+#8 [web-check deps 3/4] COPY package.json package-lock.json ./
+#8 CACHED
+
+#9 [web-check deps 4/4] RUN --mount=type=cache,target=/root/.npm     npm ci --ignore-scripts --no-audit --no-fund
+#9 CACHED
+
+#10 [web-check check 1/2] COPY --from=api src/paynudge/currencies.py /api/currencies.py
+#10 CACHED
+
+#11 [web-check deps 2/4] WORKDIR /src
+#11 CACHED
+
+#12 [web-check check 2/2] COPY . .
+#12 CACHED
+
+#13 [web-check] exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:ed5260bf547a25d07d7e3184b0fedf479728a9bba3d91bbc2800380b7e7be71a done
+#13 exporting config sha256:8ec004e2bee9c91c56b63793c9c69896ae14ba5ece4752bb3a3c41980adb5cad done
+#13 exporting attestation manifest sha256:5cda02803438b92dd7b2e89d7e74077eea541a586949026f0943f32abc4714ba 0.0s done
+#13 exporting manifest list sha256:a520a57ff59b7bb7c5358e5f70c88bb732d6eef0abe3fa3532093be3f436af5d 0.0s done
+#13 naming to docker.io/library/paynudge-web:check
+#13 naming to docker.io/library/paynudge-web:check done
+#13 unpacking to docker.io/library/paynudge-web:check 0.0s done
+#13 DONE 0.1s
+
+#14 [web-check] resolving provenance for metadata file
+#14 DONE 0.0s
+
+> paynudge-web@0.1.0 test
+> node --test "src/**/*.test.ts"
+
+▶ callApi
+  ✔ sends the token, a request id and a JSON body, and parses the answer (44.606558ms)
+  ✔ sends the browser's address only when given, and never logs it (12.704845ms)
+  ✔ encodes route parameters and adds the query (4.896817ms)
+  ✔ logs the route template, never the filled-in path or the token (5.66212ms)
+  ✔ returns an error status with the body (5.022118ms)
+  ✔ returns status 0 when the API cannot be reached (1.738606ms)
+  ✔ refuses a route with a missing parameter (0.970103ms)
+✔ callApi (77.705175ms)
+▶ browserAddress
+  ✔ returns the address the nearest proxy wrote (1.744506ms)
+  ✔ accepts IPv6, including the IPv4-mapped form Node.js reports (7.902128ms)
+  ✔ drops anything that is not a plain address (0.300401ms)
+✔ browserAddress (12.356043ms)
+▶ currencies.ts matches apps/api/src/paynudge/currencies.py
+  ✔ has the same codes and minor units (4.145415ms)
+  ✔ is copied from the same ISO 4217 publication (0.298701ms)
+✔ currencies.ts matches apps/api/src/paynudge/currencies.py (6.412323ms)
+▶ safeNextPath (no open redirect after login)
+  ✔ keeps a path on this site, with its query (1.638506ms)
+  ✔ refuses "//evil.example" (0.367701ms)
+  ✔ refuses "/\\evil.example" (0.336901ms)
+  ✔ refuses "https://evil.example" (0.1473ms)
+  ✔ refuses "javascript:alert(1)" (0.093001ms)
+  ✔ refuses "clients" (0.0938ms)
+  ✔ refuses "/clients\n/x" (0.0734ms)
+  ✔ refuses "" (0.250901ms)
+  ✔ refuses "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.185701ms)
+  ✔ refuses a repeated parameter and anything that is not a string (0.268801ms)
+✔ safeNextPath (no open redirect after login) (6.997425ms)
+▶ fieldErrors (FastAPI 422 body to form messages)
+  ✔ maps body fields and keeps the first message per field (1.519606ms)
+  ✔ puts errors that are not about one field under _form and drops 'Value error, ' (0.179901ms)
+  ✔ keys a nested field by its path (one line item of an invoice) (0.172101ms)
+  ✔ puts the API's own plain-text 422 under _form (0.1129ms)
+  ✔ ignores bodies that are not a validation error (0.343902ms)
+✔ fieldErrors (FastAPI 422 body to form messages) (2.73401ms)
+▶ apiMessage
+  ✔ returns a plain-text detail only (0.134601ms)
+✔ apiMessage (0.232701ms)
+▶ isPublicToken
+  ✔ accepts a token_urlsafe(32) token (0.192301ms)
+  ✔ refuses "short" (0.1182ms)
+  ✔ refuses "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.054ms)
+  ✔ refuses "abc/def-ghijklmnopq" (0.0396ms)
+  ✔ refuses "../../v1/clients" (0.0356ms)
+  ✔ refuses "a ba ba ba ba ba ba ba ba ba b" (0.039201ms)
+✔ isPublicToken (0.792503ms)
+▶ text and rawText
+  ✔ trims text but keeps a password exactly as typed (40.763544ms)
+  ✔ treats an uploaded file as an empty field (0.664103ms)
+✔ text and rawText (41.812748ms)
+▶ isUuid
+  ✔ accepts a UUID and refuses anything else (0.211101ms)
+✔ isUuid (0.302101ms)
+▶ parseInvoiceForm
+  ✔ builds the API body with integer minor units and quantities as strings (37.413333ms)
+  ✔ uses the currency's minor units (JPY has none, KWD has 3) (1.167904ms)
+  ✔ puts each problem under the API's path for that field and keeps the typed values (0.401402ms)
+  ✔ refuses a due date before the issue date, and impossible dates (0.421202ms)
+  ✔ needs between 1 and 100 lines (2.692809ms)
+✔ parseInvoiceForm (44.546257ms)
+✔ writes one JSON line with the same fields as the API's logs (2.61771ms)
+▶ formatAmount (the same text as the API's format_amount)
+  ✔ formats 2, 0 and 3 decimal currencies (1.435906ms)
+  ✔ pads small amounts and keeps the sign (0.438001ms)
+  ✔ refuses a float (0.643002ms)
+✔ formatAmount (the same text as the API's format_amount) (4.629117ms)
+▶ parseAmount (typed price to integer minor units)
+  ✔ converts by the currency's minor units (0.754003ms)
+  ✔ is exact where floating point is not (0.213501ms)
+  ✔ refuses "12,50" with 2 decimals (0.289301ms)
+  ✔ refuses "1,250.00" with 2 decimals (0.2055ms)
+  ✔ refuses "12.345" with 2 decimals (1.478905ms)
+  ✔ refuses "12.5" with 0 decimals (0.352901ms)
+  ✔ refuses "-1" with 2 decimals (0.207601ms)
+  ✔ refuses "1e3" with 2 decimals (0.0933ms)
+  ✔ refuses "" with 2 decimals (0.0499ms)
+  ✔ refuses ".5" with 2 decimals (0.0385ms)
+  ✔ refuses "12." with 2 decimals (0.0399ms)
+  ✔ refuses "٣" with 2 decimals (0.143801ms)
+  ✔ refuses more than the API's maximum unit price (0.172601ms)
+✔ parseAmount (typed price to integer minor units) (5.217119ms)
+▶ parseQuantity (a decimal string for the API)
+  ✔ keeps valid quantities as text (0.534502ms)
+  ✔ refuses "0" (0.1257ms)
+  ✔ refuses "0.000" (0.0578ms)
+  ✔ refuses "-1" (0.0469ms)
+  ✔ refuses "1.2345" (0.0442ms)
+  ✔ refuses "1000000.001" (0.0567ms)
+  ✔ refuses "1,5" (0.093ms)
+  ✔ refuses "abc" (0.064ms)
+  ✔ refuses "" (0.0358ms)
+✔ parseQuantity (a decimal string for the API) (1.613705ms)
+▶ isCurrency
+  ✔ knows circulating ISO 4217 codes only (0.093701ms)
+✔ isCurrency (0.156201ms)
+▶ cookieMaxAge
+  ✔ lasts until the token expires, minus 30 seconds (1.247505ms)
+  ✔ is 0 for an expired or almost expired token (0.311801ms)
+  ✔ is 0 for anything that is not a JWT with a numeric exp (0.308301ms)
+✔ cookieMaxAge (3.596612ms)
+▶ cookieOptions
+  ✔ is httpOnly, SameSite=Lax and site-wide (0.913404ms)
+  ✔ is Secure unless COOKIE_SECURE is exactly 'false' (0.181401ms)
+✔ cookieOptions (1.353805ms)
+ℹ tests 74
+ℹ suites 16
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 326.142651
+exit 0
+
+$ make down
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools down --remove-orphans
+ Container paynudge-mailpit-1  Stopping
+ Container paynudge-redis-1  Stopping
+ Container paynudge-postgres-1  Stopping
+ Container paynudge-redis-1  Stopped
+ Container paynudge-redis-1  Removing
+ Container paynudge-redis-1  Removed
+ Container paynudge-mailpit-1  Stopped
+ Container paynudge-mailpit-1  Removing
+ Container paynudge-mailpit-1  Removed
+ Container paynudge-postgres-1  Stopped
+ Container paynudge-postgres-1  Removing
+ Container paynudge-postgres-1  Removed
+ Network paynudge_default  Removing
+ Network paynudge_default  Removed
+exit 0
+
+$ make scan-secrets   (Gitleaks 8.30.1, redacted, full history of every branch and tag; the CI `secrets` job)
+docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "/mnt/d/Project-Devops/PayNudge:/repo:ro" --volume "/mnt/d/Project-Devops/PayNudge/reports:/repo/reports" --workdir /repo ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git --redact --verbose --no-banner --no-color \
+	--report-format json --report-path reports/gitleaks.json \
+	 . 2>&1 | tee reports/gitleaks.txt
+9:13PM INF 190 commits scanned.
+9:13PM INF scanned ~3341636 bytes (3.34 MB) in 20.3s
+9:13PM INF no leaks found
+exit 0
+
+$ git grep for 12-digit numbers (account IDs), email addresses and JWTs in files changed by PR 5
+  no 12-digit numbers
+  no email addresses
+  no JWT-like strings
