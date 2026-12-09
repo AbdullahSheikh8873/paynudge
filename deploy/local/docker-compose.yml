@@ -1,6 +1,8 @@
 # PayNudge local stack. Start it from the repository root with `make up`.
 # Images are pinned by digest (docs/versions.md). Values such as POSTGRES_PASSWORD come from
 # deploy/local/.env, which `make env` generates with random values and which Git ignores.
+# The three runtime images are tagged IMAGE_TAG (default `local`); the release workflow builds
+# them with the full git commit SHA (`make build IMAGE_TAG=<sha>`, ADR 0016).
 name: paynudge
 
 x-app-environment: &app-environment
@@ -80,7 +82,7 @@ services:
     build:
       context: ../../apps/api
       target: runtime
-    image: paynudge-api:local
+    image: paynudge-api:${IMAGE_TAG:-local}
     command: ["alembic", "upgrade", "head"]
     environment:
       <<: *app-environment
@@ -92,7 +94,7 @@ services:
     restart: "no"
 
   api:
-    image: paynudge-api:local
+    image: paynudge-api:${IMAGE_TAG:-local}
     pull_policy: never
     environment:
       <<: *app-environment
@@ -120,7 +122,7 @@ services:
       context: ../../apps/worker
       additional_contexts:
         api: ../../apps/api
-    image: paynudge-worker:local
+    image: paynudge-worker:${IMAGE_TAG:-local}
     environment:
       <<: *app-environment
       SERVICE_NAME: worker
@@ -137,7 +139,7 @@ services:
   # Every 15 minutes: marks overdue invoices and queues due reminders (FR-08). For one run now:
   #   docker compose -f deploy/local/docker-compose.yml run --rm scheduler --once
   scheduler:
-    image: paynudge-worker:local
+    image: paynudge-worker:${IMAGE_TAG:-local}
     pull_policy: never
     entrypoint: ["python", "-m", "paynudge.scheduler"]
     environment:
@@ -159,7 +161,7 @@ services:
     build:
       context: ../../apps/web
       target: runtime
-    image: paynudge-web:local
+    image: paynudge-web:${IMAGE_TAG:-local}
     environment:
       SERVICE_NAME: web
       API_URL: http://api:8000
@@ -184,7 +186,7 @@ services:
   # `make seed` only: creates the demo user and sample data, then exits.
   seed:
     profiles: [tools]
-    image: paynudge-api:local
+    image: paynudge-api:${IMAGE_TAG:-local}
     pull_policy: never
     command: ["python", "-m", "paynudge.seed"]
     environment:
