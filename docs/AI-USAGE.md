@@ -367,3 +367,40 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `generic-api-key` (12 false positives), so instead of a `.gitleaksignore` entry (ADR 0015 allows
   none without an ADR) each evidence file names the SHA once in its header and writes `<SHA>`
   below. The real workflow logs are not affected (Gitleaks scans the repository, not the logs).
+
+## 2026-12-10 — Phase 2 PR 5 (Dependabot, README badges, PR 4 results)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: after PR 4 was merged and release run #1 was green, build PR 5 only (branch
+  `ci/p2-dependabot`): `.github/dependabot.yml` for uv, npm, Docker, Docker Compose and GitHub
+  Actions (weekly, grouped, low pull-request limit, labels, Conventional Commit prefixes, only
+  directories that exist), check that Dependabot pull requests fit the pipeline and say what to do
+  with them and with a major bump, the pr and release badges, the Dependabot settings in the
+  runbook, the first release run recorded in ADR 0016, the README, CLAUDE.md and
+  `pr4-release-evidence.md` (honestly: the red path is still not demonstrated), and my four
+  screenshots committed; no AWS; then open the PR and stop.
+- What I accepted: _pending (owner review)_
+- What I rejected or changed and why: _pending (owner review)_
+- What I verified myself: _pending (owner review)_
+- Design points the agent added beyond the prompt (for review): ADR 0017 for the Dependabot
+  decisions; minor and patch grouped per ecosystem while a major comes alone (the prompt said one
+  pull request per ecosystem; majors are kept apart so one breaking update cannot block the
+  routine ones); a 7-day `cooldown` against hijacked releases (security updates are not
+  delayed); `ignore` rules for updates known to break or that are decisions rather than updates:
+  Python minor and major (stack is 3.12), Node.js and `@types/node` major (26 LTS), PostgreSQL
+  major (data directory), the uv image and `uv_build` (an image bump alone would make
+  `required-version = "==0.13.12"` refuse to run), TypeScript `>=6.1.0` and ESLint `>=10` (not
+  supported by `eslint-config-next` 16.5.0); the three Dockerfiles in one `docker` entry
+  (`directories`), so api and worker get the same python digest in one pull request; a local
+  check script (`pr5-dependabot-checks.sh`) for structure, directories, coverage of every
+  manifest, ignore names, and `make check-pins` on a Dependabot-style action line plus a tag-only
+  line that must fail; found that Dependabot does not create custom labels (runbook step 4 creates
+  them before the merge) and does not read the Makefile, so the six scanner images stay manual;
+  found that `gh` lacks `read:packages`, so the tag list was read anonymously from the registry
+  (`pr4-ghcr-tags.sh`, which also proves the packages are public) instead of `gh api`; kept the
+  `pr4-` prefix of the screenshots and renamed the placeholders in the evidence file (every other
+  file in the folder uses the `prN-` prefix); explained the grey **Latest** badge on the GHCR
+  package pages (GitHub's newest-version label, not a tag); noted two risks only GitHub can show:
+  the `uv` entry and `required-version`, and digest refreshes under an unchanged tag (treated as
+  not covered); corrected ADR 0015, which said Dependabot would move base-image digests in
+  general.
