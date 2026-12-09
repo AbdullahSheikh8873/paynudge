@@ -1,0 +1,147 @@
+# Release pipeline (spec Section 9.2, ADR 0016). Runs only after a merge to main.
+# Each runtime image is built and scanned by the same Makefile targets and pinned scanner images
+# as the pull-request `build` job (ADR 0014, ADR 0015). Only when all three pass the Trivy gate is
+# anything pushed to GHCR, and what is pushed is the saved tar that was scanned, not a rebuild.
+# Tag: the full 40-character commit SHA. No `latest`, no other tag.
+# Actions are pinned to a full commit SHA (the tag is in the comment); docs/versions.md lists them.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+# Least privilege: the GITHUB_TOKEN can only read the repository. Only the `push` job adds
+# `packages: write`.
+permissions:
+  contents: read
+
+# One release at a time. A running release is never cancelled, so a push is never cut off
+# half-way; a newer merge waits (only the newest waiting run is kept, ADR 0016).
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # One job per image: build, Trivy image gate, Syft SBOM, Grype report. Uploads the SBOM (90 days),
+  # the reports (14 days) and, only if every step passed, the image tar for the `push` job (1 day).
+  # No build cache yet: as in the pull-request pipeline, timings are measured first (ADR 0014).
+  scan:
+    name: scan (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      # Every image is scanned and reported even when another one fails the gate.
+      fail-fast: false
+      matrix:
+        image: [api, worker, web]
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - name: Check out the merged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Where the image tar is saved, and today's date (the Trivy database cache key)
+        id: today
+        run: |
+          echo "IMAGES_DIR=$RUNNER_TEMP/images" >> "$GITHUB_ENV"
+          echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      # Restore only: the pull-request `deps` job saves this cache (ADR 0015).
+      - name: Restore the Trivy database
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ steps.today.outputs.date }}
+          restore-keys: trivy-db-
+      - name: Build paynudge-${{ matrix.image }}, tagged with the full commit SHA
+        id: build
+        run: make build IMAGE_NAMES="$IMAGE" IMAGE_TAG="$GITHUB_SHA"
+      - name: Trivy image (fails on CRITICAL with a fix)
+        run: make scan-images IMAGE_NAMES="$IMAGE" IMAGE_TAG="$GITHUB_SHA"
+      # Runs even when the Trivy gate failed, so the SBOM and Grype's view are there to compare.
+      # A failure here (for example Grype's database download) also stops the push: an image is
+      # never published without its SBOM.
+      - name: SBOM (Syft, SPDX JSON), then Grype on the SBOM (report only)
+        id: sbom
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: make sbom IMAGE_NAMES="$IMAGE" IMAGE_TAG="$GITHUB_SHA"
+      - name: Add the reports to the job summary
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          bash .github/scripts/report-summary.sh "Trivy image paynudge-$IMAGE (HIGH and CRITICAL)" \
+            "reports/trivy-image-$IMAGE.txt"
+          bash .github/scripts/report-summary.sh "Grype on the SBOM of paynudge-$IMAGE (report only)" \
+            "reports/grype-$IMAGE.txt"
+      - name: Upload the SBOM (one artifact per image, kept 90 days)
+        if: ${{ !cancelled() && steps.sbom.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: sbom-paynudge-${{ matrix.image }}
+          path: reports/sbom-${{ matrix.image }}.spdx.json
+          retention-days: 90
+          if-no-files-found: error
+      - name: Upload the scan reports
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: reports-release-${{ matrix.image }}
+          path: |
+            reports/
+            !reports/sbom-*.spdx.json
+          retention-days: 14
+          if-no-files-found: warn
+      # Only reached when the build, the gate and the SBOM all passed. The tar is exactly what
+      # Trivy and Syft read; <name>.tar.id holds its image ID, checked again before the push.
+      - name: Hand the scanned image to the push job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: image-paynudge-${{ matrix.image }}
+          path: |
+            ${{ runner.temp }}/images/${{ matrix.image }}.tar
+            ${{ runner.temp }}/images/${{ matrix.image }}.tar.id
+          retention-days: 1
+          compression-level: 1
+          if-no-files-found: error
+
+  # Starts only when all three scan jobs passed, so a release publishes all three images or none.
+  # The only job with `packages: write`; it logs in with this run's GITHUB_TOKEN, nothing else.
+  push:
+    name: push (${{ matrix.image }})
+    needs: scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, worker, web]
+    env:
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - name: Check out the merged commit (for the push script)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # download-artifact v8 fails if the artifact's digest does not match the uploaded one.
+      - name: Download the scanned image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: image-paynudge-${{ matrix.image }}
+          path: ${{ runner.temp }}/images
+      - name: Check the tag before logging in (full commit SHA only)
+        run: bash .github/scripts/push-image.sh --dry-run "$RUNNER_TEMP/images" "$IMAGE" "$GITHUB_SHA" "$GITHUB_REPOSITORY_OWNER"
+      - name: Log in to GHCR with the job's GITHUB_TOKEN
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Load, verify and push paynudge-${{ matrix.image }}:<commit SHA>
+        run: bash .github/scripts/push-image.sh "$RUNNER_TEMP/images" "$IMAGE" "$GITHUB_SHA" "$GITHUB_REPOSITORY_OWNER"
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
