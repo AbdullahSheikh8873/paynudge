@@ -1,0 +1,257 @@
+# PR 3 (ci/p2-image-scan) standard checks, 2026-12-09T00:19Z, WSL Ubuntu, Docker 29.1.3
+# Build logs are left out (lines starting with #) and blank lines squeezed; the full run is
+# reproducible with the same commands.
+
+$ make lint
+check-pins: OK (1 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+docker run --rm --user "$(id -u):$(id -g)" --volume "/mnt/d/Project-Devops/PayNudge:/repo:ro" --workdir /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+actionlint: OK
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+ Network paynudge_default  Creating
+ Network paynudge_default  Created
+time="2026-12-09T05:13:34+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+
+All checks passed!
+71 files already formatted
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm run lint
+time="2026-12-09T05:13:38+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+
+> paynudge-web@0.1.0 lint
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+
+$ make config
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools config --quiet && echo "compose config: OK"
+compose config: OK
+
+$ make test
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+ Container paynudge-mailpit-1  Creating
+ Container paynudge-redis-1  Creating
+ Container paynudge-postgres-1  Creating
+ Container paynudge-mailpit-1  Created
+ Container paynudge-redis-1  Created
+ Container paynudge-postgres-1  Created
+ Container paynudge-redis-1  Starting
+ Container paynudge-postgres-1  Starting
+ Container paynudge-mailpit-1  Starting
+ Container paynudge-redis-1  Started
+ Container paynudge-mailpit-1  Started
+ Container paynudge-postgres-1  Started
+time="2026-12-09T05:13:55+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /src
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 288 items
+
+tests/test_auth.py .................................                     [ 11%]
+tests/test_client_address.py ...............                             [ 16%]
+tests/test_clients.py ...........................                        [ 26%]
+tests/test_config.py ....                                                [ 27%]
+tests/test_dashboard.py ...                                              [ 28%]
+tests/test_health.py ......                                              [ 30%]
+tests/test_heartbeat.py ..                                               [ 31%]
+tests/test_invoice_actions.py ..........................                 [ 40%]
+tests/test_invoice_status.py ..................                          [ 46%]
+tests/test_invoices.py ................................................. [ 63%]
+..                                                                       [ 64%]
+tests/test_lifecycle.py ...                                              [ 65%]
+tests/test_logging.py ............                                       [ 69%]
+tests/test_mailer.py ......                                              [ 71%]
+tests/test_metrics.py ..                                                 [ 72%]
+tests/test_migrations.py ..                                              [ 72%]
+tests/test_money.py ......................                               [ 80%]
+tests/test_public.py ......                                              [ 82%]
+tests/test_reminders.py .......                                          [ 85%]
+tests/test_scheduler.py ....................                             [ 92%]
+tests/test_seed.py ...                                                   [ 93%]
+tests/test_worker.py ....................                                [100%]
+
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src/paynudge/__init__.py                         1      0   100%
+src/paynudge/api/__init__.py                     0      0   100%
+src/paynudge/api/app.py                         43      0   100%
+src/paynudge/api/deps.py                        33      1    97%   29
+src/paynudge/api/errors.py                      20      0   100%
+src/paynudge/api/middleware.py                  27      0   100%
+src/paynudge/api/routes/__init__.py              0      0   100%
+src/paynudge/api/routes/auth.py                 91      0   100%
+src/paynudge/api/routes/clients.py              68      0   100%
+src/paynudge/api/routes/dashboard.py            24      0   100%
+src/paynudge/api/routes/health.py               17      0   100%
+src/paynudge/api/routes/invoice_actions.py      77      0   100%
+src/paynudge/api/routes/invoices.py            142      0   100%
+src/paynudge/api/routes/public.py               39      0   100%
+src/paynudge/api/scoping.py                     13      0   100%
+src/paynudge/auth/__init__.py                    0      0   100%
+src/paynudge/auth/passwords.py                  17      0   100%
+src/paynudge/auth/rate_limit.py                 27      0   100%
+src/paynudge/auth/tokens.py                     28      0   100%
+src/paynudge/config.py                          68      0   100%
+src/paynudge/currencies.py                       4      0   100%
+src/paynudge/db.py                              18      1    94%   39
+src/paynudge/email_content.py                   25      0   100%
+src/paynudge/health.py                          21      0   100%
+src/paynudge/heartbeat.py                       19      0   100%
+src/paynudge/invoice_numbers.py                 10      0   100%
+src/paynudge/invoice_status.py                  18      0   100%
+src/paynudge/lifecycle.py                       15      0   100%
+src/paynudge/logs.py                            36      0   100%
+src/paynudge/mailer.py                          55      0   100%
+src/paynudge/metrics.py                         10      0   100%
+src/paynudge/models.py                          72      0   100%
+src/paynudge/money.py                           18      0   100%
+src/paynudge/queue.py                           18      1    94%   34
+src/paynudge/reminder_enums.py                  12      0   100%
+src/paynudge/reminders.py                       22      0   100%
+src/paynudge/scheduler.py                      111      0   100%
+src/paynudge/seed.py                            71      0   100%
+src/paynudge/worker.py                         104      0   100%
+--------------------------------------------------------------------------
+TOTAL                                         1394      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 288 passed, 1 warning in 102.91s (0:01:42) ==================
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm test
+time="2026-12-09T05:15:54+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+
+> paynudge-web@0.1.0 test
+> node --test "src/**/*.test.ts"
+
+▶ callApi
+  ✔ sends the token, a request id and a JSON body, and parses the answer (96.692662ms)
+  ✔ sends the browser's address only when given, and never logs it (21.94426ms)
+  ✔ encodes route parameters and adds the query (7.100919ms)
+  ✔ logs the route template, never the filled-in path or the token (7.823021ms)
+  ✔ returns an error status with the body (11.26813ms)
+  ✔ returns status 0 when the API cannot be reached (1.934105ms)
+  ✔ refuses a route with a missing parameter (1.259203ms)
+✔ callApi (151.449711ms)
+▶ browserAddress
+  ✔ returns the address the nearest proxy wrote (3.211309ms)
+  ✔ accepts IPv6, including the IPv4-mapped form Node.js reports (13.559537ms)
+  ✔ drops anything that is not a plain address (2.042405ms)
+✔ browserAddress (31.128684ms)
+▶ currencies.ts matches apps/api/src/paynudge/currencies.py
+  ✔ has the same codes and minor units (8.421523ms)
+  ✔ is copied from the same ISO 4217 publication (0.672002ms)
+✔ currencies.ts matches apps/api/src/paynudge/currencies.py (13.394437ms)
+▶ safeNextPath (no open redirect after login)
+  ✔ keeps a path on this site, with its query (2.985608ms)
+  ✔ refuses "//evil.example" (0.690802ms)
+  ✔ refuses "/\\evil.example" (0.511201ms)
+  ✔ refuses "https://evil.example" (0.327701ms)
+  ✔ refuses "javascript:alert(1)" (0.229401ms)
+  ✔ refuses "clients" (0.1604ms)
+  ✔ refuses "/clients\n/x" (0.275801ms)
+  ✔ refuses "" (0.537001ms)
+  ✔ refuses "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.951502ms)
+  ✔ refuses a repeated parameter and anything that is not a string (1.346004ms)
+✔ safeNextPath (no open redirect after login) (17.353747ms)
+▶ fieldErrors (FastAPI 422 body to form messages)
+  ✔ maps body fields and keeps the first message per field (2.041706ms)
+  ✔ puts errors that are not about one field under _form and drops 'Value error, ' (0.245301ms)
+  ✔ keys a nested field by its path (one line item of an invoice) (0.237401ms)
+  ✔ puts the API's own plain-text 422 under _form (0.162ms)
+  ✔ ignores bodies that are not a validation error (0.565401ms)
+✔ fieldErrors (FastAPI 422 body to form messages) (3.84871ms)
+▶ apiMessage
+  ✔ returns a plain-text detail only (0.450401ms)
+✔ apiMessage (0.772202ms)
+▶ isPublicToken
+  ✔ accepts a token_urlsafe(32) token (0.344901ms)
+  ✔ refuses "short" (0.180401ms)
+  ✔ refuses "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.0809ms)
+  ✔ refuses "abc/def-ghijklmnopq" (0.0722ms)
+  ✔ refuses "../../v1/clients" (0.0654ms)
+  ✔ refuses "a ba ba ba ba ba ba ba ba ba b" (0.0654ms)
+✔ isPublicToken (1.309404ms)
+▶ text and rawText
+  ✔ trims text but keeps a password exactly as typed (96.360661ms)
+  ✔ treats an uploaded file as an empty field (1.119003ms)
+✔ text and rawText (98.142866ms)
+▶ isUuid
+  ✔ accepts a UUID and refuses anything else (0.416202ms)
+✔ isUuid (0.615502ms)
+▶ parseInvoiceForm
+  ✔ builds the API body with integer minor units and quantities as strings (91.99355ms)
+  ✔ uses the currency's minor units (JPY has none, KWD has 3) (1.808704ms)
+  ✔ puts each problem under the API's path for that field and keeps the typed values (0.592302ms)
+  ✔ refuses a due date before the issue date, and impossible dates (0.761002ms)
+  ✔ needs between 1 and 100 lines (4.340312ms)
+✔ parseInvoiceForm (104.036282ms)
+✔ writes one JSON line with the same fields as the API's logs (4.751013ms)
+▶ formatAmount (the same text as the API's format_amount)
+  ✔ formats 2, 0 and 3 decimal currencies (2.199906ms)
+  ✔ pads small amounts and keeps the sign (0.706601ms)
+  ✔ refuses a float (1.003903ms)
+✔ formatAmount (the same text as the API's format_amount) (6.883718ms)
+▶ parseAmount (typed price to integer minor units)
+  ✔ converts by the currency's minor units (9.589926ms)
+  ✔ is exact where floating point is not (0.421101ms)
+  ✔ refuses "12,50" with 2 decimals (2.436706ms)
+  ✔ refuses "1,250.00" with 2 decimals (0.294101ms)
+  ✔ refuses "12.345" with 2 decimals (0.238601ms)
+  ✔ refuses "12.5" with 0 decimals (0.210601ms)
+  ✔ refuses "-1" with 2 decimals (0.250301ms)
+  ✔ refuses "1e3" with 2 decimals (0.147401ms)
+  ✔ refuses "" with 2 decimals (0.0956ms)
+  ✔ refuses ".5" with 2 decimals (0.0835ms)
+  ✔ refuses "12." with 2 decimals (0.0921ms)
+  ✔ refuses "٣" with 2 decimals (0.257501ms)
+  ✔ refuses more than the API's maximum unit price (0.1918ms)
+✔ parseAmount (typed price to integer minor units) (16.187944ms)
+▶ parseQuantity (a decimal string for the API)
+  ✔ keeps valid quantities as text (0.625501ms)
+  ✔ refuses "0" (1.724704ms)
+  ✔ refuses "0.000" (0.183401ms)
+  ✔ refuses "-1" (0.0968ms)
+  ✔ refuses "1.2345" (0.077001ms)
+  ✔ refuses "1000000.001" (0.0854ms)
+  ✔ refuses "1,5" (0.0687ms)
+  ✔ refuses "abc" (0.0726ms)
+  ✔ refuses "" (0.0715ms)
+✔ parseQuantity (a decimal string for the API) (4.494712ms)
+▶ isCurrency
+  ✔ knows circulating ISO 4217 codes only (0.2245ms)
+✔ isCurrency (0.430901ms)
+▶ cookieMaxAge
+  ✔ lasts until the token expires, minus 30 seconds (1.720005ms)
+  ✔ is 0 for an expired or almost expired token (0.419501ms)
+  ✔ is 0 for anything that is not a JWT with a numeric exp (0.393701ms)
+✔ cookieMaxAge (4.854613ms)
+▶ cookieOptions
+  ✔ is httpOnly, SameSite=Lax and site-wide (1.227304ms)
+  ✔ is Secure unless COOKIE_SECURE is exactly 'false' (0.317201ms)
+✔ cookieOptions (1.906105ms)
+ℹ tests 74
+ℹ suites 16
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 621.237584
+
+$ make build
+docker compose --file deploy/local/docker-compose.yml build migrations worker web
+time="2026-12-09T05:15:58+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+
+ migrations  Built
+ web  Built
+ worker  Built
