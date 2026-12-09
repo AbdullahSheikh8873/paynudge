@@ -11,7 +11,7 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 - **Current phase:** P2 — CI and DevSecOps — PRs 1–4 (#11–#14) merged; release run #1 on `main` (commit `8afecbe`) green in 2 min 41 s, 6 jobs, 9 artifacts; runbook steps 1–3 done (GHCR packages `paynudge-api/worker/web` Public, one tag each = full SHA, no `latest`). PR 5 of 7 (#15) open, awaiting owner review: `ci/p2-dependabot` (`.github/dependabot.yml` for uv, npm, docker, docker-compose, github-actions, weekly, grouped minor+patch, 7-day cooldown, ignore rules; README badges; runbook step 4; ADR 0017; PR 4 results recorded). Every merge to `main` publishes three images.
 - **Last completed acceptance criterion:** P2-AC-03 and P2-AC-05 pass for release run #1 (`pr4-release-evidence.md`); P2-AC-04 holds for both workflows. The release red path (a failing scan stops the push) is not demonstrated; the PR half of P2-AC-02 is shown in `pr3-image-gate-fail.txt`, the drill INC-001 is PR 6. P2-AC-01, -02, -06, -07 still open
-- **Next task:** owner creates the five labels and turns on Dependabot alerts and security updates (runbook step 4), reviews and merges PR 5; check the Dependabot tab and the release run after the merge; handle the first Dependabot pull requests one at a time (not part of PR 5); then PR 6 (drills: Gitleaks P2-AC-01 and INC-001 P2-AC-02/07)
+- **Next task:** runbook step 4 done (five labels, Dependabot alerts and security updates on; owner checks of PR 5 recorded in AI-USAGE, 7/7 green); owner merges PR 5; check the Dependabot tab and the release run after the merge; handle the first Dependabot pull requests one at a time (not part of PR 5); then PR 6 (drills: Gitleaks P2-AC-01 and INC-001 P2-AC-02/07)
 
 ---
 
