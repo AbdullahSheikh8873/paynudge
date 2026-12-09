@@ -1,0 +1,150 @@
+# Dependabot version updates (spec Phase 2 task 4, plan decision D13, ADR 0017).
+# Every directory below exists and holds the manifest of its ecosystem (checked in PR 5,
+# docs/evidence/p2/pr5-dependabot-checks.txt). Not covered here, updated by hand: the scanner images
+# pinned in the Makefile (Dependabot does not read Makefiles) and .pre-commit-config.yaml.
+#
+# Shape of every entry:
+# - weekly, Monday 06:00 UTC (no timezone given, so UTC);
+# - one grouped pull request per ecosystem for minor and patch updates; a major update gets a
+#   pull request of its own, so it can be reviewed (and refused) on its own;
+# - at most 2 open version-update pull requests per entry (security updates have their own limit);
+# - cooldown: a release must be 7 days old before it is proposed (security updates are not delayed).
+#   Tags of popular packages and actions have been hijacked and fixed within days (ADR 0014);
+# - labels: `dependencies` plus the ecosystem. Dependabot does not create custom labels; they are
+#   created once by hand (docs/runbooks/github-settings.md, step 4);
+# - Conventional Commit prefix: `chore(deps)` / `chore(deps-dev)`, and `ci(deps)` for actions.
+version: 2
+
+updates:
+  # Python: apps/api is the only uv project; the worker image is built from it (apps/worker has
+  # only a Dockerfile, which copies apps/api through a named build context).
+  - package-ecosystem: uv
+    directory: /apps/api
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    labels: [dependencies, python]
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # The build backend moves with uv itself (tool.uv.required-version, the uv image, the local
+      # pipx install): one hand-made pull request for all four (ADR 0017).
+      - dependency-name: uv_build
+
+  # Web: apps/web (package.json and package-lock.json).
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    labels: [dependencies, javascript]
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # eslint-config-next 16.5.0 supports typescript <6.1.0 and ESLint up to 9 (docs/versions.md).
+      # Remove these two when eslint-config-next supports newer versions.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      - dependency-name: eslint
+        versions: [">=10.0.0"]
+      # Type definitions follow the Node.js line of the image (26); moving to another line is a
+      # decision, not an update.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  # Base images in the three Dockerfiles (tag and digest move together). One pull request for all
+  # three directories, so api and worker always get the same python digest.
+  - package-ecosystem: docker
+    directories:
+      - /apps/api
+      - /apps/worker
+      - /apps/web
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      docker-images:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Python stays on 3.12 (requires-python ==3.12.*, ruff target py312): patch updates only.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # Node.js stays on the 26 LTS line (package.json engines, @types/node).
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+      # uv is updated by hand together with tool.uv.required-version and uv_build: an image bump
+      # alone would make `uv sync` refuse to run (ADR 0017).
+      - dependency-name: "*astral-sh/uv"
+
+  # Images in the local Compose file (PostgreSQL, Redis, Mailpit). The paynudge-* images in it
+  # are built locally, not pulled, so Dependabot has nothing to update for them.
+  - package-ecosystem: docker-compose
+    directory: /deploy/local
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      compose-images:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # A new PostgreSQL major cannot open the old data directory: it needs a dump and restore,
+      # which is a planned change, not a weekly update.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+
+  # Actions in .github/workflows. They are pinned to a full commit SHA with the tag in a comment
+  # (`uses: owner/action@<sha>  # vX.Y.Z`); Dependabot moves the SHA and the comment together,
+  # and `make check-pins` still requires a 40-character SHA.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 2
+    labels: [dependencies, github-actions]
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      github-actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
