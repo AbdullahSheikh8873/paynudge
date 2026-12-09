@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09 (Phase 2 PR 2); extended 2026-12-09 for the image scan and SBOMs (Phase 2 PR 3)
+  and for the release workflow (Phase 2 PR 4, ADR 0016)
 
 ## Context
 Spec Sections 2.1, 9.1 and 10 (SEC-01, SEC-02) require secret scanning, dependency and
@@ -38,9 +39,13 @@ Facts found while building it (Phase 2 plan, gaps G1, G2 and G5):
 | `build` | `sbom` | Syft 1.57.2 (SPDX JSON per image), then Grype 0.122.1 on each SBOM | never (report only) | every Grype finding |
 
 The image scan is part of the `build` job, not a job of its own: it scans the images that job has
-just built, and the `build` check is already required, so no new ruleset step is needed. The
-release workflow (Phase 2 PR 4) will run the same two targets with `IMAGE_TAG` set to the git SHA
-and keep the SBOMs as artifacts (P2-AC-03).
+just built, and the `build` check is already required, so no new ruleset step is needed.
+
+The release workflow (`release.yml`, Phase 2 PR 4) applies **the same gate with the same targets**
+after every merge to `main`: one job per image runs `make build`, `make scan-images` and
+`make sbom` with `IMAGE_TAG` set to the full git SHA, keeps each SBOM as its own artifact for 90
+days (P2-AC-03), and a separate push job publishes to GHCR only images that passed, as the saved tar
+that was scanned. The design is in [ADR 0016](0016-release-pushes-the-scanned-image.md).
 
 ### Why CRITICAL-with-a-fix for dependencies and images, but HIGH for configuration
 A dependency CVE that has no fixed release cannot be fixed by us; failing on it would block every
@@ -92,6 +97,9 @@ only (config), never `secret`: Gitleaks is the one secret gate. Trivy runs with
 `--disable-telemetry`. Scanners run as the calling user with the repository mounted read-only.
 
 ### When a gate finds something
+0. **Release (after a merge to `main`):** the `scan` job of that image is red, nothing is pushed
+   for any of the three images (the `push` job needs all three), and the SBOM and reports are
+   still uploaded. Fix it as for a pull request below; the next merge releases again.
 1. **Pull request:** the check is red and, being required, blocks the merge. Fix it in the same
    pull request: upgrade the package (`uv lock --upgrade-package <name>`, `npm install
    <name>@<fixed>`), move the base image to a newer digest, or correct the Dockerfile.
