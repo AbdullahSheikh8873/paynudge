@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P2 — CI and DevSecOps — PRs 1 (#11), 2 (#12) and 3 (#13) merged, runbook steps 1 and 2 done (seven required checks, rebase only); PR 4 of 7 (#14) reviewed by the owner, 7/7 checks green, awaiting merge: `ci/p2-release` (`release.yml` on push to `main`: `scan` matrix per image with the same Make targets, then `push` matrix with `packages: write` that loads the scanned tar and pushes `ghcr.io/<owner>/paynudge-<name>:<full SHA>`; `push-image.sh`; ADR 0016)
-- **Last completed acceptance criterion:** none of P2 fully yet; P2-AC-04 (SHA pins, no write-all) holds for both workflows; P2-AC-03 and P2-AC-05 are implemented and simulated locally (`pr4-release-simulation.txt`) but proven only by the first release run on `main`; the PR half of P2-AC-02 is shown in `pr3-image-gate-fail.txt`, the drill itself is PR 6
-- **Next task:** after the owner merges PR 4: check the first release run (if red, a small follow-up `fix:`/`ci:` pull request), owner does runbook step 3 (packages public, evidence in `pr4-release-evidence.md`); then PR 5 (Dependabot; scope and branch name as in the Phase 2 plan)
+- **Current phase:** P2 — CI and DevSecOps — PRs 1–4 (#11–#14) merged; release run #1 on `main` (commit `8afecbe`) green in 2 min 41 s, 6 jobs, 9 artifacts; runbook steps 1–3 done (GHCR packages `paynudge-api/worker/web` Public, one tag each = full SHA, no `latest`). PR 5 of 7 open, awaiting owner review: `ci/p2-dependabot` (`.github/dependabot.yml` for uv, npm, docker, docker-compose, github-actions, weekly, grouped minor+patch, 7-day cooldown, ignore rules; README badges; runbook step 4; ADR 0017; PR 4 results recorded). Every merge to `main` publishes three images.
+- **Last completed acceptance criterion:** P2-AC-03 and P2-AC-05 pass for release run #1 (`pr4-release-evidence.md`); P2-AC-04 holds for both workflows. The release red path (a failing scan stops the push) is not demonstrated; the PR half of P2-AC-02 is shown in `pr3-image-gate-fail.txt`, the drill INC-001 is PR 6. P2-AC-01, -02, -06, -07 still open
+- **Next task:** owner creates the five labels and turns on Dependabot alerts and security updates (runbook step 4), reviews and merges PR 5; check the Dependabot tab and the release run after the merge; handle the first Dependabot pull requests one at a time (not part of PR 5); then PR 6 (drills: Gitleaks P2-AC-01 and INC-001 P2-AC-02/07)
 
 ---
 
