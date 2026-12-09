@@ -291,3 +291,28 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   allows merge, squash and rebase (only rebase was planned) — recorded in the runbook as an
   open item; a fresh-checkout bug (Docker creating `reports/` as root) was found by the negative
   tests and fixed before the PR.
+
+## 2026-12-09 — Phase 2 PR 3 (image scan and SBOMs in the build job)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: after PR 2 was merged and runbook step 2 done (seven required checks, rebase
+  only), build PR 3 only (branch `ci/p2-image-scan`): `make scan-images` and `make sbom` (each
+  image saved with `docker save`, then Trivy image as the gate, Syft SPDX JSON, Grype report
+  only), the PR `build` job scanning the images it built (gap G1), the ADR updates, and commit my
+  `ruleset-step2.png`; nothing that needs AWS credentials; then open the PR and stop.
+- What I accepted: (to be filled in after my review of PR 3)
+- What I rejected and why: (to be filled in after my review of PR 3)
+- What I verified myself: (to be filled in after my review of PR 3)
+- Design points the agent added beyond the plan (for review): Syft 1.57.2 and Grype 0.122.1
+  (latest releases) pinned by digest; the image tars live in `~/.cache/paynudge/images`, outside
+  the repository, so the source scans never walk 260 MB files; a tar is saved again only when the
+  image ID changed (`.github/scripts/save-images.sh`), so `scan-images` and `sbom` share one
+  `docker save`; all three images are scanned before the gate decides; the text report uses
+  Trivy's `--table-mode detailed` (experimental) so the job summary is not filled by 100 rows of
+  clean Python packages; Syft and Grype need `--tmpfs /tmp:mode=1777` to run as a non-root user,
+  and their update checks are turned off; the `build` job only restores the Trivy cache
+  (`actions/cache/restore`, same SHA) and does not save it; the SBOM and Grype steps run even when
+  the Trivy gate fails; Grype's 3.6 GB database is not cached yet (measure first, P2-AC-06); the
+  gate was shown to fail on an old Python base image (15 CRITICAL) before the PR; found while
+  scanning: 0 CRITICAL but 51–54 HIGH in the Debian base, some (OpenSSL) already fixed by Debian,
+  so the base image digests are due for an update.
