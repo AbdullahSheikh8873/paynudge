@@ -26,6 +26,9 @@ After step 1 (2026-12-09): `lint`, `test`, `build` required; merge, squash and r
 allowed. Step 1 item 4 (rebase only) was done together with step 2.
 
 Phase 2 PR 3 adds the image scan to the existing `build` job, so it needs no settings change.
+Phase 2 PR 4 adds `release.yml`, which runs on `main` only. Its jobs are not pull-request checks
+and must **not** be added to the ruleset (a required check that never runs on a pull request
+would block every merge). It needs step 3 below after its first run.
 
 ## Step 1 — after Phase 2 PR 1 has run once
 
@@ -85,10 +88,53 @@ gh api repos/AbdullahSheikh8873/paynudge/rulesets --jq '.[].id' \
     --jq '.rules[] | select(.type=="required_status_checks" or .type=="pull_request") | .parameters | (.required_status_checks // [] | map(.context)), (.allowed_merge_methods // empty)'
 ```
 
+## Step 3 — after Phase 2 PR 4 is merged and the first release run is green
+
+The first run of `release.yml` on `main` creates the three container packages
+(`paynudge-api`, `paynudge-worker`, `paynudge-web`) under the owner's account
+([ADR 0016](../adr/0016-release-pushes-the-scanned-image.md)). According to GitHub's
+documentation, a package that a workflow publishes with `GITHUB_TOKEN` is **linked to the
+repository automatically**, but a new package starts **private**. Decision D11: make them public,
+so the examiner (and the EC2 host in Phase 5) can pull them without a token.
+
+If the release run is red, do not do this step: the fix is a small follow-up pull request first.
+
+For each of the three packages (profile → **Packages** → `paynudge-<name>`):
+
+1. **Check the link.** The package page shows the repository `paynudge` near the top. If it shows
+   **Connect repository** instead, click it and choose `paynudge`.
+2. **Check Actions access.** **Package settings** → **Manage Actions access**: `paynudge` is
+   listed with the role **Admin** or **Write**. Without it, the next release cannot push a new
+   version.
+3. **Make it public.** **Package settings** → **Danger Zone** → **Change visibility** →
+   **Public**, type the package name, confirm. **This cannot be undone**: a public package cannot
+   be made private again. The images contain no secrets (runtime secrets come from the environment,
+   ADR 0003), and the repository that builds them is already public.
+4. Screenshot the package page showing **Public** and the single SHA tag:
+   `docs/evidence/p2/ghcr-paynudge-<name>.png`.
+
+Then save the release evidence (`docs/evidence/p2/pr4-release-evidence.md` lists the files):
+
+5. The run page of that release run, with the **Artifacts** section showing `sbom-paynudge-api`,
+   `sbom-paynudge-worker` and `sbom-paynudge-web` (P2-AC-03): `release-run-sbom-artifacts.png`.
+6. The tag list (P2-AC-05). The API needs the `read:packages` scope once
+   (`gh auth refresh --scopes read:packages`). Each command should print exactly one tag, the
+   40-character SHA of the merge commit, and no `latest`:
+
+   ```bash
+   for name in api worker web; do
+     echo "paynudge-$name:"
+     gh api "users/AbdullahSheikh8873/packages/container/paynudge-$name/versions" \
+       --jq '.[] | "  \(.name)  tags=\(.metadata.container.tags)"'
+   done | tee docs/evidence/p2/ghcr-tags.txt
+   git rev-parse origin/main
+   ```
+
+7. Check an anonymous pull works (after step 3): `docker logout ghcr.io`, then
+   `docker pull ghcr.io/abdullahsheikh8873/paynudge-api:$(git rev-parse origin/main)`.
+
 ## Later steps (added by the pull requests that need them)
 
-- After PR 4 (first release run): make the packages `paynudge-api`, `paynudge-web` and
-  `paynudge-worker` on GHCR public and link them to the repository.
 - PR 5: turn on Dependabot alerts and Dependabot security updates.
 
 ## Undo
