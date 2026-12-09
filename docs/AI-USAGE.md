@@ -379,8 +379,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   runbook, the first release run recorded in ADR 0016, the README, CLAUDE.md and
   `pr4-release-evidence.md` (honestly: the red path is still not demonstrated), and my four
   screenshots committed; no AWS; then open the PR and stop.
-- What I accepted: _pending (owner review)_
-- What I rejected or changed and why: _pending (owner review)_
+- What I accepted: PR 5 as built, including the Dependabot configuration (five entries, weekly,
+  minor and patch grouped per ecosystem with majors on their own, 7-day cooldown, labels and
+  Conventional Commit prefixes) and the held-back updates in ADR 0017; reviewed PR 5 (#15).
+- What I rejected or changed and why: nothing at review.
 - What I verified myself: all seven checks were green on the latest commit of PR 5 (#15); an
   earlier `pr` run (#9) was cancelled by the newer push (concurrency), not failed. `make
   check-pins` passed; `make scan-secrets` found no leaks in 192 commits; the two `git grep` checks
