@@ -381,7 +381,16 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   screenshots committed; no AWS; then open the PR and stop.
 - What I accepted: _pending (owner review)_
 - What I rejected or changed and why: _pending (owner review)_
-- What I verified myself: _pending (owner review)_
+- What I verified myself: all seven checks were green on the latest commit of PR 5 (#15); an
+  earlier `pr` run (#9) was cancelled by the newer push (concurrency), not failed. `make
+  check-pins` passed; `make scan-secrets` found no leaks in 192 commits; the two `git grep` checks
+  printed nothing (the only hits are comments in AI-USAGE and the PR 2 evidence describing the fake
+  key's shape, not keys); the `.env` filter in "Files changed" matched no files. Before the merge
+  I created the five labels (`dependencies`, `python`, `javascript`, `docker`,
+  `github-actions`) and turned on Dependabot alerts and Dependabot security updates
+  (`pr5-dependabot-settings.png`, runbook step 4). Still to check after the merge: the
+  Dependabot tab (each of the five entries runs, the `uv` entry in particular) and the release
+  run.
 - Design points the agent added beyond the prompt (for review): ADR 0017 for the Dependabot
   decisions; minor and patch grouped per ecosystem while a major comes alone (the prompt said one
   pull request per ecosystem; majors are kept apart so one breaking update cannot block the
