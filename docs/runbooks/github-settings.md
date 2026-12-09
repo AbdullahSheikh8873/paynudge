@@ -6,7 +6,7 @@ Take a screenshot after each change and save it in `docs/evidence/p2/`.
 
 Decided in the Phase 2 plan (D11, D12, D13; ADR 0014, ADR 0017).
 
-## Current values (read on 2026-12-09 after step 2; packages after step 3, 2026-12-10)
+## Current values (read on 2026-12-09 after step 2; packages after step 3 and Dependabot after step 4, 2026-12-10)
 
 | Setting | Value |
 |---|---|
@@ -15,16 +15,20 @@ Decided in the Phase 2 plan (D11, D12, D13; ADR 0014, ADR 0017).
 | Actions → General → Require actions pinned to a full-length commit SHA | **On** |
 | Actions → General → Fork pull request workflows | **Require approval for all external contributors** |
 | Code security → Secret scanning and push protection | On |
-| Advanced Security → Dependabot alerts and Dependabot security updates | Off (step 4 turns them on) |
-| Dependabot version updates | Enabled by `.github/dependabot.yml` once it is on `main` (Phase 2 PR 5); no setting needed |
-| Labels for Dependabot | Not created yet (step 4) |
+| Advanced Security → Dependency graph | On (automatic dependency submission: Disabled) |
+| Advanced Security → Dependabot alerts | **On** (step 4); auto-triage rules: 1 rule enabled (GitHub's default) |
+| Advanced Security → Malware alerts | Off (not part of step 4) |
+| Advanced Security → Dependabot security updates | **On** (step 4); grouped security updates **Off** |
+| Dependabot version updates | Enabled by `.github/dependabot.yml` once it is on `main` (Phase 2 PR 5); no setting needed. Before the merge the page offers "Create dependabot.yml" |
+| Labels for Dependabot | `dependencies`, `python`, `javascript`, `docker`, `github-actions` created (step 4) |
 | Actions secrets and variables | None (0 and 0) |
 | GHCR packages `paynudge-api`, `paynudge-worker`, `paynudge-web` | Linked to `paynudge`, **Public**, one tag each: the full SHA of the first release commit (step 3) |
 
 Evidence: `ruleset-step2.png` (and `ruleset-step1.png` before it), `actions-settings.png`. The
 step 2 check below printed `["rebase"]` and the seven check names on 2026-12-09. Step 3:
 `pr4-ghcr-paynudge-*.png`, `pr4-ghcr-tags.txt`, `pr4-release-run-artifacts.png`
-([pr4-release-evidence.md](../evidence/p2/pr4-release-evidence.md)).
+([pr4-release-evidence.md](../evidence/p2/pr4-release-evidence.md)). Step 4 (before merging
+PR 5): `pr5-dependabot-settings.png`; the five labels checked with `gh label list`.
 
 On 2026-12-07, before step 1: no required checks, no linear history, SHA pinning off.
 After step 1 (2026-12-09): `lint`, `test`, `build` required; merge, squash and rebase still
@@ -152,8 +156,8 @@ gh label create docker         --color 21ceff --description "Base images and Com
 gh label create github-actions --color 000000 --description "GitHub Actions"
 ```
 
-**Settings → Advanced Security** (left sidebar, section "Security"), in the **Dependabot** part
-of the page:
+**Settings → Advanced Security** (left sidebar, section "Security and quality"), in the
+**Dependabot** part of the page:
 
 1. **Dependency graph**: must be on (it is on by default for public repositories).
 2. **Dependabot alerts** → **Enable**. Alerts appear under **Security → Dependabot**, visible only
@@ -166,6 +170,12 @@ of the page:
 5. **Dependabot version updates**: shows **Enabled** (or a link to `dependabot.yml`) after the
    merge; nothing to click.
 6. Screenshot: `docs/evidence/p2/pr5-dependabot-settings.png`.
+
+The same part of the page also has **Malware alerts** (off) and **Dependabot auto-triage rules**
+(GitHub's default rule enabled). Step 4 leaves both as they are.
+
+Done on 2026-12-10, before merging PR 5: the five labels, items 1–4 and the screenshot. Item 5
+can only be seen after the merge.
 
 **After merging PR 5:** Insights → Dependency graph → **Dependabot** lists the five entries
 (`uv`, `npm`, `docker`, `docker-compose`, `github-actions`) with "Last checked" and any error.
