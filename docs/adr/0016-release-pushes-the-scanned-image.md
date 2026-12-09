@@ -1,7 +1,7 @@
 # 0016. The release workflow pushes the exact image it scanned
 
-- Status: Accepted (pending the first run on `main`)
-- Date: 2026-12-09 (Phase 2 PR 4)
+- Status: Accepted; the green path is confirmed by release run #1 on `main` (see "First run")
+- Date: 2026-12-09 (Phase 2 PR 4); first-run result added 2026-12-10 (Phase 2 PR 5)
 
 ## Context
 Spec Section 9.2 and Phase 2 task 2: after a merge to `main`, build the three runtime images, tag
@@ -86,17 +86,35 @@ image store:
 The configuration digest is the same in both cases, so that is what the script compares. Which
 store the hosted runner uses is not known until the first run. The script handles both.
 
+## First run (2026-12-09)
+Release run #1, after the merge of PR 4 (commit `8afecbe`), was **green in 2 min 41 s**: the
+three `scan` jobs and the three `push` jobs passed, and the run kept nine artifacts (three
+`sbom-paynudge-*`, three `reports-release-*`, three `image-paynudge-*`). It created the packages
+`paynudge-api`, `paynudge-worker` and `paynudge-web`, linked to the repository. The owner then made
+them **Public** (runbook step 3). Read anonymously from the registry afterwards, each package has
+exactly one tag, the full 40-character SHA of that commit, and no `latest`
+(`docs/evidence/p2/pr4-release-evidence.md`).
+
+This confirms what the pull request could not test: the GHCR login with the job's
+`GITHUB_TOKEN` and `packages: write`, the first creation of the packages, the artifact hand-off
+between the jobs, the push of the scanned tar with both digest checks passing, and the run time.
+
+**Not demonstrated:** the red path on `main`. No release has had a failing scan yet, so "a red
+scan stops every push" rests on `needs: scan`, on the tar being uploaded only after the gate and
+the SBOM passed, and on the local simulation. INC-001 (Phase 2 PR 6) demonstrates the red path on
+the pull-request side only.
+
 ## Consequences
-- **Untested until the first run on `main`:** a pull request cannot run this workflow. Checked
-  before merging: actionlint and `make check-pins`; the tag rule (dry run with good and bad tags);
-  the whole flow locally, as both jobs, against a throw-away registry on 127.0.0.1 (build, gate and
+- Before the first run, a pull request could not run this workflow. It was checked before merging
+  with actionlint and `make check-pins`, the tag rule (dry run with good and bad tags), and the
+  whole flow locally, as both jobs, against a throw-away registry on 127.0.0.1 (build, gate and
   SBOM with the full SHA, the push from the tar with the local image removed, the read-back, a tar
-  with the wrong image ID refused). Not checked: GHCR login and the `packages: write` token, the
-  first creation of the three packages, the artifact hand-off between jobs, the runner's image
-  store, and the run time. If the first run fails, the fix is a small follow-up pull request; there
-  is no push to `main` and nothing to roll back (nothing is deployed from GHCR in Phase 2).
+  with the wrong image ID refused). Run #1 then covered the rest (above). Which Docker image store
+  the hosted runner uses was not recorded; `push-image.sh` handles both.
+- **Every merge to `main` publishes three images**, including merges of documentation and of
+  Dependabot pull requests (ADR 0017). Old versions stay in GHCR; nothing prunes them in Phase 2.
 - A new package created by a workflow is linked to the repository automatically, but it starts
-  **private**. The owner makes the three packages public once (D11). This cannot be undone
+  **private**. The owner made the three packages public after run #1 (D11). This cannot be undone
   (`docs/runbooks/github-settings.md`, step 3).
 - GHCR tags can be overwritten. Re-running the `push` job for the same commit pushes the same
   image again (same digest), but nothing in GHCR stops a different image under the same tag.
