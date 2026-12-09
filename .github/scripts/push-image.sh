@@ -13,7 +13,8 @@
 #
 # Usage: push-image.sh [--dry-run] <dir> <name> <sha> <owner>
 #   --dry-run  check the arguments and print the image reference only (no Docker needed)
-# RELEASE_REGISTRY (default ghcr.io) exists only to test against a local registry.
+# RELEASE_REGISTRY (default ghcr.io) and RELEASE_REGISTRY_INSECURE=1 (plain HTTP) exist only to
+# test against a throw-away registry on 127.0.0.1; the workflow sets neither.
 set -euo pipefail
 
 dry_run=0
@@ -30,6 +31,10 @@ name="$2"
 sha="$3"
 owner="${4,,}"
 registry="${RELEASE_REGISTRY:-ghcr.io}"
+inspect_flags=(--verbose)
+if [[ ${RELEASE_REGISTRY_INSECURE:-0} == 1 ]]; then
+  inspect_flags+=(--insecure)
+fi
 
 fail() {
   echo "push-image: $*" >&2
@@ -71,7 +76,7 @@ docker push "$ref"
 
 # Read the manifest back from the registry. With Docker's containerd image store the tag can point
 # to an index (the image plus a build attestation); pick the linux/amd64 image from it.
-remote_config="$(docker manifest inspect --verbose "$ref" | jq -r '
+remote_config="$(docker manifest inspect "${inspect_flags[@]}" "$ref" | jq -r '
   [if type == "array" then .[] else . end
    | select((.Descriptor.platform.architecture // "amd64") == "amd64"
             and (.Descriptor.platform.os // "linux") == "linux")
