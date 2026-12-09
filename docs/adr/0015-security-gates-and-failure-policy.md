@@ -56,8 +56,9 @@ is lower: HIGH fails.
 
 The same reasoning applies to images, and more strongly: most findings are in the Debian base
 packages, and many are marked "affected" or "will not fix" by Debian. A CRITICAL with a Debian or
-upstream fix means the base image digest is out of date: move it to a newer digest (Dependabot
-proposes this from Phase 2 PR 5).
+upstream fix means the base image digest is out of date: move it to a newer digest (from Phase 2
+PR 5 Dependabot proposes a newer tag with its digest; a rebuild under the same tag is moved by
+hand, ADR 0017).
 
 ### How the images are scanned
 - `make image-tars` saves each image with `docker save` to `~/.cache/paynudge/images/<name>.tar`
