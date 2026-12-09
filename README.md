@@ -1,5 +1,8 @@
 # PayNudge
 
+[![pr](https://github.com/AbdullahSheikh8873/paynudge/actions/workflows/pr.yml/badge.svg?event=pull_request)](https://github.com/AbdullahSheikh8873/paynudge/actions/workflows/pr.yml)
+[![release](https://github.com/AbdullahSheikh8873/paynudge/actions/workflows/release.yml/badge.svg?branch=main&event=push)](https://github.com/AbdullahSheikh8873/paynudge/actions/workflows/release.yml?query=branch%3Amain)
+
 A small invoicing web application that reminds clients automatically until an invoice is paid,
 built to demonstrate production DevOps practice on AWS.
 
@@ -159,16 +162,40 @@ an image:
    its image ID. It logs in to GHCR with the run's own `GITHUB_TOKEN` and pushes one tag. Then it
    checks that GHCR holds the same image.
 
-Images: `ghcr.io/<owner>/paynudge-api`, `paynudge-worker` and `paynudge-web`, each tagged only
-with the commit SHA (never `latest`). To pull the image of a commit:
+Images: `ghcr.io/abdullahsheikh8873/paynudge-api`, `paynudge-worker` and `paynudge-web`, public
+packages linked to this repository, each tagged only with the full commit SHA (never `latest`).
+Anyone can pull them without logging in. To pull the image of a commit on `main`:
 
 ```bash
-docker pull ghcr.io/<owner>/paynudge-api:$(git rev-parse HEAD)
+docker pull ghcr.io/abdullahsheikh8873/paynudge-api:$(git rev-parse origin/main)
 ```
+
+First release: run #1 on 2026-12-09, for commit `8afecbe`, was green in 2 min 41 s (six jobs, nine
+artifacts: three SBOMs, three report sets, three image tars). Each package then held exactly one
+tag, that commit's full SHA. The red path, a failing scan that stops the push, has not run on
+`main` yet. Evidence: [docs/evidence/p2/pr4-release-evidence.md](docs/evidence/p2/pr4-release-evidence.md).
+
+**Every merge to `main` publishes three new images**, including merges of documentation and of
+Dependabot pull requests.
+
+The pull-request badge at the top shows the newest pull-request run on any branch (the `pr`
+workflow never runs on `main` itself); the release badge shows the newest release run on `main`.
 
 A pull request cannot run this workflow. Reproduce it locally with
 `make build scan-images sbom IMAGE_NAMES=api IMAGE_TAG=$(git rev-parse HEAD)`. From Phase 3 the
 push goes to Amazon ECR through the OIDC role instead of GHCR.
+
+## Dependency updates
+
+[`.github/dependabot.yml`](.github/dependabot.yml) asks Dependabot every Monday for updates of
+the Python packages (`apps/api`, uv), the npm packages (`apps/web`), the base images of the three
+Dockerfiles, the images in `deploy/local/docker-compose.yml`, and the GitHub Actions. Minor and
+patch updates come as one pull request per ecosystem; a major update comes on its own. A release
+must be 7 days old before it is proposed. Some updates are held back on purpose (Python stays on
+3.12, Node.js on 26, PostgreSQL on 19, uv is moved by hand); the reasons are in
+[ADR 0017](docs/adr/0017-dependency-updates-with-dependabot.md). Dependabot pull requests run the
+same seven checks as any other, without secrets, and are merged by hand with **Rebase and
+merge**: see [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md#handling-a-dependabot-pull-request).
 
 ## What this repository will contain
 
