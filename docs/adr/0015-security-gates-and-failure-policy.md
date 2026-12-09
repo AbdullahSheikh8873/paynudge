@@ -138,7 +138,9 @@ would close the gap; option b may be revisited at the end of Phase 2 if time is 
 - Grype's database is large: about 3.6 GB unpacked, and the first `make sbom` took about 4 minutes
   locally, most of it the download. It is not cached in CI yet: as for the build cache
   (ADR 0014), the pipeline duration is measured first (P2-AC-06), and a daily `actions/cache`
-  entry is added only if the median is too long.
+  entry is added only if the median is too long. On the runner it is much faster: the first run
+  of PR 3 took 2 min 00 s for the whole `build` job, Grype download included (2 min 05 s for the
+  pipeline).
 - `make sbom` needs about 4 GB in `~/.cache/grype` and about 260 MB in `~/.cache/paynudge/images`.
 - A newly published CVE can turn an unrelated pull request red; for the images this includes a
   CVE in a Debian base package.
