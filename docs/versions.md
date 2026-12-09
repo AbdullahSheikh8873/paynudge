@@ -51,10 +51,11 @@ comment together.
 
 | Item | Version | Pin | Used by | Added |
 |---|---|---|---|---|
-| Runner image | `ubuntu-24.04` | GitHub-hosted label (not `ubuntu-latest`) | `.github/workflows/pr.yml` | 2026-12-07 |
-| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` | `.github/workflows/pr.yml` | 2026-12-07 |
-| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `pr.yml` (scan reports) | 2026-12-09 |
-| `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | `pr.yml` (Trivy database: saved and restored in job `deps`; restored only, as `actions/cache/restore` at the same SHA, in job `build` since 2026-12-09, PR 3) | 2026-12-09 |
+| Runner image | `ubuntu-24.04` | GitHub-hosted label (not `ubuntu-latest`) | `.github/workflows/pr.yml`; `release.yml` since 2026-12-09 | 2026-12-07 |
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` | `.github/workflows/pr.yml`; `release.yml` (jobs `scan` and `push`) since 2026-12-09 | 2026-12-07 |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `pr.yml` (scan reports); `release.yml` (SBOMs, reports, image tars) since 2026-12-09 | 2026-12-09 |
+| `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | `pr.yml` (Trivy database: saved and restored in job `deps`; restored only, as `actions/cache/restore` at the same SHA, in job `build` since 2026-12-09, PR 3); `release.yml` job `scan` (restore only) | 2026-12-09 |
+| `actions/download-artifact` | v8.0.2 (latest release, 2026-10-07; fails on an artifact digest mismatch by default) | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | `release.yml` job `push` (the scanned image tar) | 2026-12-09 |
 
 ## CI tool images
 
@@ -68,6 +69,11 @@ Run by the Makefile with `docker run`, locally and in CI, pinned by the digest o
 | `hadolint/hadolint` | `v2.16.1` | `sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d` | `make scan-dockerfiles`, CI job `dockerfile` | 2026-12-09 |
 | `anchore/syft` | `v1.57.2` (latest release, 2026-11-16) | `sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a` | `make sbom` (SPDX JSON per image), CI job `build` | 2026-12-09 |
 | `anchore/grype` | `v0.122.1` (latest release, 2026-11-18; database schema 6) | `sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c` | `make sbom` (scan of each SBOM, report only), CI job `build` | 2026-12-09 |
+
+Local test only, never in a workflow or the stack: `registry:3`
+(`sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469`, Docker's official
+registry image, pulled 2026-12-09). It was the throw-away registry on 127.0.0.1 for the local
+simulation of the release push (`docs/evidence/p2/pr4-release-simulation.sh`).
 
 Trivy also downloads its vulnerability database (`mirror.gcr.io/aquasec/trivy-db:2`) and check
 bundle (`mirror.gcr.io/aquasec/trivy-checks:2`) at scan time, and Grype its own database (schema
