@@ -332,9 +332,17 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   full git SHA only, `packages: write` on the push job only, `GITHUB_TOKEN` login, concurrency
   without cancelling, every action pinned to a SHA that was looked up; validate locally what a pull
   request cannot run, say what stays untested, update the docs; then open the PR and stop.
-- What I accepted: (to be filled in after my review of PR 4)
-- What I rejected and why: (to be filled in after my review of PR 4)
-- What I verified myself: (to be filled in after my review of PR 4 and the first release run)
+- What I accepted: PR 4 as it implements the release workflow with the design points below
+  (ADR 0016: a `scan` job per image with the same Make targets, a `push` job with
+  `packages: write` that pushes the scanned tar, full-SHA tags only); reviewed PR 4 (#14).
+- What I rejected and why: nothing at review.
+- What I verified myself: all seven checks were green on PR 4 (first run 2 min 23 s from start to
+  finish; `build` 2 min 19 s); `make build`, `make scan-images` and `make sbom` passed on my
+  machine; the two `git grep` checks printed nothing (the only hit is the old PR 2 evidence comment
+  that describes the fake key's shape, "AKIA plus 16 random characters", not a key); `gitleaks`
+  found no leaks; the `.env` filter in "Files changed" matched no files. Still to check after the
+  merge: the first release run on `main` and the GHCR packages (runbook step 3,
+  `docs/evidence/p2/pr4-release-evidence.md`).
 - Design points the agent added beyond the prompt (for review): ADR 0016 instead of only extending
   ADR 0015, because the release design (two jobs, tar hand-off, two digest checks) has its own
   options and trade-offs; two jobs per image (`scan` without and `push` with `packages: write`),
