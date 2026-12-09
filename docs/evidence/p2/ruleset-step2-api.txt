@@ -1,0 +1,16 @@
+# Runbook step 2 check (docs/runbooks/github-settings.md), read-only, 2026-12-09, WSL Ubuntu, gh 2.45.0
+# Screenshot of the same ruleset: ruleset-step2.png
+
+$ gh api repos/AbdullahSheikh8873/paynudge/rulesets --jq '.[].id' \
+  | xargs -I{} gh api repos/AbdullahSheikh8873/paynudge/rulesets/{} \
+    --jq '.rules[] | select(.type=="required_status_checks" or .type=="pull_request") | .parameters | (.required_status_checks // [] | map(.context)), (.allowed_merge_methods // empty)'
+[]
+["rebase"]
+["lint","test","build","secrets","dockerfile","deps","iac"]
+
+$ gh api repos/AbdullahSheikh8873/paynudge/rulesets --jq '.[].id' \
+  | xargs -I{} gh api repos/AbdullahSheikh8873/paynudge/rulesets/{} --jq '[.name, .enforcement, (.rules | map(.type))]'
+["protect-main","active",["deletion","non_fast_forward","pull_request","required_linear_history","required_status_checks"]]
+
+$ gh api repos/AbdullahSheikh8873/paynudge/actions/permissions
+{"enabled":true,"allowed_actions":"all","sha_pinning_required":true}
