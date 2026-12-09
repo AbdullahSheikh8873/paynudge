@@ -300,9 +300,14 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   image saved with `docker save`, then Trivy image as the gate, Syft SPDX JSON, Grype report
   only), the PR `build` job scanning the images it built (gap G1), the ADR updates, and commit my
   `ruleset-step2.png`; nothing that needs AWS credentials; then open the PR and stop.
-- What I accepted: (to be filled in after my review of PR 3)
-- What I rejected and why: (to be filled in after my review of PR 3)
-- What I verified myself: (to be filled in after my review of PR 3)
+- What I accepted: PR 3 as it implements the plan for gap G1 and decision G5 (Trivy image as the
+  gate on saved image tars, Syft SPDX JSON per image, Grype report only) with the design points
+  below; reviewed PR 3 (#13).
+- What I rejected and why: nothing at review.
+- What I verified myself: all seven checks were green on PR 3 (first run 2 min 05 s from start to
+  finish; `build`, now with the image scan and SBOMs, 2 min 00 s); `make build`, `make
+  scan-images` and `make sbom` passed on my machine; the two `git grep` checks printed nothing;
+  `gitleaks` found no leaks; the `.env` filter in "Files changed" matched no files.
 - Design points the agent added beyond the plan (for review): Syft 1.57.2 and Grype 0.122.1
   (latest releases) pinned by digest; the image tars live in `~/.cache/paynudge/images`, outside
   the repository, so the source scans never walk 260 MB files; a tar is saved again only when the
