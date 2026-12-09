@@ -35,9 +35,13 @@ TRIVY_CONFIG = $(TRIVY) config $(TRIVY_FLAGS) --quiet
 
 # ---- Image scans and SBOMs (ADR 0015). `make build` creates paynudge-<name>:<IMAGE_TAG>; each image
 # is saved as a tar file (about 260 MB, outside the repository) that the scanners read through a
-# read-only mount, so no scanner gets the Docker socket.
+# read-only mount, so no scanner gets the Docker socket. The release workflow works on one image
+# per job: `make build scan-images sbom IMAGE_NAMES=api IMAGE_TAG=<full git SHA>` (ADR 0016).
 IMAGE_NAMES := api worker web
 IMAGE_TAG ?= local
+# The Compose service that builds each image: the api image is built by the one-shot `migrations`
+# service (the `api` service only runs it).
+BUILD_SERVICES = $(patsubst api,migrations,$(IMAGE_NAMES))
 IMAGES_DIR ?= $(HOME)/.cache/paynudge/images
 GRYPE_CACHE ?= $(HOME)/.cache/grype
 IMAGE_SCAN_RUN = $(SCAN_RUN) --volume "$(IMAGES_DIR):/images:ro"
@@ -98,8 +102,8 @@ check-pins: ## Fail if an action is not pinned to a commit SHA or a workflow lac
 config: env ## Validate the compose file
 	$(COMPOSE) --profile test --profile tools config --quiet && echo "compose config: OK"
 
-build: env ## Build the api, worker and web runtime images from the compose file (no push)
-	$(COMPOSE) build migrations worker web
+build: env ## Build the api, worker and web runtime images as paynudge-<name>:<IMAGE_TAG> (no push)
+	IMAGE_TAG="$(IMAGE_TAG)" $(COMPOSE) build $(BUILD_SERVICES)
 
 scan: scan-secrets scan-deps scan-config scan-dockerfiles ## All source scans, as in CI: Gitleaks, Trivy fs, Trivy config, Hadolint (reports in reports/)
 	@echo "scan: OK (reports in $(REPORTS)/)"
