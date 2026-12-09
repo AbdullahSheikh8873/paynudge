@@ -6,11 +6,11 @@ Take a screenshot after each change and save it in `docs/evidence/p2/`.
 
 Decided in the Phase 2 plan (D11, D12, D13; ADR 0014).
 
-## Current values (read on 2026-12-09, after step 1)
+## Current values (read on 2026-12-09, after step 2)
 
 | Setting | Value |
 |---|---|
-| Ruleset `protect-main` (target: default branch) | Active; restrict deletions; block force pushes; require a pull request (0 approvals); **require linear history**; **required checks `lint`, `test`, `build` (source GitHub Actions)**; "require branches up to date" off; no bypass list. Allowed merge methods still **merge, squash, rebase** (step 1.4 not yet applied) |
+| Ruleset `protect-main` (target: default branch) | Active; restrict deletions; block force pushes; require a pull request (0 approvals); **require linear history**; **required checks `lint`, `test`, `build`, `secrets`, `dockerfile`, `deps`, `iac` (source GitHub Actions)**; "require branches up to date" off; no bypass list. Allowed merge methods: **rebase** only |
 | Actions → General → Workflow permissions | Read repository contents (`read`); Actions may not approve pull requests |
 | Actions → General → Require actions pinned to a full-length commit SHA | **On** |
 | Actions → General → Fork pull request workflows | **Require approval for all external contributors** |
@@ -18,13 +18,14 @@ Decided in the Phase 2 plan (D11, D12, D13; ADR 0014).
 | Code security → Dependabot alerts and security updates | Off |
 | Actions secrets and variables | None (0 and 0) |
 
-Evidence: `ruleset-step1.png`, `actions-settings.png`.
+Evidence: `ruleset-step2.png` (and `ruleset-step1.png` before it), `actions-settings.png`. The
+step 2 check below printed `["rebase"]` and the seven check names on 2026-12-09.
 
 On 2026-12-07, before step 1: no required checks, no linear history, SHA pinning off.
+After step 1 (2026-12-09): `lint`, `test`, `build` required; merge, squash and rebase still
+allowed. Step 1 item 4 (rebase only) was done together with step 2.
 
-Open item from step 1: item 4 (rebase only). Linear history already blocks merge commits, but
-"Squash and merge" is still offered; untick **Merge commit** and **Squash** under "Allowed merge
-methods" in the ruleset so that rebase is the only method.
+Phase 2 PR 3 adds the image scan to the existing `build` job, so it needs no settings change.
 
 ## Step 1 — after Phase 2 PR 1 has run once
 
