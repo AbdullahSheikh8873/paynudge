@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P2 — CI and DevSecOps — PRs 1–5 (#11–#15) merged; the Gitleaks drill PR 6a (#16) closed and its branch deleted. PR 6b (#17) open, awaiting owner review (five screenshots committed): `drill/p2-inc-001-vulnerable-base-image`, INC-001 — `d03a051` moved the worker to `python:3.12.11-slim-trixie` (red: `build` failed on 6 fixable CRITICAL, run 48434702978), `0ddba99` moved it back to `3.12.16-slim-trixie` (7/7 green, run 48438862884), then the incident report, drill log and evidence. Every merge to `main` publishes three images.
-- **Last completed acceptance criterion:** P2-AC-02 passes on PR #17 (red then green, `docs/incidents/INC-001-vulnerable-base-image.md`); P2-AC-07 passes (report complete with five `pr6b-*.png` red and green screenshots). P2-AC-03, -04, -05 pass (`pr4-release-evidence.md`). P2-AC-01 shown by PR 6a (its screenshots not committed yet). The first green `secrets` check on a pull request after 6a is run 48434702978. P2-AC-06 still open; the release red path is not demonstrated
-- **Next task:** owner fills the AI-USAGE PR 6b fields, reviews and merges PR 6b (#17, Rebase and merge); then P2-AC-06 (median PR duration) and the Phase 2 acceptance document
+- **Current phase:** P2 — CI and DevSecOps — finished once PR 7 is merged. PRs 1–5 (#11–#15) and 6b (#17) merged; the Gitleaks drill PR 6a (#16) closed unmerged, its branch deleted. PR 7 (branch `docs/p2-evidence-acceptance`, evidence, acceptance table and cleanup, docs only) open, awaiting owner review. Release runs #1–#3 green; every merge to `main` publishes three images. No Dependabot PR opened yet.
+- **Last completed acceptance criterion:** all seven, P2-AC-01 to P2-AC-07, pass with evidence in `docs/evidence/p2/phase2-acceptance.md`; P2-AC-06: median PR pipeline 2 min 05 s over 15 runs (`pr7-pr-run-times.txt`). Known gaps listed there (manual scanner/hook/digest updates, 51–56 HIGH in Debian base images, release red path not demonstrated, `33f1c74` reachable via `refs/pull/16/head`)
+- **Next task:** owner fills the AI-USAGE PR 7 fields, reviews and merges PR 7 (Rebase and merge); then Phase 3 — AWS infrastructure with Terraform (read the Phase 3 spec, propose a plan, wait for approval; never `terraform apply`)
 
 ---
 
