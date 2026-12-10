@@ -101,8 +101,10 @@ between the jobs, the push of the scanned tar with both digest checks passing, a
 
 **Not demonstrated:** the red path on `main`. No release has had a failing scan yet, so "a red
 scan stops every push" rests on `needs: scan`, on the tar being uploaded only after the gate and
-the SBOM passed, and on the local simulation. INC-001 (Phase 2 PR 6) demonstrates the red path on
-the pull-request side only.
+the SBOM passed, and on the local simulation. INC-001 (Phase 2 PR 6b, #17,
+[`docs/incidents/INC-001-vulnerable-base-image.md`](../incidents/INC-001-vulnerable-base-image.md))
+demonstrated the red path on the pull-request side only: the same `make scan-images` gate failed
+the `build` check for an old worker base image, and the red commit never reached `main`.
 
 ## Consequences
 - Before the first run, a pull request could not run this workflow. It was checked before merging

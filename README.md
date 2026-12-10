@@ -139,7 +139,10 @@ Docker socket. The first `make sbom` downloads Grype's database (about 3.6 GB un
 minutes). Each CI job also puts its report in the job summary and uploads `reports/` as an
 artifact for 14 days (the `build` job's artifact includes the three SBOMs). The failure policy,
 how to fix or accept a finding, and what is not covered (Docker Compose files) are in
-[ADR 0015](docs/adr/0015-security-gates-and-failure-policy.md).
+[ADR 0015](docs/adr/0015-security-gates-and-failure-policy.md). The drill
+[INC-001](docs/incidents/INC-001-vulnerable-base-image.md) shows the image gate at work: a pull
+request that moved the worker to an old base image was blocked by the `build` check, and the fix
+passed.
 
 The workflow token can only read the repository, and no AWS credentials exist in GitHub.
 Repository settings that are not in code are listed in
