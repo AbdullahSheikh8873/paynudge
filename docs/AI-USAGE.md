@@ -415,3 +415,31 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   the `uv` entry and `required-version`, and digest refreshes under an unchanged tag (treated as
   not covered); corrected ADR 0015, which said Dependabot would move base-image digests in
   general.
+
+## 2026-12-10 — Phase 2 PR 6b (INC-001 vulnerable base image drill)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: after PRs 1–5 were merged and the Gitleaks drill (PR 6a) finished, run the
+  INC-001 drill on one branch (`drill/p2-inc-001-vulnerable-base-image`): pick the smallest
+  Dockerfile, pin an old but real base image by digest that the repository's own Trivy gate
+  fails on (a CRITICAL with a fix), commit it alone, open one PR and stop for my red screenshots;
+  then the fix to a current digest with the local checks, the incident report in the spec's
+  format with a drill log and the evidence table, `versions.md` and the affected ADR and README
+  lines; no `.trivyignore` entry, no AWS, never merge.
+- What I accepted: (owner, to fill in)
+- What I rejected or changed and why: (owner, to fill in)
+- What I verified myself: (owner, to fill in)
+- Design points the agent added beyond the prompt (for review): the worker Dockerfile was chosen
+  because it has no `test` or `check` stage, so `make test` and `make lint` do not depend on it;
+  both of its `python` stages were changed so the virtual environment is built and run on the
+  same Python; the drill image is `python:3.12.11-slim-trixie`, the same Python minor and Debian
+  release as the current pin, so the only fault is a stale digest (the October 2023 bookworm image
+  of PR 3 was kept as a fallback and not needed); before the push the whole `build` job was run
+  locally on all three images to make sure only the worker would fail; Trivy's database download
+  timed out twice on the local connection, so it was refreshed once with the same pinned image and
+  `--timeout 20m` without changing the Makefile; the fix is the digest `main` already uses, after
+  checking that `python:3.12-slim-trixie` still points to it; the incident timeline separates the
+  gate's failure (1 min 18 s after the PR opened) from the red check (2 min 37 s, because the SBOM
+  steps run after a failed gate), and the time to recovery separates the screenshot hold from the
+  hands-on fix; the evidence files leave out `docker run` lines and home paths; `versions.md`
+  records the drill image as never used on `main`.
