@@ -136,12 +136,12 @@ The HIGH findings are reported, not blocking (ADR 0015); they are the same as on
   Dependabot covers new tags, not rebuilds under the same tag.
 
 ## Evidence
-Files in [`docs/evidence/p2/`](../evidence/p2/); the screenshots are added by the owner.
+Files in [`docs/evidence/p2/`](../evidence/p2/); the screenshots were taken by the owner.
 
 | Criterion | Evidence | Result |
 |---|---|---|
-| P2-AC-02: a PR with a vulnerable base image is blocked by Trivy | `pr6b-red-checks.png` (to come), `pr6b-red-trivy-log.png` (to come), `pr6b-ci-red-trivy-step.txt` (run 48434702978), `pr6b-local-red-gate.txt`, `pr6b-drill-log.md` | **Pass**: required check `build` red on `d03a051`, merge blocked |
-| P2-AC-02: the patched version passes | `pr6b-green-checks.png` (to come), `pr6b-make-lint-test-build.txt`; run 48438862884 | **Pass**: all seven checks green on `0ddba99` |
-| P2-AC-07: this report, with red and green screenshots | This file; the three screenshots above | Complete when the screenshots are added |
+| P2-AC-02: a PR with a vulnerable base image is blocked by Trivy | `pr6b-red-checks.png` (1 failing, 6 successful; `build` required and failing), `pr6b-red-trivy-log.png` (worker `CRITICAL: 6`), `pr6b-red-trivy-log-2.png` (`trivy image: FAILED for worker`, exit code 2), `pr6b-ci-red-trivy-step.txt` (run 48434702978), `pr6b-local-red-gate.txt`, `pr6b-drill-log.md` | **Pass**: required check `build` red on `d03a051`, merge blocked |
+| P2-AC-02: the patched version passes | `pr6b-green-checks.png` (7 successful checks, Rebase and merge enabled), `pr6b-green-pr-list.png` (PR #17, 7/7), `pr6b-make-lint-test-build.txt`; runs 48438862884 (`0ddba99`) and 48440168642 (head `fb62e5e`, the run the screenshots show) | **Pass**: all seven checks green from `0ddba99` on |
+| P2-AC-07: this report, with red and green screenshots | This file; the five screenshots above | **Pass** |
 
 Exact commands, digests and times: [pr6b-drill-log.md](../evidence/p2/pr6b-drill-log.md).
