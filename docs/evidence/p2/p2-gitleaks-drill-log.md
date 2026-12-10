@@ -1,7 +1,8 @@
 # Drill log: Gitleaks blocks a fake AWS access key (Phase 2 PR 6a, P2-AC-01)
 
-Kept off-branch; committed in Phase 2 PR 7 as `docs/evidence/p2/p2-gitleaks-drill-log.md`
-together with the files listed under "Evidence files".
+Written off-branch during the drill (the drill branch carried only the fake key); committed in
+Phase 2 PR 7 as `docs/evidence/p2/p2-gitleaks-drill-log.md` together with the files listed under
+"Evidence files". PKT is Asia/Karachi, UTC+5.
 
 ## Setup
 
@@ -46,10 +47,20 @@ printf 'aws_access_key_id = %s\n' "$KEY" >> drill-p2-gitleaks-fake-aws-key.txt
 | 5 | `git push -u origin drill/p2-gitleaks` | **accepted**: GitHub push protection did not block it (exit 0) |
 | 6 | `gh pr create --base main --head drill/p2-gitleaks --title "drill: fake AWS key must fail the secrets check (do not merge)" --body-file pr-body.md` | PR #16 opened 22:43:55Z |
 | 7 | CI `pr.yml` on PR #16, job `secrets` (run 48423321003) | **failure** in 18 s (22:44:03Z to 22:44:21Z). Step 3 "Gitleaks on the commits of this pull request": failure, 1 commit scanned, `leaks found: 1`, `aws-access-token`. Step 4 "Gitleaks on the full history": failure, 151 commits scanned, `leaks found: 1`. Reports added to the summary and uploaded. Public job log: key occurrences **0**, `REDACTED` 4 times. Other checks at 22:44:39Z: `lint`, `dockerfile`, `deps`, `iac` pass; `build`, `test` still running. `secrets` is required, so the merge is blocked: **P2-AC-01 pass** |
-| 8 | Screenshots taken by the owner | `pr6a-drill-checks.png`, `pr6a-drill-secrets-log.png`, `pr6a-drill-secrets-log-2.png` in `docs/evidence/p2/`; the Email, Fingerprint and Link lines are cropped out. Time not recorded |
+| 8 | Screenshots taken by the owner | `pr6a-drill-checks.png`, `pr6a-drill-secrets-log.png`, `pr6a-drill-secrets-log-2.png` in `docs/evidence/p2/`; the Email, Fingerprint and Link lines are cropped out. Taken on 2026-12-10 between about 03:53 and 04:02 PKT (about 22:53Z to 23:02Z, 2026-12-09), while PR #16 was still open |
 | 9 | PR #16 closed without merging | about 04:05 PKT, 2026-12-10 (about 23:05Z, 2026-12-09) |
 | 10 | Branch `drill/p2-gitleaks` deleted | on GitHub about 04:06 PKT, 2026-12-10 (about 23:06Z, 2026-12-09); locally with `git branch -D drill/p2-gitleaks` and `git fetch --prune` |
-| 11 | `make scan-secrets` after the deletion | about 04:07 PKT, 2026-12-10 (about 23:07Z, 2026-12-09): 213 commits scanned, no leaks found (214 before, with the drill commit). The `secrets` check on the next pull request in CI is not recorded here |
+| 11 | `make scan-secrets` after the deletion | about 04:07 PKT, 2026-12-10 (about 23:07Z, 2026-12-09): 213 commits scanned, no leaks found (214 before, with the drill commit) |
+| 12 | Next `pr` run on a pull request in CI | run 48434702978 (PR #17, INC-001 drill, 23:53:27Z): `secrets` **success** in 7 s (23:53:31Z to 23:53:38Z). See below |
+
+## The first green `secrets` check after the drill
+
+Run 48434702978 (PR #17, `pr` run #14) was the first green `secrets` check on a pull request after
+the drill branch was deleted. It is the next `pr` run after the drill run 48423321003 (`pr` run #13):
+no `pr` run started between the deletion (about 23:06Z) and 23:53:27Z
+(`pr7-pr-run-times.txt`, section 2). The same run is red on `build` on purpose (INC-001, P2-AC-02);
+its `secrets` job passed in 7 s. So the CI full-history scan turned green again once the branch was
+gone, as described under "What remains after the branch is deleted".
 
 ## Why push protection let it through
 
