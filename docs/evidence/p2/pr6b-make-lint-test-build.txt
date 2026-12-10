@@ -1,0 +1,1482 @@
+# Phase 2 PR 6b (INC-001): local checks after the fix, WSL Ubuntu, 2026-12-10 05:14-05:19 PKT
+# Worker Dockerfile back to python:3.12.16-slim-trixie; committed afterwards as 0ddba99.
+# make lint, make test, make down, make build, make scan-images (Trivy 0.77.0, database of
+# 2026-12-09T19:19Z). The docker run command lines are left out; home paths written as ~.
+
+# docker 29.1.3, compose 2.40.3+ds1-0ubuntu1~24.04.1
+12:FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS build
+30:FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
+
+$ make lint   # started 05:14:22 PKT
+check-pins: OK (2 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+actionlint: OK
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps api-test sh -c 'ruff check . && ruff format --check .'
+ Network paynudge_default  Creating
+ Network paynudge_default  Created
+time="2026-12-10T05:14:24+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [api-test internal] load build definition from Dockerfile
+#1 transferring dockerfile: 30B 0.1s
+#1 transferring dockerfile: 2.56kB 0.2s done
+#1 DONE 0.2s
+
+#2 [api-test internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.1s
+
+#3 [api-test internal] load metadata for ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#3 DONE 0.1s
+
+#4 [api-test internal] load .dockerignore
+#4 transferring context: 253B 0.1s done
+#4 DONE 0.1s
+
+#5 [api-test internal] load build context
+#5 ...
+
+#6 [api-test build 1/7] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#6 DONE 0.1s
+
+#7 [api-test uv 1/1] FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#7 resolve ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb 0.1s done
+#7 DONE 0.1s
+
+#5 [api-test internal] load build context
+#5 transferring context: 146.13kB 1.7s done
+#5 DONE 1.7s
+
+#8 [api-test build 3/7] WORKDIR /src
+#8 CACHED
+
+#9 [api-test build 6/7] COPY src ./src
+#9 CACHED
+
+#10 [api-test build 4/7] COPY pyproject.toml uv.lock README.md ./
+#10 CACHED
+
+#11 [api-test test 1/4] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked
+#11 CACHED
+
+#12 [api-test test 3/4] COPY alembic ./alembic
+#12 CACHED
+
+#13 [api-test build 5/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-install-project
+#13 CACHED
+
+#14 [api-test build 2/7] COPY --from=uv /uv /usr/local/bin/uv
+#14 CACHED
+
+#15 [api-test build 7/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-editable
+#15 CACHED
+
+#16 [api-test test 2/4] COPY alembic.ini ./
+#16 CACHED
+
+#17 [api-test test 4/4] COPY tests ./tests
+#17 CACHED
+
+#18 [api-test] exporting to image
+#18 exporting layers 0.0s done
+#18 exporting manifest sha256:9ea8349d7c18f07ee03c7a6c4ac8c7d20d014c9002d50166065fa23bc706d9f7 done
+#18 exporting config sha256:1e1749c3124f6bdbc32e30793fb54df3620ff9ae323bafb74b1575eb7d97bd51 done
+#18 exporting attestation manifest sha256:80484b398fffc0b819627a0eb2159508949d4ceb7365d73e4103ecb9a4266dc2 0.1s done
+#18 exporting manifest list sha256:d250c980ce909874e65418886c5d3f38672abb9dc97de8fcecc7bec2aafc8644
+#18 exporting manifest list sha256:d250c980ce909874e65418886c5d3f38672abb9dc97de8fcecc7bec2aafc8644 0.0s done
+#18 naming to docker.io/library/paynudge-api:test done
+#18 unpacking to docker.io/library/paynudge-api:test 0.1s done
+#18 DONE 0.4s
+
+#19 [api-test] resolving provenance for metadata file
+#19 DONE 0.0s
+All checks passed!
+71 files already formatted
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm run lint
+time="2026-12-10T05:14:31+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [web-check internal] load build definition from Dockerfile
+#1 DONE 0.0s
+
+#1 [web-check internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.34kB 0.1s done
+#1 DONE 0.1s
+
+#2 [web-check internal] load metadata for docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#2 ...
+
+#3 [web-check context api] load .dockerignore
+#3 transferring api: 253B 0.1s done
+#3 DONE 0.1s
+
+#2 [web-check internal] load metadata for docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#2 DONE 2.2s
+
+#4 [web-check internal] load .dockerignore
+#4 transferring context: 229B 0.1s done
+#4 DONE 0.2s
+
+#5 [web-check context api] load from client
+#5 DONE 0.0s
+
+#6 [web-check internal] load build context
+#6 ...
+
+#7 [web-check deps 1/4] FROM docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#7 resolve docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 0.1s done
+#7 DONE 0.1s
+
+#6 [web-check internal] load build context
+#6 ...
+
+#5 [web-check context api] load from client
+#5 transferring api: 103B 0.6s done
+#5 DONE 0.6s
+
+#6 [web-check internal] load build context
+#6 transferring context: 3.26kB 2.0s done
+#6 DONE 2.0s
+
+#8 [web-check deps 2/4] WORKDIR /src
+#8 CACHED
+
+#9 [web-check deps 3/4] COPY package.json package-lock.json ./
+#9 CACHED
+
+#10 [web-check deps 4/4] RUN --mount=type=cache,target=/root/.npm     npm ci --ignore-scripts --no-audit --no-fund
+#10 CACHED
+
+#11 [web-check check 1/2] COPY --from=api src/paynudge/currencies.py /api/currencies.py
+#11 CACHED
+
+#12 [web-check check 2/2] COPY . .
+#12 CACHED
+
+#13 [web-check] exporting to image
+#13 exporting layers 0.0s done
+#13 exporting manifest sha256:ed5260bf547a25d07d7e3184b0fedf479728a9bba3d91bbc2800380b7e7be71a done
+#13 exporting config sha256:8ec004e2bee9c91c56b63793c9c69896ae14ba5ece4752bb3a3c41980adb5cad done
+#13 exporting attestation manifest sha256:73f1c21353daea1d69c6cb87588666deb4a714ac11c195d612ee8636f2b47e04 0.1s done
+#13 exporting manifest list sha256:dfaa9f9ec716da6f9368a305bf7c7f9d96a08bfe2ea517db8b0eefd5cfa48b77
+#13 exporting manifest list sha256:dfaa9f9ec716da6f9368a305bf7c7f9d96a08bfe2ea517db8b0eefd5cfa48b77 0.0s done
+#13 naming to docker.io/library/paynudge-web:check done
+#13 unpacking to docker.io/library/paynudge-web:check 0.0s done
+#13 DONE 0.3s
+
+#14 [web-check] resolving provenance for metadata file
+#14 DONE 0.0s
+
+> paynudge-web@0.1.0 lint
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+
+Generating route types...
+✓ Types generated successfully
+# exit=0, finished 05:14:59 PKT
+
+$ make test   # started 05:14:59 PKT
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build api-test
+ Container paynudge-mailpit-1  Creating
+ Container paynudge-postgres-1  Creating
+ Container paynudge-redis-1  Creating
+ Container paynudge-mailpit-1  Created
+ Container paynudge-redis-1  Created
+ Container paynudge-postgres-1  Created
+ Container paynudge-redis-1  Starting
+ Container paynudge-mailpit-1  Starting
+ Container paynudge-postgres-1  Starting
+ Container paynudge-mailpit-1  Started
+ Container paynudge-redis-1  Started
+ Container paynudge-postgres-1  Started
+time="2026-12-10T05:15:01+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [api-test internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.56kB 0.1s done
+#1 DONE 0.1s
+
+#2 [api-test internal] load metadata for ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#2 DONE 0.1s
+
+#3 [api-test internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#3 DONE 0.1s
+
+#4 [api-test internal] load .dockerignore
+#4 transferring context: 33B 0.0s
+#4 transferring context: 253B 0.1s done
+#4 DONE 0.1s
+
+#5 [api-test internal] load build context
+#5 ...
+
+#6 [api-test uv 1/1] FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#6 resolve ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb 0.1s done
+#6 DONE 0.1s
+
+#7 [api-test build 1/7] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#7 DONE 0.1s
+
+#5 [api-test internal] load build context
+#5 transferring context: 3.70kB 1.9s done
+#5 DONE 2.0s
+
+#8 [api-test test 3/4] COPY alembic ./alembic
+#8 CACHED
+
+#9 [api-test build 2/7] COPY --from=uv /uv /usr/local/bin/uv
+#9 CACHED
+
+#10 [api-test build 6/7] COPY src ./src
+#10 CACHED
+
+#11 [api-test build 7/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-editable
+#11 CACHED
+
+#12 [api-test test 2/4] COPY alembic.ini ./
+#12 CACHED
+
+#13 [api-test build 3/7] WORKDIR /src
+#13 CACHED
+
+#14 [api-test build 4/7] COPY pyproject.toml uv.lock README.md ./
+#14 CACHED
+
+#15 [api-test build 5/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-install-project
+#15 CACHED
+
+#16 [api-test test 1/4] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked
+#16 CACHED
+
+#17 [api-test test 4/4] COPY tests ./tests
+#17 CACHED
+
+#18 [api-test] exporting to image
+#18 exporting layers 0.0s done
+#18 exporting manifest sha256:9ea8349d7c18f07ee03c7a6c4ac8c7d20d014c9002d50166065fa23bc706d9f7 done
+#18 exporting config sha256:1e1749c3124f6bdbc32e30793fb54df3620ff9ae323bafb74b1575eb7d97bd51 done
+#18 exporting attestation manifest sha256:5577c7848c6094d7e0f1144cb28595baba474cc37b907de666b7cf205eceaa02
+#18 exporting attestation manifest sha256:5577c7848c6094d7e0f1144cb28595baba474cc37b907de666b7cf205eceaa02 0.1s done
+#18 exporting manifest list sha256:1910a13b9cd3188364de581646e986e1b6142f61070e5c26aa32bc4f8e4178b1 0.0s done
+#18 naming to docker.io/library/paynudge-api:test
+#18 naming to docker.io/library/paynudge-api:test done
+#18 unpacking to docker.io/library/paynudge-api:test 0.1s done
+#18 DONE 0.4s
+
+#19 [api-test] resolving provenance for metadata file
+#19 DONE 0.0s
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0
+rootdir: /src
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, cov-7.1.0
+collected 288 items
+
+tests/test_auth.py .................................                     [ 11%]
+tests/test_client_address.py ...............                             [ 16%]
+tests/test_clients.py ...........................                        [ 26%]
+tests/test_config.py ....                                                [ 27%]
+tests/test_dashboard.py ...                                              [ 28%]
+tests/test_health.py ......                                              [ 30%]
+tests/test_heartbeat.py ..                                               [ 31%]
+tests/test_invoice_actions.py ..........................                 [ 40%]
+tests/test_invoice_status.py ..................                          [ 46%]
+tests/test_invoices.py ................................................. [ 63%]
+..                                                                       [ 64%]
+tests/test_lifecycle.py ...                                              [ 65%]
+tests/test_logging.py ............                                       [ 69%]
+tests/test_mailer.py ......                                              [ 71%]
+tests/test_metrics.py ..                                                 [ 72%]
+tests/test_migrations.py ..                                              [ 72%]
+tests/test_money.py ......................                               [ 80%]
+tests/test_public.py ......                                              [ 82%]
+tests/test_reminders.py .......                                          [ 85%]
+tests/test_scheduler.py ....................                             [ 92%]
+tests/test_seed.py ...                                                   [ 93%]
+tests/test_worker.py ....................                                [100%]
+
+=============================== warnings summary ===============================
+../opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /opt/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.16-final-0 _______________
+
+Name                                         Stmts   Miss  Cover   Missing
+--------------------------------------------------------------------------
+src/paynudge/__init__.py                         1      0   100%
+src/paynudge/api/__init__.py                     0      0   100%
+src/paynudge/api/app.py                         43      0   100%
+src/paynudge/api/deps.py                        33      1    97%   29
+src/paynudge/api/errors.py                      20      0   100%
+src/paynudge/api/middleware.py                  27      0   100%
+src/paynudge/api/routes/__init__.py              0      0   100%
+src/paynudge/api/routes/auth.py                 91      0   100%
+src/paynudge/api/routes/clients.py              68      0   100%
+src/paynudge/api/routes/dashboard.py            24      0   100%
+src/paynudge/api/routes/health.py               17      0   100%
+src/paynudge/api/routes/invoice_actions.py      77      0   100%
+src/paynudge/api/routes/invoices.py            142      0   100%
+src/paynudge/api/routes/public.py               39      0   100%
+src/paynudge/api/scoping.py                     13      0   100%
+src/paynudge/auth/__init__.py                    0      0   100%
+src/paynudge/auth/passwords.py                  17      0   100%
+src/paynudge/auth/rate_limit.py                 27      0   100%
+src/paynudge/auth/tokens.py                     28      0   100%
+src/paynudge/config.py                          68      0   100%
+src/paynudge/currencies.py                       4      0   100%
+src/paynudge/db.py                              18      1    94%   39
+src/paynudge/email_content.py                   25      0   100%
+src/paynudge/health.py                          21      0   100%
+src/paynudge/heartbeat.py                       19      0   100%
+src/paynudge/invoice_numbers.py                 10      0   100%
+src/paynudge/invoice_status.py                  18      0   100%
+src/paynudge/lifecycle.py                       15      0   100%
+src/paynudge/logs.py                            36      0   100%
+src/paynudge/mailer.py                          55      0   100%
+src/paynudge/metrics.py                         10      0   100%
+src/paynudge/models.py                          72      0   100%
+src/paynudge/money.py                           18      0   100%
+src/paynudge/queue.py                           18      1    94%   34
+src/paynudge/reminder_enums.py                  12      0   100%
+src/paynudge/reminders.py                       22      0   100%
+src/paynudge/scheduler.py                      111      0   100%
+src/paynudge/seed.py                            71      0   100%
+src/paynudge/worker.py                         104      0   100%
+--------------------------------------------------------------------------
+TOTAL                                         1394      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 288 passed, 1 warning in 178.16s (0:02:58) ==================
+docker compose --file deploy/local/docker-compose.yml --profile test run --rm --build --no-deps web-check npm test
+time="2026-12-10T05:18:17+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [web-check internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.34kB 0.1s done
+#1 DONE 0.1s
+
+#2 [web-check internal] load metadata for docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#2 DONE 0.1s
+
+#3 [web-check context api] load .dockerignore
+#3 transferring api: 253B 0.1s done
+#3 DONE 0.1s
+
+#4 [web-check internal] load .dockerignore
+#4 transferring context: 229B 0.1s done
+#4 DONE 0.1s
+
+#5 [web-check deps 1/4] FROM docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#5 resolve docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 0.1s done
+#5 DONE 0.1s
+
+#6 [web-check internal] load build context
+#6 ...
+
+#7 [web-check context api] load from client
+#7 transferring api: 103B 0.6s done
+#7 DONE 0.6s
+
+#6 [web-check internal] load build context
+#6 transferring context: 3.26kB 1.9s done
+#6 DONE 1.9s
+
+#8 [web-check check 1/2] COPY --from=api src/paynudge/currencies.py /api/currencies.py
+#8 CACHED
+
+#9 [web-check deps 2/4] WORKDIR /src
+#9 CACHED
+
+#10 [web-check deps 3/4] COPY package.json package-lock.json ./
+#10 CACHED
+
+#11 [web-check deps 4/4] RUN --mount=type=cache,target=/root/.npm     npm ci --ignore-scripts --no-audit --no-fund
+#11 CACHED
+
+#12 [web-check check 2/2] COPY . .
+#12 CACHED
+
+#13 [web-check] exporting to image
+#13 exporting layers 0.0s done
+#13 exporting manifest sha256:ed5260bf547a25d07d7e3184b0fedf479728a9bba3d91bbc2800380b7e7be71a done
+#13 exporting config sha256:8ec004e2bee9c91c56b63793c9c69896ae14ba5ece4752bb3a3c41980adb5cad done
+#13 exporting attestation manifest sha256:3fa5b8cca08d679d90d8a315c729b3590fa195275e09463e914655ff20a833ca
+#13 exporting attestation manifest sha256:3fa5b8cca08d679d90d8a315c729b3590fa195275e09463e914655ff20a833ca 0.1s done
+#13 exporting manifest list sha256:63b8080b0beea7c7c4fe2226128b4ce4c5552eb599f428904b2c437c22f1d7a8 0.0s done
+#13 naming to docker.io/library/paynudge-web:check
+#13 naming to docker.io/library/paynudge-web:check done
+#13 unpacking to docker.io/library/paynudge-web:check 0.0s done
+#13 DONE 0.3s
+
+#14 [web-check] resolving provenance for metadata file
+#14 DONE 0.0s
+
+> paynudge-web@0.1.0 test
+> node --test "src/**/*.test.ts"
+
+▶ callApi
+  ✔ sends the token, a request id and a JSON body, and parses the answer (106.478628ms)
+  ✔ sends the browser's address only when given, and never logs it (29.333801ms)
+  ✔ encodes route parameters and adds the query (10.32457ms)
+  ✔ logs the route template, never the filled-in path or the token (10.616872ms)
+  ✔ returns an error status with the body (9.846667ms)
+  ✔ returns status 0 when the API cannot be reached (2.060714ms)
+  ✔ refuses a route with a missing parameter (1.035307ms)
+✔ callApi (173.167085ms)
+▶ browserAddress
+  ✔ returns the address the nearest proxy wrote (4.41753ms)
+  ✔ accepts IPv6, including the IPv4-mapped form Node.js reports (20.361439ms)
+  ✔ drops anything that is not a plain address (0.860705ms)
+✔ browserAddress (31.604716ms)
+▶ currencies.ts matches apps/api/src/paynudge/currencies.py
+  ✔ has the same codes and minor units (15.545006ms)
+  ✔ is copied from the same ISO 4217 publication (0.874006ms)
+✔ currencies.ts matches apps/api/src/paynudge/currencies.py (20.421939ms)
+▶ safeNextPath (no open redirect after login)
+  ✔ keeps a path on this site, with its query (3.505224ms)
+  ✔ refuses "//evil.example" (0.420203ms)
+  ✔ refuses "/\\evil.example" (0.637004ms)
+  ✔ refuses "https://evil.example" (0.320903ms)
+  ✔ refuses "javascript:alert(1)" (0.242001ms)
+  ✔ refuses "clients" (0.208501ms)
+  ✔ refuses "/clients\n/x" (0.273602ms)
+  ✔ refuses "" (0.809705ms)
+  ✔ refuses "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.394603ms)
+  ✔ refuses a repeated parameter and anything that is not a string (6.667146ms)
+✔ safeNextPath (no open redirect after login) (20.628741ms)
+▶ fieldErrors (FastAPI 422 body to form messages)
+  ✔ maps body fields and keeps the first message per field (4.053028ms)
+  ✔ puts errors that are not about one field under _form and drops 'Value error, ' (0.286702ms)
+  ✔ keys a nested field by its path (one line item of an invoice) (0.278102ms)
+  ✔ puts the API's own plain-text 422 under _form (0.239202ms)
+  ✔ ignores bodies that are not a validation error (0.800906ms)
+✔ fieldErrors (FastAPI 422 body to form messages) (6.416144ms)
+▶ apiMessage
+  ✔ returns a plain-text detail only (0.340103ms)
+✔ apiMessage (0.537104ms)
+▶ isPublicToken
+  ✔ accepts a token_urlsafe(32) token (0.450303ms)
+  ✔ refuses "short" (0.279901ms)
+  ✔ refuses "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" (0.098701ms)
+  ✔ refuses "abc/def-ghijklmnopq" (0.071801ms)
+  ✔ refuses "../../v1/clients" (0.069801ms)
+  ✔ refuses "a ba ba ba ba ba ba ba ba ba b" (0.080001ms)
+✔ isPublicToken (1.580811ms)
+▶ text and rawText
+  ✔ trims text but keeps a password exactly as typed (134.909024ms)
+  ✔ treats an uploaded file as an empty field (1.363009ms)
+✔ text and rawText (137.027138ms)
+▶ isUuid
+  ✔ accepts a UUID and refuses anything else (0.455203ms)
+✔ isUuid (0.678005ms)
+▶ parseInvoiceForm
+  ✔ builds the API body with integer minor units and quantities as strings (109.091946ms)
+  ✔ uses the currency's minor units (JPY has none, KWD has 3) (1.924614ms)
+  ✔ puts each problem under the API's path for that field and keeps the typed values (1.34681ms)
+  ✔ refuses a due date before the issue date, and impossible dates (1.109708ms)
+  ✔ needs between 1 and 100 lines (8.526859ms)
+✔ parseInvoiceForm (126.993269ms)
+✔ writes one JSON line with the same fields as the API's logs (15.850008ms)
+▶ formatAmount (the same text as the API's format_amount)
+  ✔ formats 2, 0 and 3 decimal currencies (5.80894ms)
+  ✔ pads small amounts and keeps the sign (0.678605ms)
+  ✔ refuses a float (1.010707ms)
+✔ formatAmount (the same text as the API's format_amount) (10.921775ms)
+▶ parseAmount (typed price to integer minor units)
+  ✔ converts by the currency's minor units (1.138107ms)
+  ✔ is exact where floating point is not (1.214409ms)
+  ✔ refuses "12,50" with 2 decimals (1.796112ms)
+  ✔ refuses "1,250.00" with 2 decimals (0.231402ms)
+  ✔ refuses "12.345" with 2 decimals (6.424344ms)
+  ✔ refuses "12.5" with 0 decimals (0.319202ms)
+  ✔ refuses "-1" with 2 decimals (2.379416ms)
+  ✔ refuses "1e3" with 2 decimals (0.481904ms)
+  ✔ refuses "" with 2 decimals (0.757106ms)
+  ✔ refuses ".5" with 2 decimals (0.342702ms)
+  ✔ refuses "12." with 2 decimals (0.291402ms)
+  ✔ refuses "٣" with 2 decimals (1.745512ms)
+  ✔ refuses more than the API's maximum unit price (0.371702ms)
+✔ parseAmount (typed price to integer minor units) (22.514754ms)
+▶ parseQuantity (a decimal string for the API)
+  ✔ keeps valid quantities as text (0.826605ms)
+  ✔ refuses "0" (0.209002ms)
+  ✔ refuses "0.000" (0.127901ms)
+  ✔ refuses "-1" (0.154301ms)
+  ✔ refuses "1.2345" (0.0894ms)
+  ✔ refuses "1000000.001" (0.100201ms)
+  ✔ refuses "1,5" (0.076201ms)
+  ✔ refuses "abc" (0.082201ms)
+  ✔ refuses "" (0.095901ms)
+✔ parseQuantity (a decimal string for the API) (2.803119ms)
+▶ isCurrency
+  ✔ knows circulating ISO 4217 codes only (0.433303ms)
+✔ isCurrency (0.634604ms)
+▶ cookieMaxAge
+  ✔ lasts until the token expires, minus 30 seconds (2.510518ms)
+  ✔ is 0 for an expired or almost expired token (0.713805ms)
+  ✔ is 0 for anything that is not a JWT with a numeric exp (0.737805ms)
+✔ cookieMaxAge (8.030655ms)
+▶ cookieOptions
+  ✔ is httpOnly, SameSite=Lax and site-wide (1.392609ms)
+  ✔ is Secure unless COOKIE_SECURE is exactly 'false' (0.306102ms)
+✔ cookieOptions (2.072414ms)
+ℹ tests 74
+ℹ suites 16
+ℹ pass 74
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 824.526343
+# exit=0, finished 05:18:24 PKT
+
+$ make down   # started 05:18:24 PKT
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools down --remove-orphans
+ Container paynudge-redis-1  Stopping
+ Container paynudge-mailpit-1  Stopping
+ Container paynudge-postgres-1  Stopping
+ Container paynudge-redis-1  Stopped
+ Container paynudge-redis-1  Removing
+ Container paynudge-redis-1  Removed
+ Container paynudge-mailpit-1  Stopped
+ Container paynudge-mailpit-1  Removing
+ Container paynudge-mailpit-1  Removed
+ Container paynudge-postgres-1  Stopped
+ Container paynudge-postgres-1  Removing
+ Container paynudge-postgres-1  Removed
+ Network paynudge_default  Removing
+ Network paynudge_default  Removed
+# exit=0, finished 05:18:35 PKT
+
+$ make build   # started 05:18:35 PKT
+IMAGE_TAG="local" docker compose --file deploy/local/docker-compose.yml build migrations worker web
+time="2026-12-10T05:18:36+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+#0 building with "default" instance using docker driver
+
+#1 [migrations internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.56kB 0.1s done
+#1 DONE 0.1s
+
+#2 [migrations internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.1s
+
+#3 [migrations internal] load metadata for ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#3 DONE 0.1s
+
+#4 [migrations internal] load .dockerignore
+#4 transferring context: 251B 0.2s
+#4 transferring context: 253B 0.2s done
+#4 DONE 0.2s
+
+#5 [migrations internal] load build context
+#5 ...
+
+#6 [migrations uv 1/1] FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#6 resolve ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb 0.1s done
+#6 DONE 0.1s
+
+#7 [migrations build 1/7] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#7 DONE 0.1s
+
+#5 [migrations internal] load build context
+#5 transferring context: 2.65kB 1.4s done
+#5 DONE 1.4s
+
+#8 [migrations build 7/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-editable
+#8 CACHED
+
+#9 [migrations runtime 5/6] COPY alembic.ini ./
+#9 CACHED
+
+#10 [migrations build 2/7] COPY --from=uv /uv /usr/local/bin/uv
+#10 CACHED
+
+#11 [migrations build 3/7] WORKDIR /src
+#11 CACHED
+
+#12 [migrations build 4/7] COPY pyproject.toml uv.lock README.md ./
+#12 CACHED
+
+#13 [migrations runtime 3/6] COPY --from=build /opt/venv /opt/venv
+#13 CACHED
+
+#14 [migrations runtime 2/6] RUN python -m pip uninstall --yes --quiet pip     && groupadd --system --gid 10001 app     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+#14 CACHED
+
+#15 [migrations build 5/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-install-project
+#15 CACHED
+
+#16 [migrations build 6/7] COPY src ./src
+#16 CACHED
+
+#17 [migrations runtime 4/6] WORKDIR /app
+#17 CACHED
+
+#18 [migrations runtime 6/6] COPY alembic ./alembic
+#18 CACHED
+
+#19 [migrations] exporting to image
+#19 exporting layers 0.0s done
+#19 exporting manifest sha256:3dd615f052562863562d386a1a6da44d6f8ce78ed2cbd4e59bc4bb3f61a3e517 done
+#19 exporting config sha256:bcd2b6c2e6bf41c2e346d921db1d6631141d2b99bb4347bb2db4333d454fe19c done
+#19 exporting attestation manifest sha256:17483c9a4a8a41b79ac62c141c404937b07da64980cf7862038f9bf2d0e9897a 0.1s done
+#19 exporting manifest list sha256:f36a5cc308e3c945dd9160631ef6c0d5a689816f8ef31303bb145b2ea6cf630b
+#19 exporting manifest list sha256:f36a5cc308e3c945dd9160631ef6c0d5a689816f8ef31303bb145b2ea6cf630b 0.0s done
+#19 naming to docker.io/library/paynudge-api:local done
+#19 unpacking to docker.io/library/paynudge-api:local 0.0s done
+#19 DONE 0.3s
+
+#20 [migrations] resolving provenance for metadata file
+#20 DONE 0.0s
+
+#21 [worker internal] load build definition from Dockerfile
+#21 transferring dockerfile: 2.37kB 0.0s done
+#21 DONE 0.1s
+
+#22 [worker context api] load .dockerignore
+#22 transferring api:
+#22 ...
+
+#23 [web internal] load build definition from Dockerfile
+#23 transferring dockerfile: 3.34kB 0.1s done
+#23 DONE 0.2s
+
+#3 [worker internal] load metadata for ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#3 DONE 0.3s
+
+#2 [worker internal] load metadata for docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#2 DONE 0.3s
+
+#24 [web internal] load metadata for docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#24 DONE 0.1s
+
+#25 [web internal] load .dockerignore
+#25 transferring context: 229B 0.0s done
+#25 DONE 0.1s
+
+#22 [worker context api] load .dockerignore
+#22 transferring api: 253B 0.2s done
+#22 DONE 0.3s
+
+#26 [web internal] load build context
+#26 DONE 0.0s
+
+#27 [worker internal] load .dockerignore
+#27 transferring context: 278B 0.0s done
+#27 DONE 0.0s
+
+#28 [worker context api] load from client
+#28 DONE 0.0s
+
+#29 [worker context api] load from client
+#29 DONE 0.0s
+
+#30 [web deps 1/4] FROM docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#30 resolve docker.io/library/node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 0.1s done
+#30 DONE 0.1s
+
+#6 [worker uv 1/1] FROM ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb
+#6 resolve ghcr.io/astral-sh/uv:0.13.12@sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb 0.1s done
+#6 DONE 0.2s
+
+#7 [worker build 1/7] FROM docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 resolve docker.io/library/python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#7 DONE 0.2s
+
+#28 [worker context api] load from client
+#28 transferring api: 93B 0.1s done
+#28 DONE 0.1s
+
+#29 [worker context api] load from client
+#29 transferring api: 2.01kB 0.8s done
+#29 DONE 0.8s
+
+#26 [web internal] load build context
+#26 ...
+
+#14 [worker runtime 2/4] RUN python -m pip uninstall --yes --quiet pip     && groupadd --system --gid 10001 app     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+#14 CACHED
+
+#11 [worker build 3/7] WORKDIR /src
+#11 CACHED
+
+#31 [worker build 7/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-editable
+#31 CACHED
+
+#32 [worker build 5/7] RUN --mount=type=cache,target=/root/.cache/uv     uv sync --locked --no-dev --no-install-project
+#32 CACHED
+
+#33 [worker build 6/7] COPY --from=api src ./src
+#33 CACHED
+
+#34 [worker runtime 3/4] COPY --from=build /opt/venv /opt/venv
+#34 CACHED
+
+#10 [worker build 2/7] COPY --from=uv /uv /usr/local/bin/uv
+#10 CACHED
+
+#35 [worker build 4/7] COPY --from=api pyproject.toml uv.lock README.md ./
+#35 CACHED
+
+#36 [worker runtime 4/4] WORKDIR /app
+#36 CACHED
+
+#26 [web internal] load build context
+#26 transferring context: 3.26kB 1.2s done
+#26 DONE 1.2s
+
+#37 [worker] exporting to image
+#37 exporting layers 0.0s done
+#37 exporting manifest sha256:13206527a05a495a4c65efd34d966ace4fc0ac2968799d7e265c7a5ef419a2ec 0.0s done
+#37 exporting config sha256:b317c1074fc78f491fafc1ebb4b82e5ec741fb623584ee9beceba11f8c3c90f4 0.0s done
+#37 exporting attestation manifest sha256:de280e51cdf0e1820c84d480ced8f831d23712f224798df84d16ed166f286ef6 0.1s done
+#37 exporting manifest list sha256:89417a05e7720c887a19090fa711908f6ba1a9eaec6b40a57fe48cdb63103818 0.0s done
+#37 naming to docker.io/library/paynudge-worker:local done
+#37 unpacking to docker.io/library/paynudge-worker:local
+#37 unpacking to docker.io/library/paynudge-worker:local 0.0s done
+#37 DONE 0.4s
+
+#38 [web runtime 1/4] COPY --from=node-base / /
+#38 CACHED
+
+#39 [web node-base 2/2] RUN rm -rf /usr/local/lib/node_modules /usr/local/include/node         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*     && groupadd --system --gid 10001 app     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+#39 CACHED
+
+#40 [web deps 2/4] WORKDIR /src
+#40 CACHED
+
+#41 [web deps 3/4] COPY package.json package-lock.json ./
+#41 CACHED
+
+#42 [web deps 4/4] RUN --mount=type=cache,target=/root/.npm     npm ci --ignore-scripts --no-audit --no-fund
+#42 CACHED
+
+#43 [web runtime 2/4] WORKDIR /app
+#43 CACHED
+
+#44 [web build 2/2] RUN npm run build     && rm -rf .next/standalone/node_modules/sharp .next/standalone/node_modules/@img
+#44 CACHED
+
+#45 [web build 1/2] COPY . .
+#45 CACHED
+
+#46 [web runtime 3/4] COPY --from=build /src/.next/standalone ./
+#46 CACHED
+
+#47 [web runtime 4/4] COPY --from=build /src/.next/static ./.next/static
+#47 CACHED
+
+#48 [web] exporting to image
+#48 exporting layers done
+#48 exporting manifest sha256:34c490454a606be86c52ba873a9d194f0a5f8053909bbbf07a71e29cbe979165 done
+#48 exporting config sha256:2f81eb9fa7830ef83493179a32a556d7799cd17852f822e77130ede39e0aa5d1 done
+#48 exporting attestation manifest sha256:8f524448f1bc4d4742e5b1318cbdf29b1e9e0022c9a51f059973b09ec008b023
+#48 exporting attestation manifest sha256:8f524448f1bc4d4742e5b1318cbdf29b1e9e0022c9a51f059973b09ec008b023 0.1s done
+#48 exporting manifest list sha256:c3fa3d19c01ba84eb46849e3141a96fa00f99eec605707e05770509554f180ca 0.0s done
+#48 naming to docker.io/library/paynudge-web:local done
+#48 unpacking to docker.io/library/paynudge-web:local 0.0s done
+#48 DONE 0.3s
+
+#49 [worker] resolving provenance for metadata file
+#49 DONE 0.2s
+
+#50 [web] resolving provenance for metadata file
+#50 DONE 0.0s
+ migrations  Built
+ web  Built
+ worker  Built
+# exit=0, finished 05:18:43 PKT
+
+$ make scan-images   # started 05:18:43 PKT
+save-images: docker save paynudge-api:local -> ~/.cache/paynudge/images/api.tar
+save-images: docker save paynudge-worker:local -> ~/.cache/paynudge/images/worker.tar
+save-images: docker save paynudge-web:local -> ~/.cache/paynudge/images/web.tar
+
+/images/api.tar (debian 13.8)
+=============================
+Total: 56 (HIGH: 56, CRITICAL: 0)
+
+┌─────────────────────────┬─────────────────┬──────────┬──────────────┬───────────────────────────────────┬──────────────────────┬──────────────────────────────────────────────────────────────┐
+│         Library         │  Vulnerability  │ Severity │    Status    │         Installed Version         │    Fixed Version     │                            Title                             │
+├─────────────────────────┼─────────────────┼──────────┼──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ bsdutils                │ CVE-2026-76642  │ HIGH     │ affected     │ 1:2.41.5-0+deb13u1                │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libacl1                 │ CVE-2026-54369  │          │              │ 2.3.2-2+b1                        │                      │ acl: Symlink traversal privilege escalation via libacl       │
+│                         │                 │          │              │                                   │                      │ functions                                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-54369                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libblkid1               │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libc-bin                │ CVE-2026-136270 │          │ fixed        │ 2.41-12+deb13u5                   │ 2.41-12+deb13u6      │ The OUTPUT_CHARSET environment variable is not sanitized and │
+│                         │                 │          │              │                                   │                      │ is passed ...                                                │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-136270                  │
+├─────────────────────────┤                 │          │              │                                   │                      │                                                              │
+│ libc6                   │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ liblastlog2-2           │ CVE-2026-76642  │          │ affected     │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libmount1               │ CVE-2026-76642  │          │              │                                   │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libncursesw6            │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsmartcols1           │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsqlite3-0            │ CVE-2026-119373 │          │              │ 3.46.1-7+deb13u2                  │                      │ sqlite: sqlite: Denial of service via heap-based buffer      │
+│                         │                 │          │              │                                   │                      │ overflow in FTS5                                             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119373                  │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-119374 │          │              │                                   │                      │ sqlite: sqlite: Arbitrary code execution via corrupted FTS5  │
+│                         │                 │          │              │                                   │                      │ index                                                        │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119374                  │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-119379 │          │              │                                   │                      │ sqlite: sqlite: Arbitrary code execution via crafted session │
+│                         │                 │          │              │                                   │                      │ changesets                                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119379                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3t64              │ CVE-2026-107494 │          │ fixed        │ 3.5.9-1~deb13u1                   │ 3.5.10-1~deb13u1     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsystemd0             │ CVE-2026-16742  │          │ affected     │ 257.13-1~deb13u1                  │                      │ systemd: systemd-homed: Local privilege escalation via       │
+│                         │                 │          │              │                                   │                      │ missing home-record signature verification                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libtinfo6               │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libudev1                │ CVE-2026-16742  │          │              │ 257.13-1~deb13u1                  │                      │ systemd: systemd-homed: Local privilege escalation via       │
+│                         │                 │          │              │                                   │                      │ missing home-record signature verification                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libuuid1                │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libzstd1                │ CVE-2026-124851 │          │ fixed        │ 1.5.7+dfsg-1                      │ 1.5.7+dfsg-1+deb13u1 │ zstd: Zstandard Information Disclosure via Uninitialized     │
+│                         │                 │          │              │                                   │                      │ Buffer                                                       │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124851                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ login                   │ CVE-2026-76642  │          │ affected     │ 1:4.16.0-2+really2.41.5-0+deb13u1 │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ mount                   │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ ncurses-base            │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┤                 │          │              │                                   ├──────────────────────┤                                                              │
+│ ncurses-bin             │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ openssl                 │ CVE-2026-107494 │          │ fixed        │ 3.5.9-1~deb13u1                   │ 3.5.10-1~deb13u1     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│ openssl-provider-legacy │ CVE-2026-107494 │          │              │                                   │                      │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ perl-base               │ CVE-2026-9538   │          │ fix_deferred │ 5.40.1-6+deb13u1                  │                      │ perl-Archive-Tar: perl-Archive-Tar: Denial of Service via    │
+│                         │                 │          │              │                                   │                      │ crafted tar header with large entry...                       │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-9538                    │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ util-linux              │ CVE-2026-76642  │          │ affected     │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+└─────────────────────────┴─────────────────┴──────────┴──────────────┴───────────────────────────────────┴──────────────────────┴──────────────────────────────────────────────────────────────┘
+
+/images/worker.tar (debian 13.8)
+================================
+Total: 56 (HIGH: 56, CRITICAL: 0)
+
+┌─────────────────────────┬─────────────────┬──────────┬──────────────┬───────────────────────────────────┬──────────────────────┬──────────────────────────────────────────────────────────────┐
+│         Library         │  Vulnerability  │ Severity │    Status    │         Installed Version         │    Fixed Version     │                            Title                             │
+├─────────────────────────┼─────────────────┼──────────┼──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ bsdutils                │ CVE-2026-76642  │ HIGH     │ affected     │ 1:2.41.5-0+deb13u1                │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libacl1                 │ CVE-2026-54369  │          │              │ 2.3.2-2+b1                        │                      │ acl: Symlink traversal privilege escalation via libacl       │
+│                         │                 │          │              │                                   │                      │ functions                                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-54369                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libblkid1               │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libc-bin                │ CVE-2026-136270 │          │ fixed        │ 2.41-12+deb13u5                   │ 2.41-12+deb13u6      │ The OUTPUT_CHARSET environment variable is not sanitized and │
+│                         │                 │          │              │                                   │                      │ is passed ...                                                │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-136270                  │
+├─────────────────────────┤                 │          │              │                                   │                      │                                                              │
+│ libc6                   │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ liblastlog2-2           │ CVE-2026-76642  │          │ affected     │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libmount1               │ CVE-2026-76642  │          │              │                                   │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libncursesw6            │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsmartcols1           │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsqlite3-0            │ CVE-2026-119373 │          │              │ 3.46.1-7+deb13u2                  │                      │ sqlite: sqlite: Denial of service via heap-based buffer      │
+│                         │                 │          │              │                                   │                      │ overflow in FTS5                                             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119373                  │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-119374 │          │              │                                   │                      │ sqlite: sqlite: Arbitrary code execution via corrupted FTS5  │
+│                         │                 │          │              │                                   │                      │ index                                                        │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119374                  │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-119379 │          │              │                                   │                      │ sqlite: sqlite: Arbitrary code execution via crafted session │
+│                         │                 │          │              │                                   │                      │ changesets                                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119379                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3t64              │ CVE-2026-107494 │          │ fixed        │ 3.5.9-1~deb13u1                   │ 3.5.10-1~deb13u1     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsystemd0             │ CVE-2026-16742  │          │ affected     │ 257.13-1~deb13u1                  │                      │ systemd: systemd-homed: Local privilege escalation via       │
+│                         │                 │          │              │                                   │                      │ missing home-record signature verification                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libtinfo6               │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libudev1                │ CVE-2026-16742  │          │              │ 257.13-1~deb13u1                  │                      │ systemd: systemd-homed: Local privilege escalation via       │
+│                         │                 │          │              │                                   │                      │ missing home-record signature verification                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libuuid1                │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libzstd1                │ CVE-2026-124851 │          │ fixed        │ 1.5.7+dfsg-1                      │ 1.5.7+dfsg-1+deb13u1 │ zstd: Zstandard Information Disclosure via Uninitialized     │
+│                         │                 │          │              │                                   │                      │ Buffer                                                       │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124851                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ login                   │ CVE-2026-76642  │          │ affected     │ 1:4.16.0-2+really2.41.5-0+deb13u1 │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ mount                   │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ ncurses-base            │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┤                 │          │              │                                   ├──────────────────────┤                                                              │
+│ ncurses-bin             │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ openssl                 │ CVE-2026-107494 │          │ fixed        │ 3.5.9-1~deb13u1                   │ 3.5.10-1~deb13u1     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│ openssl-provider-legacy │ CVE-2026-107494 │          │              │                                   │                      │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ perl-base               │ CVE-2026-9538   │          │ fix_deferred │ 5.40.1-6+deb13u1                  │                      │ perl-Archive-Tar: perl-Archive-Tar: Denial of Service via    │
+│                         │                 │          │              │                                   │                      │ crafted tar header with large entry...                       │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-9538                    │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ util-linux              │ CVE-2026-76642  │          │ affected     │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+└─────────────────────────┴─────────────────┴──────────┴──────────────┴───────────────────────────────────┴──────────────────────┴──────────────────────────────────────────────────────────────┘
+
+/images/web.tar (debian 13.8)
+=============================
+Total: 53 (HIGH: 53, CRITICAL: 0)
+
+┌─────────────────────────┬─────────────────┬──────────┬──────────────┬───────────────────────────────────┬──────────────────────┬──────────────────────────────────────────────────────────────┐
+│         Library         │  Vulnerability  │ Severity │    Status    │         Installed Version         │    Fixed Version     │                            Title                             │
+├─────────────────────────┼─────────────────┼──────────┼──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ bsdutils                │ CVE-2026-76642  │ HIGH     │ affected     │ 1:2.41.5-0+deb13u1                │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libacl1                 │ CVE-2026-54369  │          │              │ 2.3.2-2+b1                        │                      │ acl: Symlink traversal privilege escalation via libacl       │
+│                         │                 │          │              │                                   │                      │ functions                                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-54369                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libblkid1               │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libc-bin                │ CVE-2026-136270 │          │ fixed        │ 2.41-12+deb13u5                   │ 2.41-12+deb13u6      │ The OUTPUT_CHARSET environment variable is not sanitized and │
+│                         │                 │          │              │                                   │                      │ is passed ...                                                │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-136270                  │
+├─────────────────────────┤                 │          │              │                                   │                      │                                                              │
+│ libc6                   │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ liblastlog2-2           │ CVE-2026-76642  │          │ affected     │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libmount1               │ CVE-2026-76642  │          │              │                                   │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsmartcols1           │ CVE-2026-76642  │          │              │                                   │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsqlite3-0            │ CVE-2026-119373 │          │              │ 3.46.1-7+deb13u2                  │                      │ sqlite: sqlite: Denial of service via heap-based buffer      │
+│                         │                 │          │              │                                   │                      │ overflow in FTS5                                             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119373                  │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-119374 │          │              │                                   │                      │ sqlite: sqlite: Arbitrary code execution via corrupted FTS5  │
+│                         │                 │          │              │                                   │                      │ index                                                        │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119374                  │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-119379 │          │              │                                   │                      │ sqlite: sqlite: Arbitrary code execution via crafted session │
+│                         │                 │          │              │                                   │                      │ changesets                                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-119379                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libssl3t64              │ CVE-2026-107494 │          │ fixed        │ 3.5.9-1~deb13u1                   │ 3.5.10-1~deb13u1     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libsystemd0             │ CVE-2026-16742  │          │ affected     │ 257.13-1~deb13u1                  │                      │ systemd: systemd-homed: Local privilege escalation via       │
+│                         │                 │          │              │                                   │                      │ missing home-record signature verification                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libtinfo6               │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libudev1                │ CVE-2026-16742  │          │              │ 257.13-1~deb13u1                  │                      │ systemd: systemd-homed: Local privilege escalation via       │
+│                         │                 │          │              │                                   │                      │ missing home-record signature verification                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-16742                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libuuid1                │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ libzstd1                │ CVE-2026-124851 │          │ fixed        │ 1.5.7+dfsg-1                      │ 1.5.7+dfsg-1+deb13u1 │ zstd: Zstandard Information Disclosure via Uninitialized     │
+│                         │                 │          │              │                                   │                      │ Buffer                                                       │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124851                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ login                   │ CVE-2026-76642  │          │ affected     │ 1:4.16.0-2+really2.41.5-0+deb13u1 │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ mount                   │ CVE-2026-76642  │          │              │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+├─────────────────────────┼─────────────────┤          │              ├───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ ncurses-base            │ CVE-2025-69720  │          │              │ 6.5+20250216-2                    │                      │ ncurses: ncurses: Buffer overflow vulnerability may lead to  │
+│                         │                 │          │              │                                   │                      │ arbitrary code execution.                                    │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2025-69720                   │
+├─────────────────────────┤                 │          │              │                                   ├──────────────────────┤                                                              │
+│ ncurses-bin             │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+│                         │                 │          │              │                                   │                      │                                                              │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ openssl-provider-legacy │ CVE-2026-107494 │          │ fixed        │ 3.5.9-1~deb13u1                   │ 3.5.10-1~deb13u1     │ openssl: OpenSSL: Denial of Service via unbounded QUIC frame │
+│                         │                 │          │              │                                   │                      │ queueing                                                     │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-107494                  │
+│                         ├─────────────────┤          │              │                                   │                      ├──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-124709 │          │              │                                   │                      │ openssl: openssl: Denial of Service via memory leak in QUIC  │
+│                         │                 │          │              │                                   │                      │ stream handling...                                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-124709                  │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ perl-base               │ CVE-2026-9538   │          │ fix_deferred │ 5.40.1-6+deb13u1                  │                      │ perl-Archive-Tar: perl-Archive-Tar: Denial of Service via    │
+│                         │                 │          │              │                                   │                      │ crafted tar header with large entry...                       │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-9538                    │
+├─────────────────────────┼─────────────────┤          ├──────────────┼───────────────────────────────────┼──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ util-linux              │ CVE-2026-76642  │          │ affected     │ 2.41.5-0+deb13u1                  │                      │ util-linux: util-linux: failed external mount helper still   │
+│                         │                 │          │              │                                   │                      │ runs privileged X-mount post-hooks                           │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-76642                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78408  │          │              │                                   │                      │ util-linux: util-linux: nsenter --join-cgroup leaks root     │
+│                         │                 │          │              │                                   │                      │ cgroup migration authority                                   │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78408                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78409  │          │              │                                   │                      │ util-linux: util-linux: X-mount.subdir detached-tree         │
+│                         │                 │          │              │                                   │                      │ resolution can escape via intermediate symlinks              │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78409                   │
+│                         ├─────────────────┤          │              │                                   ├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│                         │ CVE-2026-78410  │          │              │                                   │                      │ util-linux: util-linux: restricted bind mounts do not pin    │
+│                         │                 │          │              │                                   │                      │ the source, allowing X-mount.owner/group/mode...             │
+│                         │                 │          │              │                                   │                      │ https://avd.aquasec.com/nvd/cve-2026-78410                   │
+└─────────────────────────┴─────────────────┴──────────┴──────────────┴───────────────────────────────────┴──────────────────────┴──────────────────────────────────────────────────────────────┘
+trivy image: no CRITICAL vulnerability with a fix available in api worker web
+# exit=0, finished 05:19:19 PKT
