@@ -426,9 +426,19 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   then the fix to a current digest with the local checks, the incident report in the spec's
   format with a drill log and the evidence table, `versions.md` and the affected ADR and README
   lines; no `.trivyignore` entry, no AWS, never merge.
-- What I accepted: (owner, to fill in)
-- What I rejected or changed and why: (owner, to fill in)
-- What I verified myself: (owner, to fill in)
+- What I accepted: the plan of one branch and one PR with the vulnerable worker base image first and the
+  fix after; the worker Dockerfile as the target; the old image `python:3.12.11-slim-trixie` pinned by
+  digest; the fix that reuses the digest `main` already uses; the incident report and drill log format.
+- What I rejected or changed and why: I did not use the agent's "Yes, commit them" suggestion. I asked
+  for five screenshots (not four) to be committed, with `pr6b-red-trivy-log-2.png` and
+  `pr6b-green-pr-list.png` named in the drill log and the report. I kept the pr5 and pr6a
+  screenshots out of this PR for PR 7, so each PR keeps one concern.
+- What I verified myself: on GitHub, PR #17 showed `build` red with 1 failing and 6 passing checks
+  and the merge button greyed out; the Trivy step showed `Total: 131 (HIGH: 125, CRITICAL: 6)` for
+  the worker and `FAILED for worker` with exit code 2; `secrets` was green. After the fix all 7
+  checks were green and the merge button was active. I checked that the five screenshots show no
+  email, key or token. The local test and scan numbers were run by the agent, and I read them in
+  its report and in the CI logs.
 - Design points the agent added beyond the prompt (for review): the worker Dockerfile was chosen
   because it has no `test` or `check` stage, so `make test` and `make lint` do not depend on it;
   both of its `python` stages were changed so the virtual environment is built and run on the
