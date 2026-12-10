@@ -1,0 +1,301 @@
+# P2-AC-06: pull-request pipeline duration
+# Captured: 2026-12-10T17:46:20Z
+
+## 1. Commands
+
+gh run list --workflow pr.yml --limit 200 --json databaseId,number,event,status,conclusion,createdAt,startedAt,updatedAt,headBranch,headSha,displayTitle
+gh api repos/{owner}/{repo}/actions/runs/<id> --jq '[.id, .run_attempt, .run_started_at, .updated_at] | @tsv'   # per run
+python3 -I (the median script at the end of docs/evidence/p2/pr7-pr-run-times.sh)
+
+## 2. Raw output of gh run list (every run of pr.yml)
+
+[
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-10T17:13:40Z",
+    "databaseId": 48601568103,
+    "displayTitle": "test: INC-001 drill, vulnerable worker base image blocked by Trivy, then fixed (Phase 2 PR 6b)",
+    "event": "pull_request",
+    "headBranch": "drill/p2-inc-001-vulnerable-base-image",
+    "headSha": "d20f8afdf9b9a585fd39477ef91f1a110b252161",
+    "number": 18,
+    "startedAt": "2026-12-10T17:13:40Z",
+    "status": "completed",
+    "updatedAt": "2026-12-10T17:19:14Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-10T00:42:04Z",
+    "databaseId": 48442052772,
+    "displayTitle": "test: INC-001 drill, vulnerable worker base image blocked by Trivy, then fixed (Phase 2 PR 6b)",
+    "event": "pull_request",
+    "headBranch": "drill/p2-inc-001-vulnerable-base-image",
+    "headSha": "ba671cbc93569df24e6eae999821a09d9219d18d",
+    "number": 17,
+    "startedAt": "2026-12-10T00:42:04Z",
+    "status": "completed",
+    "updatedAt": "2026-12-10T00:44:28Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-10T00:29:23Z",
+    "databaseId": 48440168642,
+    "displayTitle": "test: INC-001 drill, vulnerable worker base image blocked by Trivy, then fixed (Phase 2 PR 6b)",
+    "event": "pull_request",
+    "headBranch": "drill/p2-inc-001-vulnerable-base-image",
+    "headSha": "fb62e5efd16ff5e6a5aeb8726aed9a38875c93a4",
+    "number": 16,
+    "startedAt": "2026-12-10T00:29:23Z",
+    "status": "completed",
+    "updatedAt": "2026-12-10T00:31:27Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-10T00:20:38Z",
+    "databaseId": 48438862884,
+    "displayTitle": "test: INC-001 drill, vulnerable worker base image blocked by Trivy, then fixed (Phase 2 PR 6b)",
+    "event": "pull_request",
+    "headBranch": "drill/p2-inc-001-vulnerable-base-image",
+    "headSha": "0ddba9932566fa9a1c5982aa1a1e640a500e21ec",
+    "number": 15,
+    "startedAt": "2026-12-10T00:20:38Z",
+    "status": "completed",
+    "updatedAt": "2026-12-10T00:22:36Z"
+  },
+  {
+    "conclusion": "failure",
+    "createdAt": "2026-12-09T23:53:27Z",
+    "databaseId": 48434702978,
+    "displayTitle": "test: INC-001 drill, vulnerable worker base image blocked by Trivy, then fixed (Phase 2 PR 6b)",
+    "event": "pull_request",
+    "headBranch": "drill/p2-inc-001-vulnerable-base-image",
+    "headSha": "d03a0510dcb8a80f569a0d61a5202c01487343e9",
+    "number": 14,
+    "startedAt": "2026-12-09T23:53:27Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T23:56:01Z"
+  },
+  {
+    "conclusion": "failure",
+    "createdAt": "2026-12-09T22:43:59Z",
+    "databaseId": 48423321003,
+    "displayTitle": "drill: fake AWS key must fail the secrets check (do not merge)",
+    "event": "pull_request",
+    "headBranch": "drill/p2-gitleaks",
+    "headSha": "33f1c7437f5068fec8178a17f904660c6cef7b3a",
+    "number": 13,
+    "startedAt": "2026-12-09T22:43:59Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T22:45:59Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-09T22:19:10Z",
+    "databaseId": 48418894994,
+    "displayTitle": "ci: Dependabot version updates, README badges, first release run recorded (Phase 2 PR 5)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-dependabot",
+    "headSha": "5eefa5d912360db54c075125631ba41ecb9d2e37",
+    "number": 12,
+    "startedAt": "2026-12-09T22:19:10Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T22:21:18Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-09T22:07:48Z",
+    "databaseId": 48416787943,
+    "displayTitle": "ci: Dependabot version updates, README badges, first release run recorded (Phase 2 PR 5)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-dependabot",
+    "headSha": "00045a78c2748fb8d750d67d7e8b941baeafd65a",
+    "number": 11,
+    "startedAt": "2026-12-09T22:07:48Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T22:10:20Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-09T21:15:05Z",
+    "databaseId": 48406946282,
+    "displayTitle": "ci: Dependabot version updates, README badges, first release run recorded (Phase 2 PR 5)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-dependabot",
+    "headSha": "36d454b804b7ef5f7579d74eb3c1d741f971bd41",
+    "number": 10,
+    "startedAt": "2026-12-09T21:15:05Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T21:18:05Z"
+  },
+  {
+    "conclusion": "cancelled",
+    "createdAt": "2026-12-09T21:14:45Z",
+    "databaseId": 48406876228,
+    "displayTitle": "ci: Dependabot version updates, README badges, first release run recorded (Phase 2 PR 5)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-dependabot",
+    "headSha": "9aa330ab21bd4284905ccff4f8b5f065947f1742",
+    "number": 9,
+    "startedAt": "2026-12-09T21:14:45Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T21:15:33Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-09T02:03:39Z",
+    "databaseId": 48209953950,
+    "displayTitle": "ci: release workflow that pushes the scanned images to GHCR (Phase 2, PR 4)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-release",
+    "headSha": "2a4cfe32d828f8d3cc16f14ed8ad78272149af66",
+    "number": 8,
+    "startedAt": "2026-12-09T02:03:39Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T02:05:56Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-09T01:20:02Z",
+    "databaseId": 48203918646,
+    "displayTitle": "ci: release workflow that pushes the scanned images to GHCR (Phase 2, PR 4)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-release",
+    "headSha": "13769d8573043a54ddc0eb7b74ef7a4a38a782d7",
+    "number": 7,
+    "startedAt": "2026-12-09T01:20:02Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T01:22:25Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-09T00:47:33Z",
+    "databaseId": 48199168295,
+    "displayTitle": "ci: image scan and SBOMs in the build job (Phase 2 PR 3)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-image-scan",
+    "headSha": "de0a46dbbb5dff13374f3766ec52386d9c174a5c",
+    "number": 6,
+    "startedAt": "2026-12-09T00:47:33Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T00:49:34Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-09T00:28:18Z",
+    "databaseId": 48196298553,
+    "displayTitle": "ci: image scan and SBOMs in the build job (Phase 2 PR 3)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-image-scan",
+    "headSha": "1fcbe1100c323fc427bb89ff6f74393a57b8487e",
+    "number": 5,
+    "startedAt": "2026-12-09T00:28:18Z",
+    "status": "completed",
+    "updatedAt": "2026-12-09T00:30:23Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-08T23:38:26Z",
+    "databaseId": 48188613755,
+    "displayTitle": "ci: make scan and the secrets, dockerfile, deps and iac jobs (Phase 2 PR 2)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-make-scan",
+    "headSha": "17ae306eda41a5596a6ab606b4eb5aaffedf3884",
+    "number": 4,
+    "startedAt": "2026-12-08T23:38:26Z",
+    "status": "completed",
+    "updatedAt": "2026-12-08T23:40:07Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-08T23:14:25Z",
+    "databaseId": 48184705821,
+    "displayTitle": "ci: make scan and the secrets, dockerfile, deps and iac jobs (Phase 2 PR 2)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-make-scan",
+    "headSha": "014d539ea4ede093339c1b4fcacfc68a10898154",
+    "number": 3,
+    "startedAt": "2026-12-08T23:14:25Z",
+    "status": "completed",
+    "updatedAt": "2026-12-08T23:16:00Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-08T21:53:03Z",
+    "databaseId": 48170177459,
+    "displayTitle": "ci: pull-request workflow with lint, test and build (Phase 2 PR 1)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-pr-workflow",
+    "headSha": "0e93cee52bb5226e73b64fac1e521e2bd70c5d6b",
+    "number": 2,
+    "startedAt": "2026-12-08T21:53:03Z",
+    "status": "completed",
+    "updatedAt": "2026-12-08T21:54:59Z"
+  },
+  {
+    "conclusion": "success",
+    "createdAt": "2026-12-06T22:17:53Z",
+    "databaseId": 47709216623,
+    "displayTitle": "ci: pull-request workflow with lint, test and build (Phase 2 PR 1)",
+    "event": "pull_request",
+    "headBranch": "ci/p2-pr-workflow",
+    "headSha": "aeb06466c8ae46da3350870deb5d341563e61ab0",
+    "number": 1,
+    "startedAt": "2026-12-06T22:17:53Z",
+    "status": "completed",
+    "updatedAt": "2026-12-06T22:19:23Z"
+  }
+]
+
+## 3. Raw output of gh api per run (run id, attempt, run_started_at, updated_at)
+
+48601568103	1	2026-12-10T17:13:40Z	2026-12-10T17:19:14Z
+48442052772	1	2026-12-10T00:42:04Z	2026-12-10T00:44:28Z
+48440168642	1	2026-12-10T00:29:23Z	2026-12-10T00:31:27Z
+48438862884	1	2026-12-10T00:20:38Z	2026-12-10T00:22:36Z
+48434702978	1	2026-12-09T23:53:27Z	2026-12-09T23:56:01Z
+48423321003	1	2026-12-09T22:43:59Z	2026-12-09T22:45:59Z
+48418894994	1	2026-12-09T22:19:10Z	2026-12-09T22:21:18Z
+48416787943	1	2026-12-09T22:07:48Z	2026-12-09T22:10:20Z
+48406946282	1	2026-12-09T21:15:05Z	2026-12-09T21:18:05Z
+48406876228	1	2026-12-09T21:14:45Z	2026-12-09T21:15:33Z
+48209953950	1	2026-12-09T02:03:39Z	2026-12-09T02:05:56Z
+48203918646	1	2026-12-09T01:20:02Z	2026-12-09T01:22:25Z
+48199168295	1	2026-12-09T00:47:33Z	2026-12-09T00:49:34Z
+48196298553	1	2026-12-09T00:28:18Z	2026-12-09T00:30:23Z
+48188613755	1	2026-12-08T23:38:26Z	2026-12-08T23:40:07Z
+48184705821	1	2026-12-08T23:14:25Z	2026-12-08T23:16:00Z
+48170177459	1	2026-12-08T21:53:03Z	2026-12-08T21:54:59Z
+47709216623	1	2026-12-06T22:17:53Z	2026-12-06T22:19:23Z
+
+## 4. Selection and median (computed by the Python code below, not by hand)
+
+Duration = updatedAt - startedAt of the run: wall clock from the run's start to its end.
+Every run is attempt 1 (section 3), so startedAt is the original start, not a re-run's.
+
+Runs used:
+  #  run id       branch                                   sha          duration
+  1  47709216623  ci/p2-pr-workflow                        aeb0646    1 min 30 s
+  2  48170177459  ci/p2-pr-workflow                        0e93cee    1 min 56 s
+  3  48184705821  ci/p2-make-scan                          014d539    1 min 35 s
+  4  48188613755  ci/p2-make-scan                          17ae306    1 min 41 s
+  5  48196298553  ci/p2-image-scan                         1fcbe11    2 min 05 s
+  6  48199168295  ci/p2-image-scan                         de0a46d    2 min 01 s
+  7  48203918646  ci/p2-release                            13769d8    2 min 23 s
+  8  48209953950  ci/p2-release                            2a4cfe3    2 min 17 s
+ 10  48406946282  ci/p2-dependabot                         36d454b    3 min 00 s
+ 11  48416787943  ci/p2-dependabot                         00045a7    2 min 32 s
+ 12  48418894994  ci/p2-dependabot                         5eefa5d    2 min 08 s
+ 15  48438862884  drill/p2-inc-001-vulnerable-base-image   0ddba99    1 min 58 s
+ 16  48440168642  drill/p2-inc-001-vulnerable-base-image   fb62e5e    2 min 04 s
+ 17  48442052772  drill/p2-inc-001-vulnerable-base-image   ba671cb    2 min 24 s
+ 18  48601568103  drill/p2-inc-001-vulnerable-base-image   d20f8af    5 min 34 s
+
+Runs excluded:
+  9  48406876228  ci/p2-dependabot                         9aa330a  cancelled    0 min 48 s  cancelled by a newer push (concurrency, cancel-in-progress)
+ 13  48423321003  drill/p2-gitleaks                        33f1c74  failure      2 min 00 s  red on purpose: Gitleaks drill, PR #16, fake AWS key (P2-AC-01)
+ 14  48434702978  drill/p2-inc-001-vulnerable-base-image   d03a051  failure      2 min 34 s  red on purpose: INC-001 drill, PR #17, vulnerable base image (P2-AC-02)
+
+All runs used: n=15, median 2 min 05 s (125 s), min 1 min 30 s, max 5 min 34 s
+Current pipeline only (run 5 onwards, image scan and SBOMs in build): n=11, median 2 min 17 s (137 s), min 1 min 58 s, max 5 min 34 s
+
+Target (spec P2-AC-06): under 10 min. Result: PASS (median 2 min 05 s).
