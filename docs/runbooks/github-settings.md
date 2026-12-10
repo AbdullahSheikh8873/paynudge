@@ -227,9 +227,12 @@ own with an ADR. For any other major:
   one line in `docs/versions.md` saying why the older major is kept.
 - Never merge a major only because the checks are green.
 
-While the Gitleaks drill branch of Phase 2 PR 6 exists, every pull request, Dependabot's
-included, fails the `secrets` check (it scans all branches). Do not merge anything until the
-drill branch is deleted.
+While the Gitleaks drill branch of Phase 2 PR 6a existed, every pull request, Dependabot's
+included, failed the `secrets` check (it scans all branches), so nothing was merged until it was
+gone. The drill is over: PR #16 was closed without merging and `drill/p2-gitleaks` was deleted on
+2026-12-09 (about 23:06 UTC); the next pull request's `secrets` check was green (run
+48434702978, `docs/evidence/p2/p2-gitleaks-drill-log.md`). A future secret drill branch has the
+same effect: delete it before merging anything else.
 
 ## Undo
 

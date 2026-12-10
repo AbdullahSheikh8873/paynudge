@@ -2,7 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-09 (Phase 2 PR 2); extended 2026-12-09 for the image scan and SBOMs (Phase 2 PR 3)
-  and for the release workflow (Phase 2 PR 4, ADR 0016)
+  and for the release workflow (Phase 2 PR 4, ADR 0016); updated 2026-12-10 after the drills and
+  the timing measurement (Phase 2 PR 7)
 
 ## Context
 Spec Sections 2.1, 9.1 and 10 (SEC-01, SEC-02) require secret scanning, dependency and
@@ -153,6 +154,11 @@ would close the gap; option b may be revisited at the end of Phase 2 if time is 
 - `make sbom` needs about 4 GB in `~/.cache/grype` and about 260 MB in `~/.cache/paynudge/images`.
 - A newly published CVE can turn an unrelated pull request red; for the images this includes a
   CVE in a Debian base package.
-- While the Gitleaks drill branch (Phase 2 PR 6a) exists, the full-history scan of every other
-  pull request fails too, because it scans every branch. The drill branch is deleted as soon as
-  its screenshot is taken.
+- While the Gitleaks drill branch (Phase 2 PR 6a) existed, the full-history scan of every other
+  pull request failed too, because it scans every branch. After the owner's screenshots, PR #16
+  was closed without merging and the branch `drill/p2-gitleaks` was deleted (2026-12-09, about
+  23:06 UTC); the next pull-request run, 48434702978 (PR #17), had a green `secrets` check
+  (`docs/evidence/p2/p2-gitleaks-drill-log.md`). The drill commit `33f1c74` stays reachable on
+  GitHub through `refs/pull/16/head`, which the full-history scan does not fetch. Its key is fake,
+  so nothing was revoked; a real key would have been revoked and rotated first ("A real secret"
+  above).
