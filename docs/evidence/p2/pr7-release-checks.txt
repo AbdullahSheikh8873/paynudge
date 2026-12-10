@@ -1,0 +1,89 @@
+# Release runs, SBOM artifacts and GHCR tags, read on 2026-12-10T18:41:24Z
+
+## 1. gh run list --workflow release.yml --json databaseId,number,event,headBranch,headSha,conclusion,startedAt,updatedAt
+[
+  {
+    "conclusion": "success",
+    "databaseId": 48603838141,
+    "event": "push",
+    "headBranch": "main",
+    "headSha": "4571aa005f2ee4a8cc3d12ed4122f5da54c734e0",
+    "number": 3,
+    "startedAt": "2026-12-10T17:24:59Z",
+    "updatedAt": "2026-12-10T17:27:49Z"
+  },
+  {
+    "conclusion": "success",
+    "databaseId": 48420383356,
+    "event": "push",
+    "headBranch": "main",
+    "headSha": "417fb04faf5be312ba1e52c0e21ac8c16e977c04",
+    "number": 2,
+    "startedAt": "2026-12-09T22:27:20Z",
+    "updatedAt": "2026-12-09T22:30:03Z"
+  },
+  {
+    "conclusion": "success",
+    "databaseId": 48215686454,
+    "event": "push",
+    "headBranch": "main",
+    "headSha": "8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b",
+    "number": 1,
+    "startedAt": "2026-12-09T02:45:59Z",
+    "updatedAt": "2026-12-09T02:48:40Z"
+  }
+]
+
+## 2. Artifacts per release run: gh api repos/{owner}/{repo}/actions/runs/<id>/artifacts
+
+release run #3 (48603838141): name, size in bytes, expired
+image-paynudge-api	95234156	false
+image-paynudge-web	93704174	false
+image-paynudge-worker	95244663	false
+reports-release-api	246701	false
+reports-release-web	221059	false
+reports-release-worker	246336	false
+sbom-paynudge-api	340616	false
+sbom-paynudge-web	300639	false
+sbom-paynudge-worker	340636	false
+-> SBOM artifacts: 3 of 3
+
+release run #2 (48420383356): name, size in bytes, expired
+image-paynudge-api	95238369	false
+image-paynudge-web	93700339	false
+image-paynudge-worker	95235659	false
+reports-release-api	246061	false
+reports-release-web	220433	false
+reports-release-worker	245711	false
+sbom-paynudge-api	340600	false
+sbom-paynudge-web	300714	false
+sbom-paynudge-worker	340634	false
+-> SBOM artifacts: 3 of 3
+
+release run #1 (48215686454): name, size in bytes, expired
+reports-release-api	243382	false
+reports-release-web	217572	false
+reports-release-worker	243014	false
+sbom-paynudge-api	340608	false
+sbom-paynudge-web	300662	false
+sbom-paynudge-worker	340632	false
+-> SBOM artifacts: 3 of 3
+
+P2-AC-03 (three SBOM artifacts in every release run): PASS
+
+## 3. GHCR tag lists, anonymous (no docker login, no gh token)
+# GET https://ghcr.io/v2/abdullahsheikh8873/paynudge-<name>/tags/list with an anonymous pull token
+
+paynudge-api:
+{"name":"abdullahsheikh8873/paynudge-api","tags":["8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b","417fb04faf5be312ba1e52c0e21ac8c16e977c04","4571aa005f2ee4a8cc3d12ed4122f5da54c734e0"]}
+-> tags = the commits of the successful release runs
+
+paynudge-worker:
+{"name":"abdullahsheikh8873/paynudge-worker","tags":["8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b","417fb04faf5be312ba1e52c0e21ac8c16e977c04","4571aa005f2ee4a8cc3d12ed4122f5da54c734e0"]}
+-> tags = the commits of the successful release runs
+
+paynudge-web:
+{"name":"abdullahsheikh8873/paynudge-web","tags":["8afecbe8cb457ba4d735c64f2f6302d1e12fdb4b","417fb04faf5be312ba1e52c0e21ac8c16e977c04","4571aa005f2ee4a8cc3d12ed4122f5da54c734e0"]}
+-> tags = the commits of the successful release runs
+
+P2-AC-05 (only full-SHA tags, no latest, one per successful release run): PASS
