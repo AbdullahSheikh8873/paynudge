@@ -1,0 +1,12 @@
+fix end of files.........................................................Passed
+trim trailing whitespace.................................................Passed
+mixed line ending........................................................Passed
+check yaml...........................................(no files to check)Skipped
+check for merge conflicts................................................Passed
+check for added large files..............................................Passed
+detect private key.......................................................Passed
+Detect hardcoded secrets................................................Skipped
+Terraform fmt........................................(no files to check)Skipped
+[drill/p2-gitleaks 33f1c74] test: fake AWS access key for the Gitleaks drill (do not merge)
+ 1 file changed, 4 insertions(+)
+ create mode 100644 drill-p2-gitleaks-fake-aws-key.txt
