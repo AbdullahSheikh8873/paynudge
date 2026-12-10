@@ -45,6 +45,12 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 | `node` | `26.14.0-trixie-slim` | `sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389` | `apps/web/Dockerfile` (deps, check, build; the runtime stage is this image with npm and the C headers removed, copied into `scratch`) | 2026-12-04 |
 | `axllent/mailpit` | `v1.34.1` | `sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d` | `deploy/local/docker-compose.yml` (local only, never in production) | 2026-12-04 |
 
+Not a pinned version: the incident drill INC-001 (Phase 2 PR 6b, #17) set the worker to
+`python:3.12.11-slim-trixie@sha256:47ae396f09c1303b8653019811a8498470603d7ffefc29cb07c88f1f8cb3d19f`
+in one commit (`d03a051`) on the drill branch only, so that the image gate would fail. The next
+commit moved it back to `3.12.16-slim-trixie` (above). It was never on `main` and never released
+([INC-001](incidents/INC-001-vulnerable-base-image.md)).
+
 ## CI (GitHub Actions)
 
 Every action is pinned to a full commit SHA; `make check-pins` fails otherwise
