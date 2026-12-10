@@ -453,3 +453,31 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   steps run after a failed gate), and the time to recovery separates the screenshot hold from the
   hands-on fix; the evidence files leave out `docker run` lines and home paths; `versions.md`
   records the drill image as never used on `main`.
+
+## 2026-12-10 — Phase 2 PR 7 (evidence, acceptance document and cleanup)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: the last Phase 2 pull request, docs and evidence only (branch
+  `docs/p2-evidence-acceptance`): commit my five remaining screenshots after checking them; copy
+  the four Gitleaks drill files (never a `*.raw.txt`) and record the screenshot times and the
+  first green `secrets` check in the drill log; measure the median pull-request pipeline time
+  with `gh` and code (P2-AC-06); write the Phase 2 acceptance table with a known-gaps list; put
+  the drill branch in the past tense in ADR 0015 and the runbook; no AWS, no workflow,
+  Dockerfile or `.trivyignore` change; open one PR and never merge it.
+- What I accepted: (owner, to fill in)
+- What I rejected or changed and why: (owner, to fill in)
+- What I verified myself: (owner, to fill in)
+- Design points the agent added beyond the prompt (for review): no Phase 2 plan file was added,
+  because Phase 1 has none either (both plans were agreed in the chat and summarised in this
+  log); the acceptance table is `docs/evidence/p2/phase2-acceptance.md`, next to Phase 1's, not
+  `docs/phase2-acceptance.md` (the owner chose this when asked); the median script
+  (`pr7-pr-run-times.sh`) asks `gh` only for fields without names or emails, checks every run is
+  attempt 1 and prints why each run is left out: #9 cancelled, #13 and #14 red on purpose
+  (median 2 min 05 s over 15 runs, 2 min 17 s over the 11 runs with the image scan, so no cache
+  is proposed); a second read-only script (`pr7-release-checks.sh`) checks all three release
+  runs, not only run #1, for three SBOM artifacts and full-SHA-only GHCR tags, so P2-AC-03 and
+  P2-AC-05 rest on every run; the GitHub job id in the drill log was removed so the 12-digit
+  `git grep` check stays clean; the measured time was also recorded where ADRs 0014 and 0015
+  said "measure first"; the known gaps also name the undemonstrated release red path, the
+  release layer cache the spec asks for (deferred, not added) and the Compose gap; the README
+  status now links the Phase 2 table.
