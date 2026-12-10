@@ -7,8 +7,10 @@ A small invoicing web application that reminds clients automatically until an in
 built to demonstrate production DevOps practice on AWS.
 
 > **Status:** Phase 1 (application and containers) is complete
-> ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Phase 2 (CI and DevSecOps) is in
-> progress. Nothing is deployed yet.
+> ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Phase 2 (CI and DevSecOps) is
+> complete ([acceptance table](docs/evidence/p2/phase2-acceptance.md)); the median pull-request
+> pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) is next. Nothing is
+> deployed yet.
 
 ## Quick start (local)
 
@@ -177,6 +179,8 @@ First release: run #1 on 2026-12-09, for commit `8afecbe`, was green in 2 min 41
 artifacts: three SBOMs, three report sets, three image tars). Each package then held exactly one
 tag, that commit's full SHA. The red path, a failing scan that stops the push, has not run on
 `main` yet. Evidence: [docs/evidence/p2/pr4-release-evidence.md](docs/evidence/p2/pr4-release-evidence.md).
+Runs #2 and #3 were green too, each with three SBOM artifacts, and each package now holds exactly
+the three commit SHAs, no `latest` ([pr7-release-checks.txt](docs/evidence/p2/pr7-release-checks.txt)).
 
 **Every merge to `main` publishes three new images**, including merges of documentation and of
 Dependabot pull requests.
