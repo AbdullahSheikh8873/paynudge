@@ -150,7 +150,9 @@ would close the gap; option b may be revisited at the end of Phase 2 if time is 
   (ADR 0014), the pipeline duration is measured first (P2-AC-06), and a daily `actions/cache`
   entry is added only if the median is too long. On the runner it is much faster: the first run
   of PR 3 took 2 min 00 s for the whole `build` job, Grype download included (2 min 05 s for the
-  pipeline).
+  pipeline). Measured in Phase 2 PR 7: the median pull-request run is 2 min 05 s (15 runs; 2 min
+  17 s over the 11 runs with the image scan), so Grype's database stays uncached
+  (`docs/evidence/p2/pr7-pr-run-times.txt`).
 - `make sbom` needs about 4 GB in `~/.cache/grype` and about 260 MB in `~/.cache/paynudge/images`.
 - A newly published CVE can turn an unrelated pull request red; for the images this includes a
   CVE in a Debian base package.

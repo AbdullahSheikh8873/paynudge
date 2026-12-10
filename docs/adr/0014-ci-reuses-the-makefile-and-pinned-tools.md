@@ -46,7 +46,9 @@ Option 2.
   `make lint-workflows` adds actionlint, which also runs shellcheck on every `run:` script.
   Both are part of `make lint`.
 - Build caching is not added yet: the run times are measured first (P2-AC-06) and caching is
-  added only if the median is above 10 minutes.
+  added only if the median is above 10 minutes. Measured on 2026-12-10 (Phase 2 PR 7): the median
+  of 15 successful pull-request runs is 2 min 05 s, the slowest 5 min 34 s
+  (`docs/evidence/p2/pr7-pr-run-times.txt`), so no cache was added.
 
 ## Consequences
 - A failing check can be reproduced locally with the same `make` command.
