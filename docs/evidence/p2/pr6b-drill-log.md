@@ -39,7 +39,7 @@ was not needed.
 | 04:54:42 | Step 7 of `build`, "Trivy image on the three runtime images (fails on CRITICAL with a fix)" | `trivy image: FAILED for worker …`, exit code 2. Excerpt: `pr6b-ci-red-trivy-step.txt` |
 | 04:56:01 | Run finished | `build` failure; `lint`, `test`, `secrets`, `dockerfile`, `deps`, `iac` success |
 | 04:57 | `gh pr checks 17`; `gh run view 48434702978 --log-failed` | as above |
-| (owner) | Red screenshots `pr6b-red-checks.png`, `pr6b-red-trivy-log.png` | owner confirmed "red screenshots done" |
+| (owner) | Red screenshots `pr6b-red-checks.png`, `pr6b-red-trivy-log.png`, `pr6b-red-trivy-log-2.png` | owner confirmed "red screenshots done" |
 | 05:13 | `docker pull python:3.12-slim-trixie`; `docker image inspect` | resolves to `sha256:5b5fe805…`, `PYTHON_VERSION=3.12.16`: still the current image |
 | 05:13 | Both `FROM python:…` lines of `apps/worker/Dockerfile` back to `3.12.16-slim-trixie@sha256:5b5fe805…` | the file equals `main` again |
 | 05:14–05:19 | `make lint`, `make test`, `make down`, `make build`, `make scan-images` | all exit 0: check-pins and actionlint OK, ruff and ESLint/tsc clean, 288 tests passed, coverage 99.78%, web unit tests passed, `trivy image: no CRITICAL vulnerability with a fix available in api worker web`. Output: `pr6b-make-lint-test-build.txt` |
@@ -47,6 +47,8 @@ was not needed.
 | 05:20:34 | `git push` | branch updated |
 | 05:20:38–05:22:36 | GitHub `pr` run 48438862884 | all seven checks pass (`build` 1 min 53 s; its Trivy step at 05:21:35: worker `debian 13.8`, `Total: 56 (HIGH: 56, CRITICAL: 0)`) |
 | 05:23 | `gh pr checks 17`; `gh run view 48438862884 --job <build job> --log` | as above |
+| 05:29–05:31 | GitHub `pr` run 48440168642 on the docs commits (head `fb62e5e`) | all seven checks pass |
+| (owner) | Green screenshots `pr6b-green-checks.png`, `pr6b-green-pr-list.png` | taken on the head commit `fb62e5e` (run 48440168642): 7 of 7 checks passed |
 
 ## The first green `secrets` check on a pull request
 Run 48434702978 is the first `pr` run where `secrets` passed on a pull request since the Gitleaks
@@ -60,6 +62,8 @@ drill (PR 6a, #16) was closed and its branch deleted: `secrets success` in 7 s (
 | `pr6b-local-red-gate.txt` | Local `make build` and `make scan-images` on the drill commit's tree (three images); `docker run` command lines left out |
 | `pr6b-ci-red-trivy-step.txt` | The Trivy step of the red CI run (job `build`, run 48434702978), `docker pull` progress lines left out |
 | `pr6b-make-lint-test-build.txt` | Local `make lint`, `make test`, `make build`, `make scan-images` after the fix |
-| `pr6b-red-checks.png` | (to come, owner) PR #17 checks with `build` red |
-| `pr6b-red-trivy-log.png` | (to come, owner) the Trivy step log of the red run |
-| `pr6b-green-checks.png` | (to come, owner) PR #17 checks all green after the fix |
+| `pr6b-red-checks.png` | Owner's screenshot: PR #17 on `d03a051`, "1 failing, 6 successful checks", the required `pr / build (pull_request)` failing, merge blocked |
+| `pr6b-red-trivy-log.png` | Owner's screenshot: the Trivy step of the red `build` job, `/images/worker.tar (debian 13.1)`, `Total: 131 (HIGH: 125, CRITICAL: 6)` |
+| `pr6b-red-trivy-log-2.png` | Owner's screenshot: the end of the same step, `trivy image: FAILED for worker, …`, `Error: Process completed with exit code 2`, and the SBOM, summary and upload steps that still ran after it |
+| `pr6b-green-checks.png` | Owner's screenshot: PR #17 after the fix, "All checks have passed, 7 successful checks", no conflicts, **Rebase and merge** enabled |
+| `pr6b-green-pr-list.png` | Owner's screenshot: the open pull request list, PR #17 with 7/7 checks passed |
