@@ -55,9 +55,15 @@ SYFT = $(IMAGE_SCAN_RUN) $(TMPFS) --env SYFT_CHECK_FOR_APP_UPDATE=false $(SYFT_I
 GRYPE = $(SCAN_RUN) $(TMPFS) --volume "$(GRYPE_CACHE):/cache" --env GRYPE_DB_CACHE_DIR=/cache \
 	--env GRYPE_CHECK_FOR_APP_UPDATE=false $(GRYPE_IMAGE)
 
+# ---- Terraform (ADR 0018). The terraform CLI installed in WSL (docs/versions.md); these targets
+# never reach AWS: init without the backend, then fmt and validate. Plan and apply are run by the
+# owner only (docs/runbooks/terraform-bootstrap.md).
+TERRAFORM ?= terraform
+TF_ROOTS := infra/terraform/bootstrap infra/terraform/envs/dev
+
 .PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e \
 	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db \
-	image-tars scan-images sbom grype-cache
+	image-tars scan-images sbom grype-cache tf-check tf-fmt tf-validate
 
 help: ## List the available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-15s %s\n", $$1, $$2}'
@@ -131,7 +137,7 @@ scan-deps: | $(REPORTS) trivy-db ## Trivy fs on uv.lock and package-lock.json; f
 		|| { echo "trivy fs: FAILED, a CRITICAL vulnerability with a fix is listed above" >&2; exit 1; }
 	@echo "trivy fs: no CRITICAL vulnerability with a fix available"
 
-scan-config: | $(REPORTS) trivy-cache ## Trivy config on the Dockerfiles (and Terraform/Ansible later); fails on HIGH or CRITICAL
+scan-config: | $(REPORTS) trivy-cache ## Trivy config on the Dockerfiles and Terraform (Ansible later); fails on HIGH or CRITICAL
 	$(TRIVY_CONFIG) --format json --output $(REPORTS)/trivy-config.json .
 	$(TRIVY_CONFIG) . | tee $(REPORTS)/trivy-config.txt
 	@$(TRIVY_CONFIG) --severity HIGH,CRITICAL --exit-code 1 . > /dev/null \
@@ -144,6 +150,20 @@ scan-dockerfiles: | $(REPORTS) ## Hadolint on the three Dockerfiles; fails on er
 	$(SCAN_RUN) $(HADOLINT_IMAGE) /bin/hadolint --config .hadolint.yaml --no-color $(DOCKERFILES) 2>&1 \
 		| tee $(REPORTS)/hadolint.txt
 	@echo "hadolint: no error-level finding"
+
+tf-check: tf-fmt tf-validate ## Terraform fmt -check and validate on every root module (no AWS access)
+
+tf-fmt: ## Fail if a Terraform file under infra/terraform is not formatted
+	$(TERRAFORM) fmt -check -recursive -diff infra/terraform
+	@echo "terraform fmt: OK"
+
+# -lockfile=readonly: fail instead of changing a committed .terraform.lock.hcl.
+tf-validate: ## terraform init -backend=false, then terraform validate, in each root module
+	@for dir in $(TF_ROOTS); do \
+		echo "== $$dir"; \
+		$(TERRAFORM) -chdir="$$dir" init -backend=false -input=false -lockfile=readonly -no-color > /dev/null; \
+		$(TERRAFORM) -chdir="$$dir" validate -no-color; \
+	done
 
 image-tars: ## Save the three runtime images from `make build` as tar files for the scanners (only if changed)
 	@bash .github/scripts/save-images.sh "$(IMAGES_DIR)" "$(IMAGE_TAG)" $(IMAGE_NAMES)
