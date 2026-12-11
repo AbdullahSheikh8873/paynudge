@@ -52,8 +52,11 @@ Option 3, with the bucket created by a separate bootstrap root module.
   credentials; in CI, later in Phase 3, a role assumed through GitHub OIDC (P3-AC-01). No provider
   block names a key file or a profile. A static access key never expires and is the usual way an
   AWS account leaks; there is nothing to leak if none exists.
-- Every resource gets `project = paynudge` and `managed_by = terraform` through the provider's
-  `default_tags`.
+- The environment root is `infra/terraform/envs/prod` (state key `envs/prod/terraform.tfstate`),
+  as the spec names it; there is one environment.
+- Every resource gets the mandatory tag set from Phase 0 through the provider's `default_tags`,
+  keys exactly as recorded in `docs/versions.md`: `project = paynudge`, `env = prod`,
+  `owner = abdullah-sheikh`, `managed-by = terraform`. No tag value holds an account ID or email.
 - Versions: `required_version = ">= 1.17"`; the AWS provider `~> 6.75.0` (patch updates only),
   with the exact version and its hashes in a committed `.terraform.lock.hcl` per root module.
   `make tf-check` runs `terraform fmt -check` and `terraform validate` (after
@@ -75,8 +78,8 @@ Option 3, with the bucket created by a separate bootstrap root module.
   (runbook). `make env-down` (later in Phase 3) never touches the bootstrap; P3-AC-02 expects the
   bootstrap to remain.
 - The bootstrap is the one piece of the setup with local state; it is small and changes rarely.
-- A second Terraform root has to repeat the provider and backend blocks; with one environment
-  this duplication is accepted rather than adding a wrapper tool.
-- The spec (Phase 3 task 2) and the repository map in `CLAUDE.md` name the environment root
-  `envs/prod`; Phase 3 PR 1 creates `envs/dev` as the owner asked. Which name stays is decided
-  before the environment gets its first resource.
+- A second Terraform root has to repeat the provider block (with the tags) and the backend
+  block; with one environment this duplication is accepted rather than adding a wrapper tool.
+- PR 1 first created the root as `envs/dev`; before merging, the owner renamed it to `envs/prod`
+  to match the spec (Phase 3 task 2) and the repository map in `CLAUDE.md`, and switched the tags
+  to the Phase 0 set. Nothing had been applied, so no state had to move.

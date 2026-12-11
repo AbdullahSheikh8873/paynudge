@@ -5,7 +5,7 @@
 > 2 and 3); it only writes the code and this runbook.
 
 Why it is built this way: [ADR 0018](../adr/0018-terraform-state-and-bootstrap.md). Code:
-`infra/terraform/bootstrap` (the bucket, local state) and `infra/terraform/envs/dev` (no
+`infra/terraform/bootstrap` (the bucket, local state) and `infra/terraform/envs/prod` (no
 resources yet, state in that bucket).
 
 Rules while following it:
@@ -53,7 +53,7 @@ Read the plan before applying. Expected: **`Plan: 6 to add, 0 to change, 0 to de
 
 | Resource | Check in the plan |
 |---|---|
-| `aws_s3_bucket.state` | `bucket = "paynudge-tfstate-<12-digit account ID>"`, `force_destroy = false`, `tags_all` has `project = "paynudge"` and `managed_by = "terraform"` |
+| `aws_s3_bucket.state` | `bucket = "paynudge-tfstate-<12-digit account ID>"`, `force_destroy = false`, `tags_all` has exactly `project = "paynudge"`, `env = "prod"`, `owner = "abdullah-sheikh"` and `managed-by = "terraform"` |
 | `aws_s3_bucket_versioning.state` | `status = "Enabled"` |
 | `aws_s3_bucket_server_side_encryption_configuration.state` | `sse_algorithm = "AES256"` |
 | `aws_s3_bucket_public_access_block.state` | all four settings `true` |
@@ -86,19 +86,19 @@ aws s3api get-public-access-block --bucket "$BUCKET"           # four times true
 aws s3api get-bucket-policy --bucket "$BUCKET" --query Policy --output text | jq .
 ```
 
-## 3. Initialise the dev environment on the remote backend
+## 3. Initialise the prod environment on the remote backend
 
 ```bash
-cd ../envs/dev
+cd ../envs/prod
 terraform init -backend-config="bucket=$(terraform -chdir=../../bootstrap output -raw state_bucket_name)"
 terraform plan
 ```
 
 Expected: `Successfully configured the backend "s3"`, then **`No changes. Your infrastructure
 matches the configuration.`** The bucket name is passed on the command line, so it is never
-written into a committed file; Terraform keeps it in `envs/dev/.terraform/`, which Git ignores.
+written into a committed file; Terraform keeps it in `envs/prod/.terraform/`, which Git ignores.
 The module has no resources yet, so no state object is written to S3 until the first `apply` in a
-later Phase 3 pull request (key `envs/dev/terraform.tfstate`, lock `envs/dev/terraform.tfstate.tflock`).
+later Phase 3 pull request (key `envs/prod/terraform.tfstate`, lock `envs/prod/terraform.tfstate.tflock`).
 
 ## 4. Check that nothing local is about to be committed
 
@@ -145,12 +145,12 @@ the project is finished.
 ### Destroy an environment
 
 ```bash
-cd infra/terraform/envs/dev
+cd infra/terraform/envs/prod
 terraform plan -destroy          # read the list
 terraform destroy                # type "yes" only if the list is what you expect
 ```
 
-Today `envs/dev` has no resources, so this reports nothing to destroy. The state file in S3 is
+Today `envs/prod` has no resources, so this reports nothing to destroy. The state file in S3 is
 kept (and versioned).
 
 ### Destroy the bootstrap (end of the project only)
