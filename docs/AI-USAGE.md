@@ -464,9 +464,9 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   with `gh` and code (P2-AC-06); write the Phase 2 acceptance table with a known-gaps list; put
   the drill branch in the past tense in ADR 0015 and the runbook; no AWS, no workflow,
   Dockerfile or `.trivyignore` change; open one PR and never merge it.
-- What I accepted: (owner, to fill in)
-- What I rejected or changed and why: (owner, to fill in)
-- What I verified myself: (owner, to fill in)
+- What I accepted: the plan to prove every acceptance criterion with files in the repo; the median PR time computed in Python from the raw gh output, with the excluded runs and their reasons; the extra release check for runs #1 to #3; the acceptance table with a known gaps list; removing the GitHub job id from the drill log; the past tense wording of the drill branch in ADR 0015 and the runbook.
+- What I rejected or changed and why: I chose docs/evidence/p2/phase2-acceptance.md instead of the path in my prompt, so Phase 2 follows the Phase 1 convention. No Phase 2 plan file was written, because plans were agreed in chat and are logged in AI-USAGE. I allowed the app to track PR 18 for read only; I did not allow any merge.
+- What I verified myself: PR 18 showed 7 of 7 checks green with no conflicts; the Files changed list has no .raw or .env file; the acceptance table maps each P2-AC to evidence files in the repo. The local test, scan and median numbers were run by the agent, and I read them in its report.
 - Design points the agent added beyond the prompt (for review): no Phase 2 plan file was added,
   because Phase 1 has none either (both plans were agreed in the chat and summarised in this
   log); the acceptance table is `docs/evidence/p2/phase2-acceptance.md`, next to Phase 1's, not
