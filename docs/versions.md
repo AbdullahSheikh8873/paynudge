@@ -10,6 +10,18 @@ Raw output: [evidence/p0/tool-versions.txt](evidence/p0/tool-versions.txt).
 | AWS region (only region used) | `ap-southeast-1` (Singapore) | 2026-12-03 |
 | Mandatory tags | `project=paynudge`, `env=prod`, `owner=abdullah-sheikh`, `managed-by=terraform` | 2026-12-03 |
 
+## Terraform (`infra/terraform`)
+
+Each root module commits its `.terraform.lock.hcl`, which fixes the exact provider version and
+its checksums; `make tf-validate` initialises with `-lockfile=readonly`, so it fails instead of
+changing a lock file ([ADR 0018](adr/0018-terraform-state-and-bootstrap.md)).
+
+| Item | Constraint in code | Locked / used | Where | Added |
+|---|---|---|---|---|
+| Terraform CLI | `required_version = ">= 1.17"` | 1.17.1 in WSL (see the toolchain table) | `bootstrap/versions.tf`, `envs/dev/versions.tf` | 2026-12-11 |
+| `hashicorp/aws` provider | `~> 6.75.0` (patch updates only) | 6.75.0 (newest release on 2026-12-11) | both root modules, `.terraform.lock.hcl` | 2026-12-11 |
+| S3 backend locking | `use_lockfile = true` (no DynamoDB table) | built into Terraform since 1.10 | `envs/dev/versions.tf` | 2026-12-11 |
+
 ## Local toolchain (WSL 2, Ubuntu 24.04.5 LTS)
 
 | Tool | Version | Source | Added |
