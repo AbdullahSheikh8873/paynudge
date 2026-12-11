@@ -109,7 +109,10 @@ only (config), never `secret`: Gitleaks is the one secret gate. Trivy runs with
    its own, with the narrowest scope (`paths` or `purls`), a `statement` explaining why it is
    accepted, and `expired_at` no more than 30 days ahead, so the finding fails the build again
    if nobody looks at it. A Hadolint rule is ignored inline (`# hadolint ignore=DLxxxx`) with a
-   comment giving the reason. A Gitleaks false positive is never ignored silently: it needs an
+   comment giving the reason. A Terraform misconfiguration check that contradicts a recorded
+   design decision (not a temporary gap) is ignored inline on that one resource
+   (`#trivy:ignore:AWS-xxxx`), with the reason in the comment and in an ADR, as spec P3-AC-04
+   allows. A Gitleaks false positive is never ignored silently: it needs an
    ADR and an entry in a `.gitleaksignore` file (none exists).
 3. **A real secret:** treat it as leaked even though the merge was blocked, because the branch is
    already public. Revoke and rotate it first, then remove it from the branch.
@@ -123,6 +126,10 @@ only (config), never `secret`: Gitleaks is the one secret gate. Trivy runs with
 - Hadolint DL3067 (once): the web runtime stage copies the trimmed Node.js filesystem into
   `scratch` on purpose (keeps npm out of the image). Ignored inline.
 - `.trivyignore.yaml` is empty.
+- Trivy AWS-0132 (HIGH, once, since Phase 3 PR 1): the Terraform state bucket uses SSE-S3, not a
+  customer managed KMS key, which would cost 1 USD a month. Ignored inline in
+  `infra/terraform/bootstrap/main.tf`; the reason is in [ADR 0018](0018-terraform-state-and-bootstrap.md).
+  AWS-0089 (LOW, bucket access logging off) is reported and not ignored.
 - Image findings on 2026-12-09 (reported, not blocking): Trivy finds 0 CRITICAL and 54, 54 and 51
   HIGH in the api, worker and web images, all in Debian 13.8 base packages. Some of them (OpenSSL)
   already have a Debian fix (`3.5.10-1~deb13u1`), so the base image digests are due for an update.
