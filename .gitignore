@@ -13,7 +13,18 @@ node_modules/
 .venv/
 .DS_Store
 .terraform.tfstate.lock.info
+# Saved plans contain resource values (account ID, ARNs) and can contain secrets.
+*.tfplan
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
 crash.log
+crash.*.log
+# Unredacted command output, kept local only; the redacted copy is the evidence.
+*.raw.txt
 .coverage
 .coverage.*
 coverage.xml
