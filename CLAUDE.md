@@ -9,9 +9,9 @@ The full specification is `docs/PROJECT_SPEC.md`. Read the relevant phase there 
 
 > Update these three lines at the end of every working session.
 
-- **Current phase:** P2 — CI and DevSecOps — finished once PR 7 is merged. PRs 1–5 (#11–#15) and 6b (#17) merged; the Gitleaks drill PR 6a (#16) closed unmerged, its branch deleted. PR 7 (branch `docs/p2-evidence-acceptance`, evidence, acceptance table and cleanup, docs only) open, awaiting owner review. Release runs #1–#3 green; every merge to `main` publishes three images. No Dependabot PR opened yet.
-- **Last completed acceptance criterion:** all seven, P2-AC-01 to P2-AC-07, pass with evidence in `docs/evidence/p2/phase2-acceptance.md`; P2-AC-06: median PR pipeline 2 min 05 s over 15 runs (`pr7-pr-run-times.txt`). Known gaps listed there (manual scanner/hook/digest updates, 51–56 HIGH in Debian base images, release red path not demonstrated, `33f1c74` reachable via `refs/pull/16/head`)
-- **Next task:** owner fills the AI-USAGE PR 7 fields, reviews and merges PR 7 (Rebase and merge); then Phase 3 — AWS infrastructure with Terraform (read the Phase 3 spec, propose a plan, wait for approval; never `terraform apply`)
+- **Current phase:** P3 — AWS infrastructure with Terraform — started. Phase 2 finished (PR 7, #18, merged; all P2-AC pass, `docs/evidence/p2/phase2-acceptance.md`). Phase 3 PR 1 (branch `infra/p3-terraform-foundation`, code and docs only, nothing applied) open, awaiting owner review: `infra/terraform/bootstrap` (state bucket, local state) and `infra/terraform/envs/dev` (empty, S3 backend with `use_lockfile = true`), ADR 0018, runbook `docs/runbooks/terraform-bootstrap.md`, `make tf-check`. Region `ap-southeast-1` only.
+- **Last completed acceptance criterion:** none of P3-AC-01 to P3-AC-07 yet (PR 1 is the foundation). The `iac` check (Trivy config) passes on the new Terraform: 0 HIGH/CRITICAL, AWS-0132 ignored inline with the reason (ADR 0018), AWS-0089 LOW reported. Open question: the spec names the environment `envs/prod`, PR 1 uses `envs/dev` as the owner asked
+- **Next task:** owner fills the AI-USAGE Phase 3 PR 1 fields, reviews and merges PR 1 (Rebase and merge), then runs the bootstrap runbook herself (`aws login`, bootstrap init/plan/apply, `envs/dev` init). Then the next Phase 3 PR (agree its scope first; never `terraform apply`)
 
 ---
 
