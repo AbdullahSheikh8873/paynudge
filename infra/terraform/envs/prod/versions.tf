@@ -16,7 +16,7 @@ terraform {
   #   terraform init -backend-config="bucket=$(terraform -chdir=../../bootstrap output -raw state_bucket_name)"
   # Locking uses a lock file next to the state in S3 (use_lockfile), not a DynamoDB table.
   backend "s3" {
-    key          = "envs/dev/terraform.tfstate"
+    key          = "envs/prod/terraform.tfstate"
     region       = "ap-southeast-1"
     encrypt      = true
     use_lockfile = true
