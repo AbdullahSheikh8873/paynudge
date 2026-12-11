@@ -10,7 +10,7 @@ built to demonstrate production DevOps practice on AWS.
 > ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Phase 2 (CI and DevSecOps) is
 > complete ([acceptance table](docs/evidence/p2/phase2-acceptance.md)); the median pull-request
 > pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) has started: the
-> Terraform foundation (state bucket bootstrap and an empty `dev` environment) is code only, not
+> Terraform foundation (state bucket bootstrap and an empty `prod` environment) is code only, not
 > applied yet. Nothing is deployed yet.
 
 ## Quick start (local)
@@ -209,9 +209,10 @@ merge**: see [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md
 ## Infrastructure (Terraform)
 
 `infra/terraform/bootstrap` creates the S3 bucket for Terraform state (versioned, encrypted,
-public access blocked, TLS only); `infra/terraform/envs/dev` keeps its state in that bucket with
+public access blocked, TLS only); `infra/terraform/envs/prod` keeps its state in that bucket with
 S3's native lock file (`use_lockfile = true`, no DynamoDB). Region `ap-southeast-1` only; every
-resource is tagged `project = paynudge` and `managed_by = terraform`. Credentials come from the
+resource carries the Phase 0 tags `project = paynudge`, `env = prod`, `owner = abdullah-sheikh`
+and `managed-by = terraform`. Credentials come from the
 environment (`AWS_PROFILE` after `aws login`), never from a file, and no access keys are used.
 Why: [ADR 0018](docs/adr/0018-terraform-state-and-bootstrap.md). The owner applies it by hand
 with [docs/runbooks/terraform-bootstrap.md](docs/runbooks/terraform-bootstrap.md);
