@@ -482,7 +482,7 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   release layer cache the spec asks for (deferred, not added) and the Compose gap; the README
   status now links the Phase 2 table.
 
-## 2026-12-11 — Phase 3 PR 1 (Terraform foundation: state bucket bootstrap and empty dev environment)
+## 2026-12-11 — Phase 3 PR 1 (Terraform foundation: state bucket bootstrap and empty prod environment)
 
 - Tool: Claude Code (desktop app), working through WSL Ubuntu
 - Prompt intent: start Phase 3 with PR 1 only, code and docs only (branch
@@ -494,6 +494,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `project = paynudge`, `managed_by = terraform`; ADR 0018; a runbook with the manual steps for
   me; `terraform fmt -check` and `validate` in the Makefile; no `terraform apply`, no `aws`
   command, no account ID, email, key or profile name in the repository; open one PR, never merge.
+  Follow-up on the same branch and PR #19: rename `envs/dev` to `envs/prod` with `git mv`, remove
+  the old `envs/prod/.gitkeep`, update every mention, and change `default_tags` to the Phase 0 tag
+  keys exactly as recorded (`project`, `env = prod`, `owner`, `managed-by`), no account ID or
+  email in a tag value; re-run the checks, push, never merge.
 - What I accepted: (owner, to fill in)
 - What I rejected or changed and why: (owner, to fill in)
 - What I verified myself: (owner, to fill in)
@@ -508,7 +512,8 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   ID; the bootstrap state stays local and uncommitted (it contains the account ID), with a copy
   outside the repository and an import procedure if it is lost; `make tf-validate` uses
   `init -backend=false -lockfile=readonly`; `.gitignore` now also ignores `*.tfplan`, Terraform
-  override files and `*.raw.txt`; the empty `bootstrap/.gitkeep` was removed, the empty
-  `envs/prod/.gitkeep` was left because the spec names that root `envs/prod` (open question for
-  the owner); the region and tags are written in the provider block, not variables; the `pr.yml`
+  override files and `*.raw.txt`; the empty `bootstrap/.gitkeep` was removed (the empty
+  `envs/prod/.gitkeep` went with the rename); the state key is `envs/prod/terraform.tfstate`; the
+  tag set is the same in both root modules, so the bootstrap bucket is tagged `env = prod` too;
+  the region and tags are written in the provider block, not variables; the `pr.yml`
   workflow is unchanged (the separate `terraform.yml` of spec task 4 comes in a later PR).
