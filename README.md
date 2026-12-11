@@ -9,8 +9,9 @@ built to demonstrate production DevOps practice on AWS.
 > **Status:** Phase 1 (application and containers) is complete
 > ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Phase 2 (CI and DevSecOps) is
 > complete ([acceptance table](docs/evidence/p2/phase2-acceptance.md)); the median pull-request
-> pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) is next. Nothing is
-> deployed yet.
+> pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) has started: the
+> Terraform foundation (state bucket bootstrap and an empty `dev` environment) is code only, not
+> applied yet. Nothing is deployed yet.
 
 ## Quick start (local)
 
@@ -29,6 +30,7 @@ make build   # build the three runtime images, as the CI `build` job does (no pu
 make scan    # Gitleaks, Trivy fs, Trivy config and Hadolint, as the CI security jobs do
 make scan-images  # after make build: Trivy on the three images, as the CI `build` job does
 make sbom    # after make build: Syft SBOM (SPDX JSON) per image, then Grype on each (report only)
+make tf-check  # terraform fmt -check and validate on infra/terraform (no AWS access)
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```
@@ -131,7 +133,7 @@ job calls the same `make` target you run locally, so a red check can be reproduc
 | `secrets` | `make scan-secrets` | Gitleaks finds a secret in the pull request's commits or anywhere in the history |
 | `dockerfile` | `make scan-dockerfiles` | Hadolint reports an error-level issue in a Dockerfile |
 | `deps` | `make scan-deps` | Trivy finds a CRITICAL vulnerability **that has a fix** in `uv.lock` or `package-lock.json` (HIGH is reported, not blocking) |
-| `iac` | `make scan-config` | Trivy finds a HIGH or CRITICAL misconfiguration in a Dockerfile (later Terraform and Ansible) |
+| `iac` | `make scan-config` | Trivy finds a HIGH or CRITICAL misconfiguration in a Dockerfile or the Terraform code (later Ansible) |
 
 `make scan` runs all four source checks locally, with the same pinned tool images as CI
 (about 3.5 minutes the first time; reports in `reports/`, which Git ignores). After `make build`,
@@ -203,6 +205,17 @@ must be 7 days old before it is proposed. Some updates are held back on purpose 
 [ADR 0017](docs/adr/0017-dependency-updates-with-dependabot.md). Dependabot pull requests run the
 same seven checks as any other, without secrets, and are merged by hand with **Rebase and
 merge**: see [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md#handling-a-dependabot-pull-request).
+
+## Infrastructure (Terraform)
+
+`infra/terraform/bootstrap` creates the S3 bucket for Terraform state (versioned, encrypted,
+public access blocked, TLS only); `infra/terraform/envs/dev` keeps its state in that bucket with
+S3's native lock file (`use_lockfile = true`, no DynamoDB). Region `ap-southeast-1` only; every
+resource is tagged `project = paynudge` and `managed_by = terraform`. Credentials come from the
+environment (`AWS_PROFILE` after `aws login`), never from a file, and no access keys are used.
+Why: [ADR 0018](docs/adr/0018-terraform-state-and-bootstrap.md). The owner applies it by hand
+with [docs/runbooks/terraform-bootstrap.md](docs/runbooks/terraform-bootstrap.md);
+`make tf-check` (fmt and validate) never touches AWS.
 
 ## What this repository will contain
 
