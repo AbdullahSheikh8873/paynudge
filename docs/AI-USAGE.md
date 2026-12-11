@@ -481,3 +481,34 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   said "measure first"; the known gaps also name the undemonstrated release red path, the
   release layer cache the spec asks for (deferred, not added) and the Compose gap; the README
   status now links the Phase 2 table.
+
+## 2026-12-11 — Phase 3 PR 1 (Terraform foundation: state bucket bootstrap and empty dev environment)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: start Phase 3 with PR 1 only, code and docs only (branch
+  `infra/p3-terraform-foundation`): `infra/terraform/bootstrap` creating the remote state bucket
+  (versioning, SSE, Block Public Access, TLS-only policy, name from a variable plus the account ID
+  read at runtime) and `infra/terraform/envs/dev` as an empty root module on the S3 backend with
+  `use_lockfile = true` and no DynamoDB; region `ap-southeast-1` everywhere; Terraform `>= 1.17`,
+  the AWS provider pinned with `~>` and the lock files committed; `default_tags`
+  `project = paynudge`, `managed_by = terraform`; ADR 0018; a runbook with the manual steps for
+  me; `terraform fmt -check` and `validate` in the Makefile; no `terraform apply`, no `aws`
+  command, no account ID, email, key or profile name in the repository; open one PR, never merge.
+- What I accepted: (owner, to fill in)
+- What I rejected or changed and why: (owner, to fill in)
+- What I verified myself: (owner, to fill in)
+- Design points the agent added beyond the prompt (for review): the provider is pinned to
+  `~> 6.75.0` (patch updates only, closest to CLAUDE.md's "exact version" while using `~>`); the
+  bucket also gets `BucketOwnerEnforced` (ACLs off) and `force_destroy = false`, so Terraform
+  cannot delete it while it holds state; SSE-S3 instead of a customer managed KMS key (1 USD a
+  month), so Trivy's AWS-0132 (HIGH) is ignored inline on that one resource with the reason, and
+  ADR 0015 now says when an inline Terraform ignore is allowed; bucket access logging is left off
+  and Trivy's AWS-0089 (LOW) stays visible in the report; the bucket name is passed to
+  `terraform init` with `-backend-config` from the bootstrap output, so no file holds the account
+  ID; the bootstrap state stays local and uncommitted (it contains the account ID), with a copy
+  outside the repository and an import procedure if it is lost; `make tf-validate` uses
+  `init -backend=false -lockfile=readonly`; `.gitignore` now also ignores `*.tfplan`, Terraform
+  override files and `*.raw.txt`; the empty `bootstrap/.gitkeep` was removed, the empty
+  `envs/prod/.gitkeep` was left because the spec names that root `envs/prod` (open question for
+  the owner); the region and tags are written in the provider block, not variables; the `pr.yml`
+  workflow is unchanged (the separate `terraform.yml` of spec task 4 comes in a later PR).
