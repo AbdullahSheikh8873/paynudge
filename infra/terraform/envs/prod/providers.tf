@@ -4,10 +4,13 @@ provider "aws" {
   # The only region the project uses (docs/versions.md, ADR 0018).
   region = "ap-southeast-1"
 
+  # The mandatory tag set decided in Phase 0, keys exactly as recorded in docs/versions.md.
   default_tags {
     tags = {
-      project    = "paynudge"
-      managed_by = "terraform"
+      project      = "paynudge"
+      env          = "prod"
+      owner        = "abdullah-sheikh"
+      "managed-by" = "terraform"
     }
   }
 }
