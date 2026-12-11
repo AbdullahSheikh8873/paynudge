@@ -59,7 +59,7 @@ GRYPE = $(SCAN_RUN) $(TMPFS) --volume "$(GRYPE_CACHE):/cache" --env GRYPE_DB_CAC
 # never reach AWS: init without the backend, then fmt and validate. Plan and apply are run by the
 # owner only (docs/runbooks/terraform-bootstrap.md).
 TERRAFORM ?= terraform
-TF_ROOTS := infra/terraform/bootstrap infra/terraform/envs/dev
+TF_ROOTS := infra/terraform/bootstrap infra/terraform/envs/prod
 
 .PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e \
 	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db \
