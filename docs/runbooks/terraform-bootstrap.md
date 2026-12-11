@@ -1,0 +1,173 @@
+# Runbook: Terraform state bucket (bootstrap) and the first environment init
+
+> **The owner runs every command in this runbook, by hand, in WSL.** The AI agent never runs
+> `terraform apply`, `terraform destroy` or any `aws` command that changes state (CLAUDE.md rules
+> 2 and 3); it only writes the code and this runbook.
+
+Why it is built this way: [ADR 0018](../adr/0018-terraform-state-and-bootstrap.md). Code:
+`infra/terraform/bootstrap` (the bucket, local state) and `infra/terraform/envs/dev` (no
+resources yet, state in that bucket).
+
+Rules while following it:
+
+- Region `ap-southeast-1` only. It is written in the code; do not override it.
+- Never paste an account ID, ARN, access key or profile name into this repository, an issue or a
+  pull request. Command output that contains them is redacted before it becomes evidence (step 5).
+- No access keys: sign in with `aws login` (or `aws sso login`), which gives short-lived
+  credentials. Terraform reads them from `AWS_PROFILE`.
+
+## 0. Before you start
+
+```bash
+cd ~/path/to/PayNudge          # the repository root, inside WSL
+git switch main && git pull     # after the Phase 3 PR 1 merge
+terraform version               # must be 1.17 or newer (docs/versions.md)
+aws --version                   # AWS CLI v2 with the `login` command
+make tf-check                   # fmt and validate, no AWS access
+```
+
+Cost: one S3 bucket holding a few kilobytes of state, a few cents at most. The 20 USD budget
+alert from Phase 0 stays on.
+
+## 1. Sign in with short-lived credentials
+
+```bash
+aws login --profile <your-profile>          # opens the browser; sign in as your daily IAM identity, never root
+# or, with IAM Identity Center:  aws sso login --profile <your-profile>
+export AWS_PROFILE=<your-profile>
+export AWS_REGION=ap-southeast-1
+aws sts get-caller-identity --query Arn --output text   # read-only: check it is your daily identity
+```
+
+Do not copy the output of the last command anywhere in the repository: it contains the account ID.
+
+## 2. Create the state bucket (bootstrap, local state)
+
+```bash
+cd infra/terraform/bootstrap
+terraform init
+terraform plan -out=bootstrap.tfplan
+```
+
+Read the plan before applying. Expected: **`Plan: 6 to add, 0 to change, 0 to destroy`**:
+
+| Resource | Check in the plan |
+|---|---|
+| `aws_s3_bucket.state` | `bucket = "paynudge-tfstate-<12-digit account ID>"`, `force_destroy = false`, `tags_all` has `project = "paynudge"` and `managed_by = "terraform"` |
+| `aws_s3_bucket_versioning.state` | `status = "Enabled"` |
+| `aws_s3_bucket_server_side_encryption_configuration.state` | `sse_algorithm = "AES256"` |
+| `aws_s3_bucket_public_access_block.state` | all four settings `true` |
+| `aws_s3_bucket_ownership_controls.state` | `object_ownership = "BucketOwnerEnforced"` |
+| `aws_s3_bucket_policy.state` | one `Deny` statement on `s3:*` when `aws:SecureTransport` is `false` |
+
+Anything else (another region, a resource to change or destroy): stop and do not apply.
+
+```bash
+terraform apply bootstrap.tfplan
+rm bootstrap.tfplan                                  # the plan file contains the account ID
+terraform output -raw state_bucket_name; echo
+```
+
+The bootstrap state stays **local** in `infra/terraform/bootstrap/terraform.tfstate`. Git ignores
+it (`*.tfstate`) and it must never be committed: it contains the account ID. Keep one copy outside
+the repository, for example:
+
+```bash
+cp terraform.tfstate ~/paynudge-bootstrap.tfstate.backup
+```
+
+Read-only checks of the result:
+
+```bash
+BUCKET=$(terraform output -raw state_bucket_name)
+aws s3api get-bucket-versioning --bucket "$BUCKET"             # "Status": "Enabled"
+aws s3api get-bucket-encryption --bucket "$BUCKET"             # "SSEAlgorithm": "AES256"
+aws s3api get-public-access-block --bucket "$BUCKET"           # four times true
+aws s3api get-bucket-policy --bucket "$BUCKET" --query Policy --output text | jq .
+```
+
+## 3. Initialise the dev environment on the remote backend
+
+```bash
+cd ../envs/dev
+terraform init -backend-config="bucket=$(terraform -chdir=../../bootstrap output -raw state_bucket_name)"
+terraform plan
+```
+
+Expected: `Successfully configured the backend "s3"`, then **`No changes. Your infrastructure
+matches the configuration.`** The bucket name is passed on the command line, so it is never
+written into a committed file; Terraform keeps it in `envs/dev/.terraform/`, which Git ignores.
+The module has no resources yet, so no state object is written to S3 until the first `apply` in a
+later Phase 3 pull request (key `envs/dev/terraform.tfstate`, lock `envs/dev/terraform.tfstate.tflock`).
+
+## 4. Check that nothing local is about to be committed
+
+```bash
+cd ../../../..                  # back to the repository root
+git status --short              # must show no *.tfstate, *.tfplan or .terraform/ path
+```
+
+## 5. Evidence (optional for PR 1)
+
+If you save command output as evidence in `docs/evidence/p3/`, replace the account ID first and
+check that no 12-digit number is left:
+
+```bash
+terraform -chdir=infra/terraform/bootstrap show -no-color \
+  | sed -E 's/[0-9]{12}/<account-id>/g' > docs/evidence/p3/pr1-bootstrap-show.txt
+grep -nE '[0-9]{12}' docs/evidence/p3/pr1-bootstrap-show.txt || echo "no account ID left"
+```
+
+## If the bootstrap state is lost
+
+The bucket keeps working; only Terraform's record of it is gone. Recreate the record by importing
+each resource (the import ID is the bucket name for all six), then check that `plan` shows no
+changes:
+
+```bash
+cd infra/terraform/bootstrap
+terraform init
+BUCKET="paynudge-tfstate-<account-id>"        # type it in the shell, never in a file
+for r in aws_s3_bucket aws_s3_bucket_versioning aws_s3_bucket_server_side_encryption_configuration \
+         aws_s3_bucket_public_access_block aws_s3_bucket_ownership_controls aws_s3_bucket_policy; do
+  terraform import "$r.state" "$BUCKET"
+done
+terraform plan                                # expected: No changes
+```
+
+## Destroy
+
+Order matters: **environments first, the bootstrap last.** Deleting the state bucket while an
+environment still has resources would leave those resources running with no Terraform record of
+them. During the project the bootstrap stays (P3-AC-02 expects it to remain); destroy it only when
+the project is finished.
+
+### Destroy an environment
+
+```bash
+cd infra/terraform/envs/dev
+terraform plan -destroy          # read the list
+terraform destroy                # type "yes" only if the list is what you expect
+```
+
+Today `envs/dev` has no resources, so this reports nothing to destroy. The state file in S3 is
+kept (and versioned).
+
+### Destroy the bootstrap (end of the project only)
+
+1. Destroy every environment first (above).
+2. Empty the bucket, every version included. `force_destroy = false` makes Terraform refuse to
+   delete a bucket that still holds objects, so this step is deliberate. In the console:
+   **S3 → `paynudge-tfstate-…` → Empty**, type `permanently delete`, confirm. This deletes all
+   state history and cannot be undone.
+3. Destroy the bucket and its settings:
+
+   ```bash
+   cd infra/terraform/bootstrap
+   terraform plan -destroy -out=destroy.tfplan     # expected: Plan: 0 to add, 0 to change, 6 to destroy
+   terraform apply destroy.tfplan
+   rm destroy.tfplan terraform.tfstate.backup ~/paynudge-bootstrap.tfstate.backup
+   ```
+
+4. Check: **Resource Groups & Tag Editor**, region `ap-southeast-1`, tag `project = paynudge`:
+   no resources left.
