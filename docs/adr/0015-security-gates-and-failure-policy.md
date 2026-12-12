@@ -130,6 +130,13 @@ only (config), never `secret`: Gitleaks is the one secret gate. Trivy runs with
   customer managed KMS key, which would cost 1 USD a month. Ignored inline in
   `infra/terraform/bootstrap/main.tf`; the reason is in [ADR 0018](0018-terraform-state-and-bootstrap.md).
   AWS-0089 (LOW, bucket access logging off) is reported and not ignored.
+- Three more inline Terraform ignores since Phase 3 PR 2, in `infra/terraform/envs/prod`, each
+  shown to hide a real finding when the ignore line is removed; the reasons are in
+  [ADR 0019](0019-prod-environment.md): AWS-0132 (HIGH) on the backup bucket's encryption
+  (SSE-S3, not KMS), AWS-0104 (CRITICAL) on the security group's one egress rule (all outbound,
+  as the spec asks), and AWS-0178 (MEDIUM) on the VPC (no flow logs). Reported and not ignored:
+  AWS-0089 (LOW) on the backup bucket and AWS-0033 (LOW, three times) on the ECR repositories
+  (AES-256, not KMS).
 - Image findings on 2026-12-09 (reported, not blocking): Trivy finds 0 CRITICAL and 54, 54 and 51
   HIGH in the api, worker and web images, all in Debian 13.8 base packages. Some of them (OpenSSL)
   already have a Debian fix (`3.5.10-1~deb13u1`), so the base image digests are due for an update.
