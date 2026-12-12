@@ -1,0 +1,220 @@
+# Phase 3 PR 2 (infra/p3-prod-environment): local checks, 2026-12-12T11:26:06Z
+# Base main d525a0a; branch HEAD 37de405 plus the uncommitted AI-USAGE, CLAUDE.md and this file; WSL Ubuntu, Docker version 29.1.3, build 29.1.3-0ubuntu3~24.04.2
+# No AWS access: terraform init runs with -backend=false in a separate TF_DATA_DIR; no plan, no apply, no aws command.
+# 'docker run ...' command echo lines are left out.
+
+## terraform version
+Terraform v1.17.1
+on linux_amd64
+
+Your version of Terraform is out of date! The latest version
+is 1.17.3. You can update by downloading from https://developer.hashicorp.com/terraform/install
+
+
+## make tf-check (fmt -check, then init -backend=false and validate in each root module)
+terraform fmt -check -recursive -diff infra/terraform
+terraform fmt: OK
+== infra/terraform/bootstrap
+Success! The configuration is valid.
+
+== infra/terraform/envs/prod
+Success! The configuration is valid.
+
+[exit 0]
+
+## tflint (0.66.0, default rules) on both root modules
+TFLint version 0.66.0
++ ruleset.terraform (0.17.0-bundled)
+[exit 0]
+[exit 0]
+
+## make scan-config (the CI iac job: Trivy config, gate on HIGH and CRITICAL)
+
+Report Summary
+
+┌─────────────────────────────────────────────┬────────────┬───────────────────┐
+│                   Target                    │    Type    │ Misconfigurations │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ apps/api/Dockerfile                         │ dockerfile │         0         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ apps/web/Dockerfile                         │ dockerfile │         0         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ apps/worker/Dockerfile                      │ dockerfile │         0         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ infra/terraform/bootstrap                   │ terraform  │         0         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ infra/terraform/bootstrap/main.tf           │ terraform  │         1         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ infra/terraform/envs/prod                   │ terraform  │         0         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ infra/terraform/envs/prod/backups.tf        │ terraform  │         1         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ infra/terraform/envs/prod/ecr.tf            │ terraform  │         3         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ infra/terraform/envs/prod/network.tf        │ terraform  │         0         │
+├─────────────────────────────────────────────┼────────────┼───────────────────┤
+│ infra/terraform/envs/prod/security_group.tf │ terraform  │         0         │
+└─────────────────────────────────────────────┴────────────┴───────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+infra/terraform/bootstrap/main.tf (terraform)
+=============================================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ infra/terraform/bootstrap/main.tf:15-18
+────────────────────────────────────────
+  15 ┌ resource "aws_s3_bucket" "state" {
+  16 │   bucket        = local.state_bucket_name
+  17 │   force_destroy = false
+  18 └ }
+────────────────────────────────────────
+
+
+
+infra/terraform/envs/prod/backups.tf (terraform)
+================================================
+Tests: 1 (SUCCESSES: 0, FAILURES: 1)
+Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+AWS-0089 (LOW): Bucket has logging disabled
+════════════════════════════════════════
+Ensures S3 bucket logging is enabled for S3 buckets
+
+See https://avd.aquasec.com/misconfig/aws-0089
+────────────────────────────────────────
+ infra/terraform/envs/prod/backups.tf:12-19
+────────────────────────────────────────
+  12 ┌ resource "aws_s3_bucket" "backups" {
+  13 │   bucket        = "paynudge-backups-${local.account_id}"
+  14 │   force_destroy = true
+  15 │ 
+  16 │   tags = {
+  17 │     Name = "paynudge-backups"
+  18 │   }
+  19 └ }
+────────────────────────────────────────
+
+
+
+infra/terraform/envs/prod/ecr.tf (terraform)
+============================================
+Tests: 3 (SUCCESSES: 0, FAILURES: 3)
+Failures: 3 (UNKNOWN: 0, LOW: 3, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+
+AWS-0033 (LOW): Repository is not encrypted using KMS.
+════════════════════════════════════════
+Images in the ECR repository are encrypted by default using AWS managed encryption keys. To increase control of the encryption and control the management of factors like key rotation, use a Customer Managed Key.
+
+
+See https://avd.aquasec.com/misconfig/aws-0033
+────────────────────────────────────────
+ infra/terraform/envs/prod/ecr.tf:28
+   via infra/terraform/envs/prod/ecr.tf:27-29 (encryption_configuration)
+    via infra/terraform/envs/prod/ecr.tf:16-30 (aws_ecr_repository.app["api"])
+────────────────────────────────────────
+  16   resource "aws_ecr_repository" "app" {
+  ..   
+  28 [     encryption_type = "AES256"
+  ..   
+  30   }
+────────────────────────────────────────
+
+
+AWS-0033 (LOW): Repository is not encrypted using KMS.
+════════════════════════════════════════
+Images in the ECR repository are encrypted by default using AWS managed encryption keys. To increase control of the encryption and control the management of factors like key rotation, use a Customer Managed Key.
+
+
+See https://avd.aquasec.com/misconfig/aws-0033
+────────────────────────────────────────
+ infra/terraform/envs/prod/ecr.tf:28
+   via infra/terraform/envs/prod/ecr.tf:27-29 (encryption_configuration)
+    via infra/terraform/envs/prod/ecr.tf:16-30 (aws_ecr_repository.app["web"])
+────────────────────────────────────────
+  16   resource "aws_ecr_repository" "app" {
+  ..   
+  28 [     encryption_type = "AES256"
+  ..   
+  30   }
+────────────────────────────────────────
+
+
+AWS-0033 (LOW): Repository is not encrypted using KMS.
+════════════════════════════════════════
+Images in the ECR repository are encrypted by default using AWS managed encryption keys. To increase control of the encryption and control the management of factors like key rotation, use a Customer Managed Key.
+
+
+See https://avd.aquasec.com/misconfig/aws-0033
+────────────────────────────────────────
+ infra/terraform/envs/prod/ecr.tf:28
+   via infra/terraform/envs/prod/ecr.tf:27-29 (encryption_configuration)
+    via infra/terraform/envs/prod/ecr.tf:16-30 (aws_ecr_repository.app["worker"])
+────────────────────────────────────────
+  16   resource "aws_ecr_repository" "app" {
+  ..   
+  28 [     encryption_type = "AES256"
+  ..   
+  30   }
+────────────────────────────────────────
+
+
+trivy config: no HIGH or CRITICAL misconfiguration (Compose files are not covered, ADR 0015)
+[exit 0]
+
+## Negative test 1: envs/prod copied to /tmp with every #trivy:ignore line removed (MEDIUM and above)
+# Each of the three inline ignores hides a real finding; AWS-0107 does not fire on the 80/443 rules.
+ignore lines left in the copy: 0
+AWS-0132 HIGH     prod/backups.tf:34  S3 encryption should use Customer Managed Keys
+AWS-0178 MEDIUM   prod/network.tf:12  VPC Flow Logs is a feature that enables you to capture information about the IP traffic going to and from network interfaces in your VPC. After you've created a flow log, you can view and retrieve its data in Amazon CloudWatch Logs. It is recommended that VPC Flow Logs be enabled for packet "Rejects" for VPCs.
+AWS-0104 CRITICAL prod/security_group.tf:61  A security group rule should not allow unrestricted egress to any IP address.
+[trivy exit 0]
+
+## Negative test 2: the same copy with the SSH rule opened to 0.0.0.0/0
+# AWS-0107 (HIGH) fails on the SSH rule, so the iac gate guards P3-AC-05.
+30:  cidr_ipv4         = "0.0.0.0/0"
+45:  cidr_ipv4         = "0.0.0.0/0"
+61:  cidr_ipv4         = "0.0.0.0/0"
+AWS-0132 HIGH     prod/backups.tf:34  S3 encryption should use Customer Managed Keys
+AWS-0178 MEDIUM   prod/network.tf:12  VPC Flow Logs is a feature that enables you to capture information about the IP traffic go
+AWS-0104 CRITICAL prod/security_group.tf:61  A security group rule should not allow unrestricted egress to any IP address.
+AWS-0107 HIGH     prod/security_group.tf:45  Security groups should not allow unrestricted ingress to SSH or RDP from any IP address.
+
+## make lint, make test, make config, make scan (full output in the run, summarised: exit codes and result lines)
+## make lint
+actionlint: OK
+All checks passed!
+[exit 0]
+## make test
+TOTAL                                         1394      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 288 passed, 1 warning in 153.64s (0:02:33) ==================
+[exit 0]
+## make config
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools config --quiet && echo "compose config: OK"
+compose config: OK
+[exit 0]
+## make scan
+11:14AM INF no leaks found
+trivy fs: no CRITICAL vulnerability with a fix available
+trivy config: no HIGH or CRITICAL misconfiguration (Compose files are not covered, ADR 0015)
+hadolint: no error-level finding
+scan: OK (reports in reports/)
+[exit 0]
+
+## Account IDs, IP addresses and email addresses in the changed files (must find none)
+# Lock files are left out: their provider hashes are long hex strings, not account IDs.
+# Allowed IPs: private 10.x.x.x (VPC and local Docker ranges), 127.0.0.1, 0.0.0.0/0 (the web and egress rules), 203.0.113.7 (RFC 5737 documentation example).
+no 12-digit number (account ID)
+no IP address other than the allowed ones
+no email address other than @example.com placeholders
+no tfvars, tfstate or tfplan file is tracked
