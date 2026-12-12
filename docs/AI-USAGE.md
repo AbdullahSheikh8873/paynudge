@@ -517,3 +517,45 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   tag set is the same in both root modules, so the bootstrap bucket is tagged `env = prod` too;
   the region and tags are written in the provider block, not variables; the `pr.yml`
   workflow is unchanged (the separate `terraform.yml` of spec task 4 comes in a later PR).
+
+## 2026-12-12 — Phase 3 PR 2 (prod environment: network, EC2, IAM, ECR, backups, SES)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: re-read the Phase 3 spec, `CLAUDE.md` and ADR 0018, then show a plan for PR 2
+  before any code: the resources it adds (from the spec), the monthly cost of each in
+  `ap-southeast-1`, and what I run after merging. Rules: no NAT Gateway, `ap-southeast-1` only,
+  the Phase 0 tags, no account IDs in the repository, no `terraform apply` and no `aws` command,
+  one PR, never merged by the agent. After the plan I approved it with its three decisions (the
+  inline Trivy ignores, `force_destroy` on the backup bucket and `force_delete` on ECR, and the
+  `/paynudge/prod/*` secrets path) and asked for three additions: the runbook covers
+  `ssh-keygen` (ed25519, private key only in WSL `~/.ssh`, only the `.pub` in
+  `terraform.tfvars`), finding my public IP as a /32, and what to do when my home IP changes
+  (edit, plan, apply; SSM as the fallback); ADR 0019 records the destroy trade-off and the cost
+  while the instance is stopped (about 6 to 7 USD); `docs/versions.md` says the t3.small and gp3
+  prices are unverified and must be checked in the AWS Pricing Calculator. Open the PR on
+  `infra/p3-prod-environment` and report when CI is green.
+- What I accepted: (owner, to fill in)
+- What I rejected or changed and why: (owner, to fill in)
+- What I verified myself: (owner, to fill in)
+- Changes from the approved plan (for review): **three inline Trivy ignores, not four.** The plan
+  listed AWS-0107 for the 80/443 rules, but in Trivy 0.77 AWS-0107 flags only SSH and RDP open to
+  the world: a scan with every ignore line removed showed AWS-0132, AWS-0104 and AWS-0178 and no
+  AWS-0107 on the web rules, and opening the SSH rule to `0.0.0.0/0` in a temporary copy made
+  AWS-0107 fail (HIGH). An ignore that hides nothing was therefore left out (ADR 0019).
+- Design points the agent added beyond the prompt (for review): `make tf-validate` now runs in a
+  separate `TF_DATA_DIR` under `~/.cache/paynudge/tf-validate`, because after my `terraform init`
+  with the S3 backend even `init -backend=false` asked for AWS credentials; the instance is
+  pinned to Amazon Linux 2023 release `2023.12.20261204` with kernel 6.18 by AMI name, with
+  `ignore_changes = [ami]` so a new AMI build never replaces the instance (and the database on
+  its root volume) by itself; CPU credits `standard` (no T3 surplus charges); IMDSv2 hop limit 1;
+  the instance type is a local, not a variable; the subnet assigns no public IP (only the
+  Elastic IP); the VPC's default security group is emptied; each security group rule is its own
+  resource with a description; the role may also call `GetParametersByPath` on `/paynudge/prod`
+  and may only `PutObject` into the backup bucket (no read, list or delete); the backup bucket's
+  noncurrent versions expire after 7 days, unfinished uploads after 1 day, and stale delete
+  markers are removed; the tags moved into `local.common_tags` so the root volume gets them
+  explicitly, and resources get a `Name` tag; the three owner values (`ssh_allowed_cidr`,
+  `ssh_public_key`, `ses_email_identities`) have validations and no default, with a
+  `terraform.tfvars.example`; TFLint 0.66.0, already in WSL, was run by hand and recorded in
+  `docs/versions.md`; ADR 0019 notes that the plan shows my IP and email addresses, which must be
+  kept out of the public plan comment when `terraform.yml` comes (P3-AC-07).
