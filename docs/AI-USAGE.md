@@ -498,9 +498,9 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   the old `envs/prod/.gitkeep`, update every mention, and change `default_tags` to the Phase 0 tag
   keys exactly as recorded (`project`, `env = prod`, `owner`, `managed-by`), no account ID or
   email in a tag value; re-run the checks, push, never merge.
-- What I accepted: (owner, to fill in)
-- What I rejected or changed and why: (owner, to fill in)
-- What I verified myself: (owner, to fill in)
+- What I accepted: The Terraform foundation as written: a separate bootstrap module that creates the S3 state bucket (versioning, encryption, public access blocked, TLS only), the prod root on that bucket with the native lockfile instead of DynamoDB, region ap-southeast-1, and the provider pinned to ~> 6.75.0. I also accepted SSE-S3 instead of a KMS key to save about 1 USD a month, with the one Trivy finding ignored on that resource only and written down in ADR 0015.
+- What I rejected or changed and why: I changed the environment folder from envs/dev to envs/prod, because the Phase 3 spec and CLAUDE.md say prod and my own prompt said dev by mistake. I also changed the tags from two to the four Phase 0 recorded (project, env, owner, managed-by) so they match my earlier docs. I did not let the AI run terraform apply or any aws command.
+- What I verified myself: Before starting, I found that the AWS CLI was logged in as root, so I moved to a separate IAM user with MFA and AdministratorAccess, and checked with aws sts get-caller-identity that it shows the IAM user. I found an old access key in the credentials file, saw it was dead (InvalidClientTokenId), and deleted the file, so there is no long-lived key left in WSL. I also checked that a monthly budget alert exists. I reviewed the PR report and its seven passing CI checks.
 - Design points the agent added beyond the prompt (for review): the provider is pinned to
   `~> 6.75.0` (patch updates only, closest to CLAUDE.md's "exact version" while using `~>`); the
   bucket also gets `BucketOwnerEnforced` (ACLs off) and `force_destroy = false`, so Terraform
