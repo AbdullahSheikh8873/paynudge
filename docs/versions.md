@@ -9,6 +9,24 @@ Raw output: [evidence/p0/tool-versions.txt](evidence/p0/tool-versions.txt).
 |---|---|---|
 | AWS region (only region used) | `ap-southeast-1` (Singapore) | 2026-12-03 |
 | Mandatory tags | `project=paynudge`, `env=prod`, `owner=abdullah-sheikh`, `managed-by=terraform` (applied by `default_tags` in both Terraform root modules since 2026-12-11) | 2026-12-03 |
+| EC2 image (Amazon Linux 2023) | release `2023.12.20261204`, kernel 6.18, x86_64, standard (not minimal): name pattern `al2023-ami-2023.12.20261204.*-kernel-6.18-x86_64`, owner `amazon` (only AWS's build suffix is a wildcard). Release found in the AL2023 release notes (newest on 2026-12-12; AMIs listed for kernels 6.18, 6.12 and 6.1); the owner confirms the AMI exists with a read-only `describe-images` before the first plan. The instance ignores later AMI changes; a new pin means a deliberate replace ([ADR 0019](adr/0019-prod-environment.md)) | 2026-12-12 |
+| Instance type | `t3.small`, CPU credits `standard` (a local in `envs/prod/compute.tf`, not a variable) | 2026-12-12 |
+
+### Prices used for the cost estimate (not verified)
+
+Used in [ADR 0019](adr/0019-prod-environment.md) and the Phase 3 PR 2 plan, for `ap-southeast-1`
+on 2026-12-12. **The t3.small and gp3 prices are unverified**: the t3.small rate comes from a
+third-party price list (DoiT), and the gp3 rate is from memory, because no AWS page in the search
+showed the Singapore figure. **Both must be checked in the AWS Pricing Calculator**
+(<https://calculator.aws/>, region Asia Pacific (Singapore)) before the first `terraform apply`,
+and this table corrected if they differ.
+
+| Item | Price used | Status |
+|---|---|---|
+| EC2 `t3.small` Linux on-demand | 0.0264 USD/hour (about 19.27 USD per 730 hours) | **unverified**: check in the Pricing Calculator |
+| EBS gp3 storage | 0.096 USD/GB-month (30 GB: about 2.88 USD) | **unverified**: check in the Pricing Calculator |
+| Public IPv4 address (the Elastic IP, also while stopped) | 0.005 USD/hour (about 3.65 USD a month) | same price in every region (AWS, since 2024-02-01) |
+| ECR storage | 0.10 USD/GB-month | from the spec (Section 11.1) |
 
 ## Terraform (`infra/terraform`)
 
@@ -22,6 +40,9 @@ changing a lock file ([ADR 0018](adr/0018-terraform-state-and-bootstrap.md)).
 | `hashicorp/aws` provider | `~> 6.75.0` (patch updates only) | 6.75.0 (newest release on 2026-12-11) | both root modules, `.terraform.lock.hcl` | 2026-12-11 |
 | S3 backend locking | `use_lockfile = true` (no DynamoDB table) | built into Terraform since 1.10 | `envs/prod/versions.tf` | 2026-12-11 |
 
+Phase 3 PR 2 (2026-12-12) adds resources to `envs/prod` with the same provider version; no new
+provider or module, so both lock files are unchanged.
+
 ## Local toolchain (WSL 2, Ubuntu 24.04.5 LTS)
 
 | Tool | Version | Source | Added |
@@ -30,6 +51,7 @@ changing a lock file ([ADR 0018](adr/0018-terraform-state-and-bootstrap.md)).
 | Docker Compose plugin | 2.40.3 | Ubuntu `docker-compose-v2` package | 2026-12-03 |
 | AWS CLI | 2.36.6 | AWS installer | 2026-12-03 |
 | Terraform | 1.17.1 | HashiCorp apt repo (1.17.3 is available; upgrade before Phase 3) | 2026-12-03 |
+| TFLint | 0.66.0 (bundled `terraform` ruleset 0.17.0, default rules, no config file) | already in `/usr/local/bin` in WSL; install source not recorded. Run by hand on both root modules in Phase 3 PR 2; it moves into CI, pinned, with `terraform.yml` (spec task 4) | 2026-12-12 |
 | Ansible (core) | 2.16.3 | Ubuntu apt | 2026-12-03 |
 | Git | 2.43.0 | Ubuntu apt | 2026-12-03 |
 | Python | 3.12.3 | Ubuntu apt | 2026-12-03 |
