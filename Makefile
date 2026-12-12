@@ -158,9 +158,15 @@ tf-fmt: ## Fail if a Terraform file under infra/terraform is not formatted
 	@echo "terraform fmt: OK"
 
 # -lockfile=readonly: fail instead of changing a committed .terraform.lock.hcl.
+# TF_DATA_DIR: a separate working directory per root module, outside the repository. Once the
+# owner has run `terraform init` with the S3 backend, the module's own .terraform/ records that
+# backend, and even `init -backend=false` then looks for AWS credentials. Validation never needs
+# them, so it never uses that directory.
+TF_VALIDATE_DIR ?= $(HOME)/.cache/paynudge/tf-validate
 tf-validate: ## terraform init -backend=false, then terraform validate, in each root module
 	@for dir in $(TF_ROOTS); do \
 		echo "== $$dir"; \
+		export TF_DATA_DIR="$(TF_VALIDATE_DIR)/$${dir//\//_}"; \
 		$(TERRAFORM) -chdir="$$dir" init -backend=false -input=false -lockfile=readonly -no-color > /dev/null; \
 		$(TERRAFORM) -chdir="$$dir" validate -no-color; \
 	done
