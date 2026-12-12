@@ -4,13 +4,19 @@ provider "aws" {
   # The only region the project uses (docs/versions.md, ADR 0018).
   region = "ap-southeast-1"
 
-  # The mandatory tag set decided in Phase 0, keys exactly as recorded in docs/versions.md.
   default_tags {
-    tags = {
-      project      = "paynudge"
-      env          = "prod"
-      owner        = "abdullah-sheikh"
-      "managed-by" = "terraform"
-    }
+    tags = local.common_tags
+  }
+}
+
+locals {
+  # The mandatory tag set decided in Phase 0, keys exactly as recorded in docs/versions.md. Also
+  # set explicitly on the instance's root volume (compute.tf), which default_tags does not reach
+  # in every provider version.
+  common_tags = {
+    project      = "paynudge"
+    env          = "prod"
+    owner        = "abdullah-sheikh"
+    "managed-by" = "terraform"
   }
 }
