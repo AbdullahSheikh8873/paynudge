@@ -534,9 +534,9 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   while the instance is stopped (about 6 to 7 USD); `docs/versions.md` says the t3.small and gp3
   prices are unverified and must be checked in the AWS Pricing Calculator. Open the PR on
   `infra/p3-prod-environment` and report when CI is green.
-- What I accepted: (owner, to fill in)
-- What I rejected or changed and why: (owner, to fill in)
-- What I verified myself: (owner, to fill in)
+- What I accepted: The PR 2 plan: one VPC with a single public subnet and no NAT Gateway, one t3.small instance with an Elastic IP, IMDSv2 and an encrypted disk, a security group where SSH is limited to my own /32, three ECR repositories, a backup bucket, SES identities in sandbox mode, and a narrow secrets path /paynudge/prod/*. I accepted force_destroy and force_delete so terraform destroy works, knowing that a destroy also deletes backups and images. I also accepted the AI's change from four to three Trivy ignores after it showed that the 80/443 ignore hid nothing.
+- What I rejected or changed and why: I did not approve the plan as it was. I added three things first: an ssh-keygen and home-IP step in the runbook, the monthly cost while the instance is stopped (about 6 to 7 USD) in ADR 0019, and a note that the t3.small and gp3 prices are unverified. I ruled out a NAT Gateway because it would cost tens of dollars a month for a small app.
+- What I verified myself: I created the ed25519 SSH key pair in WSL ~/.ssh, checked that the private key has owner-only permissions, and checked that git status shows nothing from it. I looked at my AWS credits (all valid until May 2027) and confirmed that Terraform runs under my IAM user, not root. I reviewed the PR report and its seven passing CI checks.
 - Changes from the approved plan (for review): **three inline Trivy ignores, not four.** The plan
   listed AWS-0107 for the 80/443 rules, but in Trivy 0.77 AWS-0107 flags only SSH and RDP open to
   the world: a scan with every ignore line removed showed AWS-0132, AWS-0104 and AWS-0178 and no
