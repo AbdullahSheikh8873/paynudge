@@ -9,9 +9,9 @@ built to demonstrate production DevOps practice on AWS.
 > **Status:** Phase 1 (application and containers) is complete
 > ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Phase 2 (CI and DevSecOps) is
 > complete ([acceptance table](docs/evidence/p2/phase2-acceptance.md)); the median pull-request
-> pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) has started: the
-> Terraform foundation (state bucket bootstrap and an empty `prod` environment) is code only, not
-> applied yet. Nothing is deployed yet.
+> pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) is in progress: the
+> state bucket bootstrap exists, and the `prod` environment (network, EC2 instance, ECR, backup
+> bucket, SES identities) is written as code and reviewed, not applied yet. Nothing is deployed yet.
 
 ## Quick start (local)
 
@@ -217,6 +217,17 @@ environment (`AWS_PROFILE` after `aws login`), never from a file, and no access 
 Why: [ADR 0018](docs/adr/0018-terraform-state-and-bootstrap.md). The owner applies it by hand
 with [docs/runbooks/terraform-bootstrap.md](docs/runbooks/terraform-bootstrap.md);
 `make tf-check` (fmt and validate) never touches AWS.
+
+`infra/terraform/envs/prod` describes the whole environment
+([ADR 0019](docs/adr/0019-prod-environment.md)): a VPC with one public subnet and **no NAT
+Gateway**; a security group with 80 and 443 open and 22 from the owner's IP only; one EC2
+`t3.small` (Amazon Linux 2023, encrypted 30 GB gp3, IMDSv2 required) with an Elastic IP and an
+instance role (SSM, ECR pull, `/paynudge/prod/*` parameters, backup upload); three ECR
+repositories with immutable tags and scan on push; a versioned, encrypted backup bucket whose
+objects expire after 30 days; and the SES identities. It costs about 26 USD a month with the
+instance running and about 6 to 7 USD while it is stopped. The owner's IP, SSH public key and
+email addresses go in `terraform.tfvars`, which Git ignores. Create, operate and destroy it with
+[docs/runbooks/terraform-prod-environment.md](docs/runbooks/terraform-prod-environment.md).
 
 ## What this repository will contain
 
