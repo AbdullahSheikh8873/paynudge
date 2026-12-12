@@ -97,8 +97,10 @@ terraform plan
 Expected: `Successfully configured the backend "s3"`, then **`No changes. Your infrastructure
 matches the configuration.`** The bucket name is passed on the command line, so it is never
 written into a committed file; Terraform keeps it in `envs/prod/.terraform/`, which Git ignores.
-The module has no resources yet, so no state object is written to S3 until the first `apply` in a
-later Phase 3 pull request (key `envs/prod/terraform.tfstate`, lock `envs/prod/terraform.tfstate.tflock`).
+No state object is written to S3 until the first `apply` (key `envs/prod/terraform.tfstate`, lock
+`envs/prod/terraform.tfstate.tflock`). Since Phase 3 PR 2 the module has resources: creating them
+is in [terraform-prod-environment.md](terraform-prod-environment.md), which needs
+`terraform.tfvars` first, so `terraform plan` here asks for its variables until then.
 
 ## 4. Check that nothing local is about to be committed
 
@@ -150,8 +152,9 @@ terraform plan -destroy          # read the list
 terraform destroy                # type "yes" only if the list is what you expect
 ```
 
-Today `envs/prod` has no resources, so this reports nothing to destroy. The state file in S3 is
-kept (and versioned).
+Since Phase 3 PR 2 `envs/prod` has resources; follow step 10 of
+[terraform-prod-environment.md](terraform-prod-environment.md) (copy the backups first). The state
+file in S3 is kept (and versioned).
 
 ### Destroy the bootstrap (end of the project only)
 
