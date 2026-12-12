@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars (ignored by Git) and replace every CHANGE_ME. Never commit the copy.
+# Runbook: docs/runbooks/terraform-prod-environment.md
+
+# Your public IPv4 address as a /32, the only source allowed on port 22.
+ssh_allowed_cidr = "CHANGE_ME/32"
+
+# The single line of your ed25519 PUBLIC key (~/.ssh/paynudge-prod.pub). Never the private key.
+ssh_public_key = "ssh-ed25519 CHANGE_ME paynudge-prod"
+
+# SES sandbox: the sender address and your own test recipients. Each one gets a verification email.
+ses_email_identities = [
+  "CHANGE_ME_SENDER@example.com",
+  "CHANGE_ME_RECIPIENT@example.com",
+]
