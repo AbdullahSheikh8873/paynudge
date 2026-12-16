@@ -560,6 +560,17 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `docs/versions.md`; ADR 0019 notes that the plan shows my IP and email addresses, which must be
   kept out of the public plan comment when `terraform.yml` comes (P3-AC-07).
 
+## 2026-12-16 — Phase 3 fix PR #22 (SSH rule description, unwanted instance replacement)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Scope (merged, last commit `548f789`; this entry was added later, in PR #23): fix the two problems
+  from the first apply of `envs/prod`: AWS rejected the apostrophe in the SSH rule's description,
+  and the next plan wanted to replace the instance because `associate_public_ip_address = false`
+  no longer matched once the Elastic IP was associated. The runbook got a note on each.
+- What I accepted: removing the apostrophe from the SSH rule description, and removing `associate_public_ip_address` from `compute.tf` instead of using `ignore_changes`.
+- What I rejected or changed and why: I did not apply the plan that wanted to replace the instance; I stopped and asked for a code fix first.
+- What I verified myself: I applied the fix, saw "1 to add" then "No changes", logged in over SSH, confirmed the OS, 30 GB disk and that the metadata service refuses requests without a token (401).
+
 ## 2026-12-17 — Phase 3 evidence PR (first apply, acceptance table so far)
 
 - Tool: Claude Code (desktop app), working through WSL Ubuntu
@@ -570,9 +581,9 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   evidence and Pending for the work not done yet (P3-AC-01, P3-AC-02, P3-AC-06, P3-AC-07); a short
   redacted summary of the first apply, only from the facts I gave; this entry. No `terraform`, no
   `aws` command, `terraform.tfvars` not read, one PR, never merged by the agent.
-- What I accepted: (owner, to fill in)
-- What I rejected or changed and why: (owner, to fill in)
-- What I verified myself: (owner, to fill in)
+- What I accepted: the structure of the acceptance table (Pass/Pending per P3-AC item), the apply excerpt, and the README and CLAUDE.md "Current state" updates.
+- What I rejected or changed and why: I took the five screenshots myself, then my assistant found two more details (the first digits of the account ID in two bucket names, and the computer name in the terminal prompts); I approved covering them. I did not mark any pending item as Pass.
+- What I verified myself: I ran the apply, the two parallel plans for the state lock, and the Tag Editor search in the AWS console as my IAM user. I confirmed the final plan shows "No changes", and looked at every screenshot to check that no account ID, IP, email or link is visible.
 - Design points the agent added beyond the prompt (for review): before committing, the agent
   stopped on two details and asked: the cut-off bucket names in the Tag Editor screenshot showed
   the first two digits of the account ID, and the shell prompts in the lock screenshot showed the
