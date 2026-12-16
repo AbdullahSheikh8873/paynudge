@@ -1,12 +1,16 @@
-# Runbook: Terraform state bucket (bootstrap) and the first environment init
+# Runbook: the Terraform bootstrap (state bucket, GitHub OIDC role) and the first environment init
 
 > **The owner runs every command in this runbook, by hand, in WSL.** The AI agent never runs
 > `terraform apply`, `terraform destroy` or any `aws` command that changes state (CLAUDE.md rules
 > 2 and 3); it only writes the code and this runbook.
 
-Why it is built this way: [ADR 0018](../adr/0018-terraform-state-and-bootstrap.md). Code:
-`infra/terraform/bootstrap` (the bucket, local state) and `infra/terraform/envs/prod` (no
-resources yet, state in that bucket).
+Why it is built this way: [ADR 0018](../adr/0018-terraform-state-and-bootstrap.md) (the bucket) and
+[ADR 0020](../adr/0020-github-oidc-role-and-ses-from-containers.md) (the OIDC role). Code:
+`infra/terraform/bootstrap` (the bucket and the role, local state) and `infra/terraform/envs/prod`
+(the environment, state in that bucket).
+
+The bucket was applied first, without the role. To add the role to an existing bootstrap, do steps 0
+and 1 and then go to step 2b.
 
 Rules while following it:
 
@@ -49,7 +53,8 @@ terraform init
 terraform plan -out=bootstrap.tfplan
 ```
 
-Read the plan before applying. Expected: **`Plan: 6 to add, 0 to change, 0 to destroy`**:
+Read the plan before applying. Expected for a new bootstrap: **`Plan: 9 to add, 0 to change, 0 to
+destroy`**: the six below and the three of step 2b.
 
 | Resource | Check in the plan |
 |---|---|
@@ -85,6 +90,44 @@ aws s3api get-bucket-encryption --bucket "$BUCKET"             # "SSEAlgorithm":
 aws s3api get-public-access-block --bucket "$BUCKET"           # four times true
 aws s3api get-bucket-policy --bucket "$BUCKET" --query Policy --output text | jq .
 ```
+
+## 2b. Add the GitHub OIDC role to an existing bootstrap
+
+AWS allows one provider per URL in an account. Check first (read-only) that there is none for GitHub:
+
+```bash
+aws iam list-open-id-connect-providers --output text | grep -c token.actions.githubusercontent.com
+```
+
+Expected: `0`. If it prints `1`, stop: the existing provider must be imported, not created again.
+
+```bash
+cd infra/terraform/bootstrap
+terraform init
+terraform plan -out=bootstrap.tfplan
+```
+
+Expected: **`Plan: 3 to add, 0 to change, 0 to destroy`**, and one new output:
+
+| Resource | Check in the plan |
+|---|---|
+| `aws_iam_openid_connect_provider.github` | `url = "https://token.actions.githubusercontent.com"`, `client_id_list = ["sts.amazonaws.com"]` |
+| `aws_iam_role.github_actions` | `name = "paynudge-github-actions"`, `max_session_duration = 3600`. The trust policy may show as `(known after apply)`, because it contains the new provider's ARN |
+| `aws_iam_role_policy.github_actions` | only `ecr:` actions, on `repository/paynudge/api`, `/web` and `/worker` (`GetAuthorizationToken` on `*`) |
+
+Nothing about the state bucket may change. If it does, stop and do not apply.
+
+```bash
+terraform apply bootstrap.tfplan
+rm bootstrap.tfplan
+cp terraform.tfstate ~/paynudge-bootstrap.tfstate.backup
+terraform plan                                         # expected: No changes
+aws iam get-role --role-name paynudge-github-actions \
+  --query 'Role.AssumeRolePolicyDocument.Statement[0].Condition' --output json
+```
+
+The last command (read-only) must show `StringEquals` with `aud` = `sts.amazonaws.com` and `sub` =
+`repo:AbdullahSheikh8873@201005967/paynudge@1481386357:ref:refs/heads/main`.
 
 ## 3. Initialise the prod environment on the remote backend
 
@@ -123,7 +166,7 @@ grep -nE '[0-9]{12}' docs/evidence/p3/pr1-bootstrap-show.txt || echo "no account
 ## If the bootstrap state is lost
 
 The bucket keeps working; only Terraform's record of it is gone. Recreate the record by importing
-each resource (the import ID is the bucket name for all six), then check that `plan` shows no
+each resource (the import ID is the bucket name for the first six), then check that `plan` shows no
 changes:
 
 ```bash
@@ -134,6 +177,10 @@ for r in aws_s3_bucket aws_s3_bucket_versioning aws_s3_bucket_server_side_encryp
          aws_s3_bucket_public_access_block aws_s3_bucket_ownership_controls aws_s3_bucket_policy; do
   terraform import "$r.state" "$BUCKET"
 done
+terraform import aws_iam_openid_connect_provider.github \
+  "arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com"
+terraform import aws_iam_role.github_actions paynudge-github-actions
+terraform import aws_iam_role_policy.github_actions paynudge-github-actions:paynudge-github-actions
 terraform plan                                # expected: No changes
 ```
 
@@ -167,7 +214,7 @@ file in S3 is kept (and versioned).
 
    ```bash
    cd infra/terraform/bootstrap
-   terraform plan -destroy -out=destroy.tfplan     # expected: Plan: 0 to add, 0 to change, 6 to destroy
+   terraform plan -destroy -out=destroy.tfplan     # expected: Plan: 0 to add, 0 to change, 9 to destroy
    terraform apply destroy.tfplan
    rm destroy.tfplan terraform.tfstate.backup ~/paynudge-bootstrap.tfstate.backup
    ```

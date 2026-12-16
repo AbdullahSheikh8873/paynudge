@@ -48,6 +48,8 @@ Option 1, in `infra/terraform/envs/prod`, one file per concern.
   - Root volume 30 GB gp3, encrypted with the AWS managed key `aws/ebs` (free), deleted with the
     instance; the database's safety net is the backup bucket.
   - IMDSv2 required, hop limit 1: only the host reaches the metadata service, not the containers.
+    **Changed to 2 on 2026-12-17 by [ADR 0020](0020-github-oidc-role-and-ses-from-containers.md)**:
+    the `api` and `worker` containers need the instance role to send email.
   - CPU credits `standard`, not the T3 default `unlimited`: when credits run out the instance
     slows down instead of adding surplus-credit charges to the bill.
   - Detailed monitoring off (basic metrics are free). No user data: Ansible configures the host
@@ -148,4 +150,6 @@ the SSH rule is opened to `0.0.0.0/0`, so P3-AC-05 is also guarded by the `iac` 
   (for example, given to CI as GitHub variables and marked sensitive, or the plan redacted).
 - The Phase 3 OIDC role for GitHub Actions (spec task 1) is not in this PR. The spec puts it in
   the bootstrap but limits its `ssm:SendCommand` to this instance, which lives here; how to scope
-  it is decided in that PR.
+  it is decided in that PR. Decided on 2026-12-17 in
+  [ADR 0020](0020-github-oidc-role-and-ses-from-containers.md), which also adds `ses:SendEmail` to
+  the instance role.
