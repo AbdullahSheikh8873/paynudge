@@ -47,8 +47,9 @@ resource "aws_instance" "app" {
   iam_instance_profile   = aws_iam_instance_profile.instance.name
   key_name               = aws_key_pair.owner.key_name
 
-  # The public address is the Elastic IP below; no second, changing public IP.
-  associate_public_ip_address = false
+  # No automatic public IP: the subnet has map_public_ip_on_launch = false, so the only public
+  # address is the Elastic IP below. associate_public_ip_address is left out on purpose: AWS reports
+  # it as true once the Elastic IP is associated, and "false" here would force a replacement.
 
   # Basic (5-minute) CloudWatch metrics are free; detailed monitoring is not.
   monitoring = false

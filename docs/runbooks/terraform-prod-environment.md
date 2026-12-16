@@ -120,7 +120,7 @@ SES addresses (34 plus one per address). Check:
 | `aws_vpc_security_group_ingress_rule.web["http"]`, `["https"]` | ports 80 and 443, `cidr_ipv4 = "0.0.0.0/0"` |
 | `aws_vpc_security_group_ingress_rule.ssh` | port 22, `cidr_ipv4` = **your /32**, nothing wider |
 | `aws_vpc_security_group_egress_rule.all` | `ip_protocol = "-1"`, `0.0.0.0/0` |
-| `aws_instance.app` | `instance_type = "t3.small"`, `http_tokens = "required"`, `cpu_credits = "standard"`, root volume `gp3`, `30`, `encrypted = true`, `associate_public_ip_address = false` |
+| `aws_instance.app` | `instance_type = "t3.small"`, `http_tokens = "required"`, `cpu_credits = "standard"`, root volume `gp3`, `30`, `encrypted = true` |
 | `aws_eip.app`, `aws_eip_association.app` | one Elastic IP, associated with the instance |
 | `aws_iam_role_policy.instance` | `ssm:GetParameter*` on `parameter/paynudge/prod` and `/paynudge/prod/*` only; `s3:PutObject` on the backup bucket only |
 | `aws_ecr_repository.app` (3) | `paynudge/api`, `paynudge/web`, `paynudge/worker`; `IMMUTABLE`; `scan_on_push = true`; `force_delete = true` |
@@ -141,6 +141,9 @@ If the last plan is not "No changes", note what it wants to change (for example 
 volume) and report it; do not apply it blindly.
 
 **Note:** AWS security group rule descriptions only allow ``a-zA-Z0-9. _-:/()#,@[]+=&;{}!$*`` (no apostrophes); anything else passes `terraform validate` and `plan` but fails at `apply` with `InvalidParameterValue`.
+
+**Note:** once the Elastic IP is associated, AWS reports `associate_public_ip_address = true` on the instance, so setting it to `false` in `compute.tf` makes every later plan replace the instance (and delete its disk).
+The argument is therefore left out; the subnet's `map_public_ip_on_launch = false` is what prevents an automatic public IP. If a plan ever says `aws_instance.app must be replaced` and you did not ask for it, do not apply.
 
 ## 6. After the first apply
 
