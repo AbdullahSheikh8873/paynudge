@@ -559,3 +559,26 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `terraform.tfvars.example`; TFLint 0.66.0, already in WSL, was run by hand and recorded in
   `docs/versions.md`; ADR 0019 notes that the plan shows my IP and email addresses, which must be
   kept out of the public plan comment when `terraform.yml` comes (P3-AC-07).
+
+## 2026-12-17 — Phase 3 evidence PR (first apply, acceptance table so far)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu
+- Prompt intent: after my apply of `envs/prod` and the merge of PRs #19, #20 and #22, one docs and
+  evidence PR (branch `docs/p3-evidence`): check my five redacted screenshots for an account ID, an
+  IP address, an email address or a verification link, and stop if one shows any; write
+  `docs/evidence/p3/phase3-acceptance.md` in the style of Phase 2, with Pass only where there is
+  evidence and Pending for the work not done yet (P3-AC-01, P3-AC-02, P3-AC-06, P3-AC-07); a short
+  redacted summary of the first apply, only from the facts I gave; this entry. No `terraform`, no
+  `aws` command, `terraform.tfvars` not read, one PR, never merged by the agent.
+- What I accepted: (owner, to fill in)
+- What I rejected or changed and why: (owner, to fill in)
+- What I verified myself: (owner, to fill in)
+- Design points the agent added beyond the prompt (for review): before committing, the agent
+  stopped on two details and asked: the cut-off bucket names in the Tag Editor screenshot showed
+  the first two digits of the account ID, and the shell prompts in the lock screenshot showed the
+  user and computer name that I had covered in the `Who` line; on my answer it covered both with
+  black boxes and checked that no other pixel changed; P3-AC-04, not named in the prompt, is marked
+  Pass from the PR 2 check log and the green `iac` job of PR #22; the table says that the state
+  bucket's encryption and versioning are shown by code and not by a screenshot, and that the Tag
+  Editor picture shows only the end of the list; the README status and the "Current state" lines
+  of `CLAUDE.md` were updated, because both still described the environment before the apply.
