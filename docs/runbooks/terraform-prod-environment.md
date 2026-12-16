@@ -140,6 +140,8 @@ terraform plan                     # expected right after: "No changes."
 If the last plan is not "No changes", note what it wants to change (for example tags on the root
 volume) and report it; do not apply it blindly.
 
+**Note:** AWS security group rule descriptions only allow ``a-zA-Z0-9. _-:/()#,@[]+=&;{}!$*`` (no apostrophes); anything else passes `terraform validate` and `plan` but fails at `apply` with `InvalidParameterValue`.
+
 ## 6. After the first apply
 
 1. **SES:** each address in `ses_email_identities` receives an email from Amazon Web Services
