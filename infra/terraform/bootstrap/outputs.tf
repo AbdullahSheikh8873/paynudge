@@ -9,3 +9,10 @@ output "state_bucket_region" {
   description = "Region of the remote state bucket."
   value       = aws_s3_bucket.state.region
 }
+
+# Contains the account ID: it goes into a GitHub Actions setting (Phase 3, release to ECR), never
+# into a file of this repository.
+output "github_actions_role_arn" {
+  description = "ARN of the role that GitHub Actions assumes through OIDC."
+  value       = aws_iam_role.github_actions.arn
+}
