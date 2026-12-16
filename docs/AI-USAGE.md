@@ -593,3 +593,25 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   bucket's encryption and versioning are shown by code and not by a screenshot, and that the Tag
   Editor picture shows only the end of the list; the README status and the "Current state" lines
   of `CLAUDE.md` were updated, because both still described the environment before the apply.
+
+## 2026-12-17 — Phase 4 plan and its PR 1 (GitHub OIDC role, SES from the containers)
+
+- Tool: Claude Code (desktop app), reading and writing files; the owner runs git, docker, terraform
+  and aws
+- Prompt intent: a read-only Phase 4 plan first (smallest Ansible path, GHCR or ECR, how secrets reach
+  the containers, what works with the instance stopped, which criteria each PR closes, risks); then,
+  after my approval, PR 1 only, and the exact commands for me to run after the merge. No `terraform`,
+  no `aws`, no merge by the agent.
+- What I accepted: the six-PR plan; ECR through OIDC instead of staying on GHCR; destroying and
+  re-applying `envs/prod` after this PR, while it is still empty; Amazon's `docker` package instead of
+  Docker's official repository, which does not support Amazon Linux 2023; deferring P3-AC-07 until
+  after Phase 5; no `logrotate`.
+- What I rejected or changed and why: Nothing in the code was rejected. I decided to destroy and re-apply envs/prod now, while the server and ECR are empty, so it is cheap and also gives me the destroy/re-apply proof. I accepted Amazon's docker package instead of Docker's repo because Docker's repo does not support Amazon Linux 2023. I deferred the plan-comment workflow (P3-AC-07) and dropped logrotate to save time.
+- What I verified myself: I looked up the repo ID and owner ID myself with the gh api command and gave them to Claude. I ran make tf-check and make scan-config (Trivy: 0 HIGH, 0 CRITICAL). I did not apply anything from this PR before merge. After merge I check each plan total (3 to add for bootstrap, 36 to destroy, 36 to add) before every apply.
+- Design points the agent added beyond the prompt (for review): while planning, the agent found that
+  email could not work in production: the instance role had no `ses:SendEmail` (ADR 0008 expected it)
+  and hop limit 1 kept the containers from the role's credentials; the trust policy uses GitHub's
+  subject format with owner and repository IDs, read from GitHub's API, because the older format in
+  most guides would be refused for this repository; the role trusts the `main` branch only and can only
+  push to ECR; `ssm:SendCommand` and the `prod` environment subject wait for the Phase 5 deploy job
+  (ADR 0020).

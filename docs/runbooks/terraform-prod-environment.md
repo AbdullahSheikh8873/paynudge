@@ -120,9 +120,9 @@ SES addresses (34 plus one per address). Check:
 | `aws_vpc_security_group_ingress_rule.web["http"]`, `["https"]` | ports 80 and 443, `cidr_ipv4 = "0.0.0.0/0"` |
 | `aws_vpc_security_group_ingress_rule.ssh` | port 22, `cidr_ipv4` = **your /32**, nothing wider |
 | `aws_vpc_security_group_egress_rule.all` | `ip_protocol = "-1"`, `0.0.0.0/0` |
-| `aws_instance.app` | `instance_type = "t3.small"`, `http_tokens = "required"`, `cpu_credits = "standard"`, root volume `gp3`, `30`, `encrypted = true` |
+| `aws_instance.app` | `instance_type = "t3.small"`, `http_tokens = "required"`, `http_put_response_hop_limit = 2`, `cpu_credits = "standard"`, root volume `gp3`, `30`, `encrypted = true` |
 | `aws_eip.app`, `aws_eip_association.app` | one Elastic IP, associated with the instance |
-| `aws_iam_role_policy.instance` | `ssm:GetParameter*` on `parameter/paynudge/prod` and `/paynudge/prod/*` only; `s3:PutObject` on the backup bucket only |
+| `aws_iam_role_policy.instance` | `ssm:GetParameter*` on `parameter/paynudge/prod` and `/paynudge/prod/*` only; `s3:PutObject` on the backup bucket only; `ses:SendEmail` on the SES identities only. On a first apply the whole policy shows as `(known after apply)`; check it afterwards (step 6) |
 | `aws_ecr_repository.app` (3) | `paynudge/api`, `paynudge/web`, `paynudge/worker`; `IMMUTABLE`; `scan_on_push = true`; `force_delete = true` |
 | `aws_s3_bucket.backups` | `paynudge-backups-<account ID>`, `force_destroy = true`; versioning, AES256, four Block Public Access settings, lifecycle `days = 30` |
 | `aws_sesv2_email_identity.owner` | one per address |
@@ -156,7 +156,17 @@ The argument is therefore left out; the subnet's `map_public_ip_on_launch = fals
    shows `Online`.
 3. **SSH test** (from the IP in `terraform.tfvars`):
    `ssh -i ~/.ssh/paynudge-prod ec2-user@$(terraform output -raw elastic_ip)`
-4. **Stop the instance** if you are done for the day (step 7).
+4. **Instance role and metadata** (read-only; email from the containers needs both, ADR 0020):
+
+   ```bash
+   aws iam get-role-policy --role-name paynudge-prod-instance --policy-name paynudge-prod-instance \
+     --query 'PolicyDocument.Statement[].[Sid,Action]' --output json
+   aws ec2 describe-instances --instance-ids "$(terraform output -raw instance_id)" \
+     --query 'Reservations[0].Instances[0].MetadataOptions.[HttpTokens,HttpPutResponseHopLimit]' --output text
+   ```
+
+   Expected: a statement `SendEmailFromVerifiedIdentities` with `ses:SendEmail`, and `required 2`.
+5. **Stop the instance** if you are done for the day (step 7).
 
 ## 7. Every working day: stop and start
 
@@ -242,6 +252,12 @@ terraform apply prod.tfplan && rm prod.tfplan
    ```
 
 4. Check: Tag Editor, region `ap-southeast-1`, tag `project = paynudge`: only the bootstrap's state
-   bucket is left. EC2 → Elastic IPs: none left (an unattached Elastic IP is still billed).
+   bucket is left (its OIDC provider and role are global, so they show only when the Tag Editor
+   searches all regions). A terminated instance can stay in the list for about an hour. EC2 →
+   Elastic IPs: none left (an unattached Elastic IP is still billed).
 5. A new `apply` later recreates everything with a **new Elastic IP** (a new hostname) and sends
-   the SES verification emails again.
+   the SES verification emails again. Follow steps 5 and 6. Parameters in SSM Parameter Store are not
+   managed by Terraform: a destroy leaves them, so delete them by hand at the end of the project.
+
+**Sign in again (`aws login`) right before a destroy or an apply.** In the first apply the login
+expired while Terraform was saving the state, and it had to be repaired by hand.

@@ -11,9 +11,9 @@ built to demonstrate production DevOps practice on AWS.
 > complete ([acceptance table](docs/evidence/p2/phase2-acceptance.md)); the median pull-request
 > pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) is in progress
 > ([acceptance table so far](docs/evidence/p3/phase3-acceptance.md)): the state bucket and the
-> `prod` environment (network, EC2 instance, ECR, backup bucket, SES identities) are applied; the
-> GitHub OIDC role, `terraform.yml` and the release to ECR are still to come. The application is
-> not deployed yet.
+> `prod` environment (network, EC2 instance, ECR, backup bucket, SES identities) are applied, and the
+> GitHub OIDC role is in the code; the release to ECR and `terraform.yml` are still to come. The
+> application is not deployed yet.
 
 ## Quick start (local)
 
@@ -211,7 +211,9 @@ merge**: see [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md
 ## Infrastructure (Terraform)
 
 `infra/terraform/bootstrap` creates the S3 bucket for Terraform state (versioned, encrypted,
-public access blocked, TLS only); `infra/terraform/envs/prod` keeps its state in that bucket with
+public access blocked, TLS only) and the role that GitHub Actions assumes through OIDC, from the
+`main` branch of this repository only, to push images to ECR
+([ADR 0020](docs/adr/0020-github-oidc-role-and-ses-from-containers.md)); `infra/terraform/envs/prod` keeps its state in that bucket with
 S3's native lock file (`use_lockfile = true`, no DynamoDB). Region `ap-southeast-1` only; every
 resource carries the Phase 0 tags `project = paynudge`, `env = prod`, `owner = abdullah-sheikh`
 and `managed-by = terraform`. Credentials come from the
@@ -224,7 +226,7 @@ with [docs/runbooks/terraform-bootstrap.md](docs/runbooks/terraform-bootstrap.md
 ([ADR 0019](docs/adr/0019-prod-environment.md)): a VPC with one public subnet and **no NAT
 Gateway**; a security group with 80 and 443 open and 22 from the owner's IP only; one EC2
 `t3.small` (Amazon Linux 2023, encrypted 30 GB gp3, IMDSv2 required) with an Elastic IP and an
-instance role (SSM, ECR pull, `/paynudge/prod/*` parameters, backup upload); three ECR
+instance role (SSM, ECR pull, `/paynudge/prod/*` parameters, backup upload, email through SES); three ECR
 repositories with immutable tags and scan on push; a versioned, encrypted backup bucket whose
 objects expire after 30 days; and the SES identities. It costs about 26 USD a month with the
 instance running and about 6 to 7 USD while it is stopped. The owner's IP, SSH public key and
