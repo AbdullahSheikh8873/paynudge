@@ -60,12 +60,15 @@ resource "aws_instance" "app" {
     cpu_credits = "standard"
   }
 
-  # IMDSv2 only (SEC-10). Hop limit 1: only the host (deploy.sh, the SSM agent) reaches the
-  # metadata service, not the containers.
+  # IMDSv2 only (SEC-10). Hop limit 2, not 1: a container on a Docker bridge network is one hop
+  # further away than the host, and the api and worker containers get their SES credentials from
+  # the instance role (ADR 0008). With 1 they could not send any email. The cost is that any
+  # container that can leave its Docker network can use the role; deploy/prod (Phase 4) therefore
+  # keeps PostgreSQL and Redis on an internal network (ADR 0020).
   metadata_options {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
-    http_put_response_hop_limit = 1
+    http_put_response_hop_limit = 2
     instance_metadata_tags      = "disabled"
   }
 
