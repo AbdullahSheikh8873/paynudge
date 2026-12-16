@@ -39,7 +39,11 @@ IDs, IP addresses or email addresses.
 2. The remaining resource, the SSH      failed: AWS rejected the rule's description
    security group rule
 3. Fix                                  PR #22, merged
-4. Final state                          36 resources applied; terraform plan: "No changes"
+4. Apply of the SSH rule                the login token expired while Terraform saved the state;
+                                        Terraform wrote errored.tfstate; the owner released the
+                                        lock with force-unlock and pushed the state back with
+                                        `terraform state push`
+5. Final state                          36 resources applied; terraform plan: "No changes"
 ```
 
 The cause, the allowed characters and the second fix in PR #22 are described in the notes of
