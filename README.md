@@ -9,9 +9,11 @@ built to demonstrate production DevOps practice on AWS.
 > **Status:** Phase 1 (application and containers) is complete
 > ([acceptance table](docs/evidence/p1/phase1-acceptance.md)). Phase 2 (CI and DevSecOps) is
 > complete ([acceptance table](docs/evidence/p2/phase2-acceptance.md)); the median pull-request
-> pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) is in progress: the
-> state bucket bootstrap exists, and the `prod` environment (network, EC2 instance, ECR, backup
-> bucket, SES identities) is written as code and reviewed, not applied yet. Nothing is deployed yet.
+> pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) is in progress
+> ([acceptance table so far](docs/evidence/p3/phase3-acceptance.md)): the state bucket and the
+> `prod` environment (network, EC2 instance, ECR, backup bucket, SES identities) are applied; the
+> GitHub OIDC role, `terraform.yml` and the release to ECR are still to come. The application is
+> not deployed yet.
 
 ## Quick start (local)
 
