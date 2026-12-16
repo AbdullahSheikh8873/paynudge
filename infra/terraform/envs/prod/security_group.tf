@@ -38,7 +38,7 @@ resource "aws_vpc_security_group_ingress_rule" "web" {
 # plan/apply again; SSM Session Manager works without port 22 (runbook).
 resource "aws_vpc_security_group_ingress_rule" "ssh" {
   security_group_id = aws_security_group.app.id
-  description       = "SSH from the owner's IP only"
+  description       = "SSH from the owner IP only"
   ip_protocol       = "tcp"
   from_port         = 22
   to_port           = 22
