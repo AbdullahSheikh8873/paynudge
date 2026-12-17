@@ -2,7 +2,7 @@
 # Base images are pinned by digest; versions are recorded in docs/versions.md.
 
 # ---- deps: install exactly what package-lock.json lists (integrity hashes checked) ----
-FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS deps
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS deps
 # No usage data to Vercel and no npm update checks during builds and checks.
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NPM_CONFIG_UPDATE_NOTIFIER=false
@@ -31,7 +31,7 @@ RUN npm run build \
     && rm -rf .next/standalone/node_modules/sharp .next/standalone/node_modules/@img
 
 # ---- node-base: the same pinned Node.js image without npm, C headers or package managers ----
-FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS node-base
+FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS node-base
 RUN rm -rf /usr/local/lib/node_modules /usr/local/include/node \
         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
         /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
