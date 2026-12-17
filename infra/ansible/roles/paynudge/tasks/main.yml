@@ -1,0 +1,72 @@
+# The application user, /opt/paynudge, the production Compose files, deploy.sh and the systemd
+# unit that starts the stack on boot (ADR 0023).
+- name: Create the paynudge group
+  ansible.builtin.group:
+    name: "{{ app_user }}"
+    system: true
+
+# A system user with no login shell and no home. In the docker group so that the systemd unit can
+# run `docker compose` as this user; that group is root-equivalent on the host (ADR 0023).
+- name: Create the paynudge user
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    group: "{{ app_user }}"
+    groups: [docker]
+    append: true
+    system: true
+    shell: /sbin/nologin
+    home: /nonexistent
+    create_home: false
+
+# Owned by root: the app user can read the Compose files and its .env, but change nothing here.
+- name: Create {{ app_dir }}
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0750"
+
+- name: Copy the production Compose file
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/prod/docker-compose.yml"
+    dest: "{{ app_dir }}/docker-compose.yml"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  notify: Update the running stack
+
+- name: Copy the Caddyfile
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../deploy/prod/Caddyfile"
+    dest: "{{ app_dir }}/Caddyfile"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0644"  # read by the caddy container through a bind mount
+  notify: Recreate Caddy
+
+- name: Install deploy.sh
+  ansible.builtin.copy:
+    src: deploy.sh
+    dest: "{{ app_dir }}/deploy.sh"
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the paynudge systemd unit
+  ansible.builtin.template:
+    src: paynudge.service.j2
+    dest: /etc/systemd/system/paynudge.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+# Enabled, not started: the stack needs the .env that deploy.sh writes. On boot, the unit starts
+# the stack only once .env exists (ConditionPathExists).
+- name: Enable the paynudge unit
+  ansible.builtin.systemd_service:
+    name: paynudge.service
+    enabled: true
+    daemon_reload: true
+  when: not paynudge_container_test
