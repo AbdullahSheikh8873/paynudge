@@ -1,0 +1,112 @@
+# Local test of the production stack only: `make prod-local-up`, then `make prod-local-check`
+# (deploy/prod/README.md). Never copied to the server. It changes only what cannot work on a
+# developer machine, and keeps the networks, fixed addresses, Caddyfile and hardening of
+# docker-compose.yml:
+#   - the images are the local ones from `make build` (paynudge-<name>:IMAGE_TAG), not ECR;
+#   - email goes to Mailpit (SMTP), not SES, so nothing leaves the machine and no AWS
+#     credentials are needed;
+#   - Caddy listens on 127.0.0.1 with other host ports (port 80 may already be taken in WSL).
+#     APP_HOST is paynudge.localhost, so Caddy signs the certificate with its own local CA;
+#   - an `e2e` container runs the Phase 1 smoke check through Caddy over HTTPS.
+
+x-local-email: &local-email
+  EMAIL_BACKEND: smtp
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${PRODTEST_HTTP_PORT:-8081}:80"
+      - "127.0.0.1:${PRODTEST_HTTPS_PORT:-8443}:443"
+    networks:
+      frontend:
+        # So that the e2e container reaches the site by its name, as a browser would.
+        aliases: ["${APP_HOST:?}"]
+
+  migrations:
+    image: paynudge-api:${IMAGE_TAG:?}
+    pull_policy: never
+
+  api:
+    image: paynudge-api:${IMAGE_TAG:?}
+    pull_policy: never
+    environment:
+      <<: *local-email
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  worker:
+    image: paynudge-worker:${IMAGE_TAG:?}
+    pull_policy: never
+    environment:
+      <<: *local-email
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  scheduler:
+    image: paynudge-worker:${IMAGE_TAG:?}
+    pull_policy: never
+
+  web:
+    image: paynudge-web:${IMAGE_TAG:?}
+    pull_policy: never
+
+  # The same image and settings as in deploy/local, on the egress network that api and worker
+  # use for SES in production.
+  mailpit:
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    user: "65534:65534"
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:${PRODTEST_MAILPIT_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [egress]
+    restart: unless-stopped
+
+  # apps/api/tests/e2e/smoke.py with every API and web request sent to Caddy over HTTPS. It
+  # trusts only Caddy's local root certificate, read from Caddy's volume. It also needs the
+  # database (it runs the scheduler once itself) and Mailpit, so it joins every network.
+  e2e:
+    profiles: [test]
+    image: paynudge-api:test
+    pull_policy: never
+    command: ["python", "tests/e2e/smoke.py"]
+    environment:
+      SERVICE_NAME: e2e
+      APP_ENV: prod
+      DB_HOST: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?}
+      REDIS_HOST: redis
+      JWT_SECRET: ${JWT_SECRET:?}
+      PUBLIC_BASE_URL: https://${APP_HOST:?}
+      <<: *local-email
+      E2E_API_URL: https://${APP_HOST:?}/api
+      E2E_WEB_URL: https://${APP_HOST:?}
+      E2E_MAILPIT_URL: http://mailpit:8025
+      SSL_CERT_FILE: /caddy-data/caddy/pki/authorities/local/root.crt
+    volumes:
+      - caddy_data:/caddy-data:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [frontend, backend, egress]
+    depends_on:
+      caddy:
+        condition: service_healthy
+      worker:
+        condition: service_healthy
+      scheduler:
+        condition: service_healthy

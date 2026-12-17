@@ -4,6 +4,9 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 
 COMPOSE := docker compose --file deploy/local/docker-compose.yml
+# The production file, validated with the placeholder values of its .env.example (ADR 0022).
+PROD_COMPOSE := docker compose --project-name paynudge-prodtest --env-file deploy/prod/.env.example \
+	--file deploy/prod/docker-compose.yml
 # The test images run the linters too, so no Python or Node.js tools are needed on the host.
 TEST_RUN := $(COMPOSE) --profile test run --rm --build
 # Workflow linter, pinned by digest (docs/versions.md). It also runs shellcheck on every `run:`.
@@ -62,6 +65,7 @@ TERRAFORM ?= terraform
 TF_ROOTS := infra/terraform/bootstrap infra/terraform/envs/prod
 
 .PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e \
+	prod-local-up prod-local-check prod-local-down \
 	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db \
 	image-tars scan-images sbom grype-cache tf-check tf-fmt tf-validate
 
@@ -105,8 +109,20 @@ lint-workflows: check-pins ## Run actionlint (with shellcheck) on .github/workfl
 check-pins: ## Fail if an action is not pinned to a commit SHA or a workflow lacks least-privilege permissions
 	@bash .github/scripts/check-pins.sh
 
-config: env ## Validate the compose file
-	$(COMPOSE) --profile test --profile tools config --quiet && echo "compose config: OK"
+config: env ## Validate the local and production compose files
+	$(COMPOSE) --profile test --profile tools config --quiet && echo "compose config (local): OK"
+	$(PROD_COMPOSE) config --quiet && echo "compose config (prod, placeholder values): OK"
+	$(PROD_COMPOSE) --file deploy/prod/compose.local-test.yml --profile test config --quiet \
+		&& echo "compose config (prod local test): OK"
+
+prod-local-up: ## Start the production stack locally (local images, Caddy's local CA, Mailpit); needs `make build` and `make down`
+	bash deploy/prod/local-test.sh up
+
+prod-local-check: ## Check the local production stack: routing, headers, TLS, ports, networks, e2e through Caddy
+	bash deploy/prod/local-test.sh check
+
+prod-local-down: ## Stop the local production stack and delete its volumes
+	bash deploy/prod/local-test.sh down
 
 build: env ## Build the api, worker and web runtime images as paynudge-<name>:<IMAGE_TAG> (no push)
 	IMAGE_TAG="$(IMAGE_TAG)" $(COMPOSE) build $(BUILD_SERVICES)
