@@ -650,9 +650,9 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   from variables, placeholders only; test locally with Caddy's local certificate and Mailpit while
   the instance stays stopped; close the ADR 0021 open question with the result of release run #10.
   One PR, not merged by the agent.
-- What I accepted: OWNER TO FILL
-- What I rejected or changed and why: OWNER TO FILL
-- What I verified myself: OWNER TO FILL
+- What I accepted: the production Compose stack with Caddy as the only container with published ports, and four networks so only api, worker and Caddy can reach the internet (and use the instance role).
+- What I rejected or changed and why: I asked Claude to make sure `make down` would keep the dev data before stopping the dev stack. Nothing else rejected.
+- What I verified myself: I ran `make prod-local-up` and `make prod-local-check`, all PASS, opened the site and Mailpit in my browser, created an account, client and invoice and sent it, saw the email in Mailpit, and checked CI on the PR.
 - Design points the agent added beyond the prompt (for review): four networks instead of two
   (`edge`, internal `frontend`, internal `backend`, `egress`), so web, the scheduler, migrations,
   PostgreSQL and Redis have no route to the internet or to the instance role, which hop limit 2
