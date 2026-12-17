@@ -8,6 +8,12 @@
 # No access log: request paths include the public invoice links (/i/<token>), and tokens are
 # never logged. Caddy's own log (errors, certificates) goes to stdout as JSON.
 {
+	# Let's Encrypt STAGING until the first deployment has shown that issuance works (ADR 0023):
+	# its certificates are not trusted by browsers, but its rate limits are far higher. A separate
+	# commit removes this line to switch to production certificates. *.localhost names (the local
+	# test) still get Caddy's own local certificate.
+	acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+
 	servers {
 		# HTTP/1.1 and HTTP/2 only. The security group opens 443/tcp, not 443/udp, so a browser
 		# would try HTTP/3 in vain.
