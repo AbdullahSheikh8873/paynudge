@@ -639,3 +639,28 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   re-run, wrong image under the tag, missing secret, wrong role, no `id-token` permission, bad tags),
   plus shellcheck and `check-pins`; open question recorded in ADR 0021: whether ECR's "keep 20 images"
   rule counts the build attestation of each release.
+
+## 2026-12-17 — Phase 4 PR 3 (production Compose stack and Caddyfile)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git, docker and the local
+  checks, never `terraform` or `aws`
+- Prompt intent: build PR 3 only: `deploy/prod/docker-compose.yml`, `Caddyfile` and `.env.example`;
+  only Caddy publishes ports, PostgreSQL and Redis on an internal network, fixed addresses for Caddy
+  and web (ADR 0013), `/healthz` to the API, ECR images by full SHA with the account ID and region
+  from variables, placeholders only; test locally with Caddy's local certificate and Mailpit while
+  the instance stays stopped; close the ADR 0021 open question with the result of release run #10.
+  One PR, not merged by the agent.
+- What I accepted: OWNER TO FILL
+- What I rejected or changed and why: OWNER TO FILL
+- What I verified myself: OWNER TO FILL
+- Design points the agent added beyond the prompt (for review): four networks instead of two
+  (`edge`, internal `frontend`, internal `backend`, `egress`), so web, the scheduler, migrations,
+  PostgreSQL and Redis have no route to the internet or to the instance role, which hop limit 2
+  opened to containers (ADR 0020); `egress` kept apart from `edge` so Docker's DNS never gives Caddy
+  an API address the API does not trust; Caddy refuses `/metrics` paths itself on top of ADR 0004;
+  HTTP/3 off because the security group opens only TCP 443; no Caddy access log, because paths hold
+  public invoice tokens; Caddy runs as root inside its container with every capability dropped
+  (non-root left to PR 5); a local-test override and `make prod-local-up/check/down` that run the
+  e2e smoke check through Caddy over HTTPS against Caddy's root certificate; `make config` (CI job
+  `test`) now validates the production file; Dependabot also watches `/deploy/prod`. Before stopping
+  the development stack for the test (same subnet), the agent asked; `make down` keeps the volumes.
