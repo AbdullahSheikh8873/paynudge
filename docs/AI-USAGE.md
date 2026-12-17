@@ -675,9 +675,25 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   temporary file, ECR login, pull by full SHA, start; no `set -x`, no plain `docker compose config`);
   Let's Encrypt staging first, production as a separate small change; a runbook of every command I
   run myself; an ADR. One PR, not merged by the agent.
-- What I accepted: OWNER TO FILL
-- What I rejected or changed and why: OWNER TO FILL
-- What I verified myself: OWNER TO FILL
+- What I did myself on the server (owner-run):
+  - Created the three secrets in SSM Parameter Store (database password, JWT secret, sender email) with my own commands.
+  - Ran the Ansible playbook twice. The second run reported changed=0.
+  - Ran the first deploy on the EC2 instance and confirmed the stack was healthy through Caddy.
+  - Switched Caddy from the Let's Encrypt staging certificate to the production one and confirmed the browser showed a valid padlock.
+  - Created a client and an invoice on the live site. The invoice email arrived through SES, and the scheduler sent the overdue reminder.
+  - Rebooted the instance. systemd brought all 7 containers back to healthy on its own and the data was still there.
+  - Checked that .env has mode 600 owned by paynudge and that only Caddy publishes ports 80 and 443.
+- What needed fixing in the AI's work:
+  - Amazon Linux's Docker 25 does not support gw_priority, so it was removed from the Compose file.
+- What I learned:
+  - Ansible is idempotent: running the playbook a second time changed nothing (changed=0).
+  - systemd starts the whole stack again by itself after a reboot, so no manual step is needed.
+  - Secrets are kept in SSM Parameter Store, not in the repository, and the server reads them at deploy time.
+  - A staging Let's Encrypt certificate is useful for the first test, and then I switched to the real production certificate.
+  - Only Caddy publishes ports (80 and 443). The other containers are not reachable from outside.
+  - The server's Docker 25 lacks some features (gw_priority), so the Compose file had to be adjusted.
+  - SES sandbox only sends to verified addresses, and the emails can land in spam.
+  - The Postgres data volume survived the reboot.
 - Design points the agent added beyond the prompt (for review): while planning, the agent found
   that Amazon Linux ships Docker 25, while the PR 3 Compose file used `gw_priority` (Docker 28.1);
   it removed the setting, which an internal network makes unnecessary; `deploy.sh` takes the region,
