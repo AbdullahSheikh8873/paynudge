@@ -1,0 +1,49 @@
+# PayNudge reverse proxy (ADR 0022). Mounted read-only into the caddy container.
+# APP_HOST is paynudge-<ip-with-dashes>.sslip.io in production: Caddy gets a Let's Encrypt
+# certificate for it and redirects HTTP to HTTPS by itself. For a *.localhost name (the local
+# test, deploy/prod/README.md) it issues a certificate from its own local CA instead.
+#
+# No `trusted_proxies`: Caddy replaces any X-Forwarded-For a browser sends with the address of
+# the connection, which the API's login limits rely on (ADR 0013).
+# No access log: request paths include the public invoice links (/i/<token>), and tokens are
+# never logged. Caddy's own log (errors, certificates) goes to stdout as JSON.
+{
+	servers {
+		# HTTP/1.1 and HTTP/2 only. The security group opens 443/tcp, not 443/udp, so a browser
+		# would try HTTP/3 in vain.
+		protocols h1 h2
+	}
+}
+
+{$APP_HOST} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		-X-Powered-By
+	}
+
+	# FR-13: /metrics lives on the API's port 9100, which is never proxied (ADR 0004). These
+	# paths are refused here as well, so no later route can reach a metrics endpoint by mistake.
+	@metrics path /metrics /metrics/* /api/metrics /api/metrics/*
+	handle @metrics {
+		respond 404
+	}
+
+	# The health check for deployments and the Phase 5 smoke test: the API process itself.
+	handle /healthz {
+		reverse_proxy api:8000
+	}
+
+	# The JSON API for direct clients: /api/v1/... reaches the API as /v1/...
+	handle /api/* {
+		uri strip_prefix /api
+		reverse_proxy api:8000
+	}
+
+	# Everything else is the web front end, which calls the API itself (ADR 0011).
+	handle {
+		reverse_proxy web:3000
+	}
+}

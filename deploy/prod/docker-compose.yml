@@ -1,0 +1,223 @@
+# PayNudge production stack, run on the EC2 instance from /opt/paynudge (ADR 0022).
+# Every value below that changes between environments comes from /opt/paynudge/.env, which
+# deploy.sh writes from SSM Parameter Store with mode 0600 (Phase 4). deploy/prod/.env.example
+# lists the names; no value in this file or in Git is a secret.
+#
+# Only Caddy publishes host ports (P4-AC-06). The application images come from Amazon ECR by the
+# full git SHA (IMAGE_TAG), never `latest`; the registry is built from AWS_ACCOUNT_ID and
+# AWS_REGION, so neither is written here. Third-party images are pinned by digest
+# (docs/versions.md).
+#
+# Networks (ADR 0022):
+#   edge      Caddy only. Not internal: published ports 80/443 and Let's Encrypt.
+#   frontend  internal. Caddy, web and api, with fixed addresses for Caddy and web (ADR 0013).
+#   backend   internal. PostgreSQL, Redis and the containers that use them.
+#   egress    not internal. api and worker only: the SES API and the instance role (ADR 0020).
+# An internal network has no route out of the machine, so web, scheduler, migrations, PostgreSQL
+# and Redis cannot reach the internet or the instance metadata service.
+name: paynudge
+
+x-images:
+  api: &api-image ${AWS_ACCOUNT_ID:?set in .env}.dkr.ecr.${AWS_REGION:?set in .env}.amazonaws.com/paynudge/api:${IMAGE_TAG:?set in .env (full git SHA)}
+  worker: &worker-image ${AWS_ACCOUNT_ID:?set in .env}.dkr.ecr.${AWS_REGION:?set in .env}.amazonaws.com/paynudge/worker:${IMAGE_TAG:?set in .env (full git SHA)}
+  web: &web-image ${AWS_ACCOUNT_ID:?set in .env}.dkr.ecr.${AWS_REGION:?set in .env}.amazonaws.com/paynudge/web:${IMAGE_TAG:?set in .env (full git SHA)}
+
+x-app-environment: &app-environment
+  APP_ENV: prod
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_NAME: paynudge
+  DB_USER: paynudge
+  DB_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  JWT_SECRET: ${JWT_SECRET:?set in .env}
+  # FR-14: the SES v2 API with the EC2 instance role; no email password exists (ADR 0008).
+  EMAIL_BACKEND: ses
+  EMAIL_FROM: ${EMAIL_FROM:?set in .env (an SES-verified sender)}
+  AWS_REGION: ${AWS_REGION:?set in .env}
+  PUBLIC_BASE_URL: https://${APP_HOST:?set in .env}
+
+# SEC-11: application containers drop every Linux capability, cannot gain new privileges
+# and run with a read-only root filesystem.
+x-app-hardening: &app-hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: [/tmp]
+
+services:
+  # The only container with published ports. Terminates TLS (Let's Encrypt for the sslip.io
+  # name) and sends /api/* and /healthz to the API, everything else to web (Caddyfile).
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    environment:
+      APP_HOST: ${APP_HOST:?set in .env}
+    ports:
+      # TCP only: the security group opens 80 and 443/tcp, so HTTP/3 (UDP) is off in the Caddyfile.
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and the ACME account. Losing them means new certificates, and Let's
+      # Encrypt limits how many a name may get per week.
+      - caddy_data:/data
+      - caddy_config:/config
+    # Runs as root inside the container (the image's default) so that it owns /data, but with
+    # every capability dropped; binding 80/443 needs none (Docker sets the unprivileged port
+    # start to 0 in each container).
+    <<: *app-hardening
+    healthcheck:
+      # The admin API listens on 127.0.0.1:2019 inside this container only.
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    networks:
+      edge:
+        gw_priority: 1  # the default route and the published ports use this network
+      frontend:
+        # Fixed, so the API can trust X-Forwarded-For from this address only (ADR 0013).
+        ipv4_address: 10.89.0.11
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:19.0-alpine3.24@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      POSTGRES_DB: paynudge
+      POSTGRES_USER: paynudge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username=paynudge", "--dbname=paynudge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.12.0-alpine3.23@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+    restart: unless-stopped
+
+  # Runs `alembic upgrade head` once and exits. The API starts only after it succeeds.
+  migrations:
+    image: *api-image
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: migrations
+    <<: *app-hardening
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: *api-image
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: api
+      # web and Caddy may tell the API a browser's address in X-Forwarded-For (ADR 0013): web for
+      # its login and registration calls, Caddy for /api/*. From anyone else it is ignored.
+      TRUSTED_PROXY_IPS: 10.89.0.10,10.89.0.11
+    <<: *app-hardening
+    # No published port. Port 9100 (/metrics) is never published or proxied (ADR 0004).
+    networks: [frontend, backend, egress]
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Takes reminder ids from Redis and sends the emails through SES (FR-09, FR-11, ADR 0010).
+  worker:
+    image: *worker-image
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: worker
+    <<: *app-hardening
+    networks: [backend, egress]
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Every 15 minutes: marks overdue invoices and queues due reminders (FR-08). Sends nothing
+  # itself, so it needs no network beyond PostgreSQL and Redis.
+  scheduler:
+    image: *worker-image
+    entrypoint: ["python", "-m", "paynudge.scheduler"]
+    environment:
+      <<: *app-environment
+      SERVICE_NAME: scheduler
+    <<: *app-hardening
+    networks: [backend]
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # The web front end, reachable only through Caddy. It keeps the login tokens in httpOnly
+  # cookies with the Secure flag (COOKIE_SECURE is left at its default, ADR 0011).
+  web:
+    image: *web-image
+    environment:
+      SERVICE_NAME: web
+      API_URL: http://api:8000
+    <<: *app-hardening
+    # Next.js may write its cache here; everything else on the root filesystem is read-only.
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=10001,gid=10001,mode=0700
+    networks:
+      frontend:
+        # Fixed, so the API can trust X-Forwarded-For from this address only (ADR 0013).
+        ipv4_address: 10.89.0.10
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  edge: {}
+  frontend:
+    internal: true
+    ipam:
+      config:
+        # The same fixed subnet as the local stack (ADR 0013). Docker hands out addresses only
+        # from ip_range (.128 to .255), so no other container can take .10 or .11 first.
+        - subnet: 10.89.0.0/24
+          ip_range: 10.89.0.128/25
+  backend:
+    internal: true
+  egress: {}
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:
