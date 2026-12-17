@@ -1,0 +1,11 @@
+# Copy to inventory.yml (ignored by Git) and replace each CHANGE_ME. The real values are the
+# owner's: the Elastic IP is personal data and stays out of the public repository.
+#   cp infra/ansible/inventory.example.yml infra/ansible/inventory.yml
+all:
+  hosts:
+    paynudge-prod:
+      # terraform -chdir=infra/terraform/envs/prod output -raw elastic_ip
+      ansible_host: CHANGE_ME
+      ansible_user: ec2-user
+      # The private key of var.ssh_public_key, kept in ~/.ssh in WSL (ADR 0019).
+      ansible_ssh_private_key_file: ~/.ssh/CHANGE_ME

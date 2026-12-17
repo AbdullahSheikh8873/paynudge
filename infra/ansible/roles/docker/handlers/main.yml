@@ -1,0 +1,6 @@
+# A new log setting applies to containers created afterwards; deploy.sh recreates them when needed.
+- name: Restart Docker
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+  when: not paynudge_container_test

@@ -1,0 +1,42 @@
+# Docker Engine from Amazon's own `docker` package, plus the Compose v2 plugin, pinned (ADR 0023).
+# Docker's official repository does not support Amazon Linux 2023. The package version is fixed by
+# the AMI's release (2023.12.20261204, ADR 0019): AL2023 locks its repositories to that release.
+- name: Install Docker Engine (Amazon Linux package)
+  ansible.builtin.dnf:
+    name: docker
+    state: present
+
+# Docker's own log rotation instead of logrotate (owner's decision, Phase 4 plan): each container
+# keeps at most 3 files of 10 MB.
+- name: Configure the Docker daemon (log rotation)
+  ansible.builtin.copy:
+    src: daemon.json
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Create the Docker CLI plugin directory
+  ansible.builtin.file:
+    path: "{{ compose_plugin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the Docker Compose plugin, checksum verified, version {{ compose_version }}
+  ansible.builtin.get_url:
+    url: "https://github.com/docker/compose/releases/download/v{{ compose_version }}/docker-compose-linux-x86_64"
+    dest: "{{ compose_plugin_dir }}/docker-compose"
+    checksum: "sha256:{{ compose_sha256 }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Start Docker now and on every boot
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+  when: not paynudge_container_test
