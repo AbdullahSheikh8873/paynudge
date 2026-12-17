@@ -1,8 +1,9 @@
 # Release pipeline (spec Section 9.2, ADR 0016). Runs only after a merge to main.
 # Each runtime image is built and scanned by the same Makefile targets and pinned scanner images
 # as the pull-request `build` job (ADR 0014, ADR 0015). Only when all three pass the Trivy gate is
-# anything pushed to GHCR, and what is pushed is the saved tar that was scanned, not a rebuild.
-# Tag: the full 40-character commit SHA. No `latest`, no other tag.
+# anything pushed to Amazon ECR, and what is pushed is the saved tar that was scanned, not a rebuild.
+# The push job signs in to AWS through GitHub OIDC (ADR 0020, ADR 0021): no AWS key is stored.
+# Tag: the full 40-character commit SHA. No `latest`, no other tag; ECR tags are immutable.
 # Actions are pinned to a full commit SHA (the tag is in the comment); docs/versions.md lists them.
 name: release
 
@@ -11,7 +12,7 @@ on:
     branches: [main]
 
 # Least privilege: the GITHUB_TOKEN can only read the repository. Only the `push` job adds
-# `packages: write`.
+# `id-token: write`, which lets it ask GitHub for an OIDC token for AWS.
 permissions:
   contents: read
 
@@ -108,7 +109,8 @@ jobs:
           if-no-files-found: error
 
   # Starts only when all three scan jobs passed, so a release publishes all three images or none.
-  # The only job with `packages: write`; it logs in with this run's GITHUB_TOKEN, nothing else.
+  # The only job with `id-token: write`. The role it assumes trusts only this repository's main
+  # branch and may only push to the three PayNudge ECR repositories (ADR 0020).
   push:
     name: push (${{ matrix.image }})
     needs: scan
@@ -116,7 +118,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      packages: write
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -124,7 +126,7 @@ jobs:
     env:
       IMAGE: ${{ matrix.image }}
     steps:
-      - name: Check out the merged commit (for the push script)
+      - name: Check out the merged commit (for the push scripts)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
@@ -134,14 +136,10 @@ jobs:
         with:
           name: image-paynudge-${{ matrix.image }}
           path: ${{ runner.temp }}/images
-      - name: Check the tag before logging in (full commit SHA only)
-        run: bash .github/scripts/push-image.sh --dry-run "$RUNNER_TEMP/images" "$IMAGE" "$GITHUB_SHA" "$GITHUB_REPOSITORY_OWNER"
-      - name: Log in to GHCR with the job's GITHUB_TOKEN
+      # One step: check the tag, sign in through OIDC, log in to ECR, load, verify and push, log
+      # out. The role ARN is a secret, so the log shows *** for it; the script also hides the
+      # account ID, which is part of the registry host.
+      - name: Push paynudge-${{ matrix.image }}:<commit SHA> to ECR through the OIDC role
         env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - name: Load, verify and push paynudge-${{ matrix.image }}:<commit SHA>
-        run: bash .github/scripts/push-image.sh "$RUNNER_TEMP/images" "$IMAGE" "$GITHUB_SHA" "$GITHUB_REPOSITORY_OWNER"
-      - name: Log out of GHCR
-        if: always()
-        run: docker logout ghcr.io
+          AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: bash .github/scripts/ecr-push.sh "$RUNNER_TEMP/images" "$IMAGE" "$GITHUB_SHA"
