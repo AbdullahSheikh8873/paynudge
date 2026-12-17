@@ -1,11 +1,14 @@
 # deploy/prod: the production stack
 
 Runs on the EC2 instance from `/opt/paynudge` ([ADR 0022](../../docs/adr/0022-production-compose-stack-and-caddy.md)).
+The Ansible playbook copies these files there, and `deploy.sh` writes `.env` and starts the stack
+([ADR 0023](../../docs/adr/0023-ansible-server-setup-and-deploy-script.md),
+runbook [first-deploy.md](../../docs/runbooks/first-deploy.md)).
 
 | File | What |
 |---|---|
 | `docker-compose.yml` | Caddy, web, api, worker, scheduler, the one-shot migrations, PostgreSQL, Redis. Images from ECR by the full git SHA. Only Caddy publishes ports (80, 443) |
-| `Caddyfile` | HTTPS for `APP_HOST`; `/healthz` and `/api/*` to the API, the rest to web; security headers; `/metrics` refused |
+| `Caddyfile` | HTTPS for `APP_HOST`; `/healthz` and `/api/*` to the API, the rest to web; security headers; `/metrics` refused. Uses Let's Encrypt staging until the first deployment has worked (ADR 0023) |
 | `.env.example` | The names of the values in `.env`, with placeholders only. On the server `deploy.sh` (Phase 4 PR 4) writes `.env` with mode `0600` from SSM Parameter Store |
 | `compose.local-test.yml`, `local-test.sh` | Local test only, never copied to the server |
 
