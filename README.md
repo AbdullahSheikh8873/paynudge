@@ -13,7 +13,9 @@ built to demonstrate production DevOps practice on AWS.
 > ([acceptance table so far](docs/evidence/p3/phase3-acceptance.md)): the state bucket and the
 > `prod` environment (network, EC2 instance, ECR, backup bucket, SES identities) are applied, and the
 > GitHub OIDC role is applied; releases go to Amazon ECR through it. `terraform.yml` is deferred until
-> after Phase 5. The application is not deployed yet.
+> after Phase 5. Phase 4 (server configuration and first deployment) is in progress: the production
+> Compose stack and Caddyfile are in [`deploy/prod`](deploy/prod/README.md) and pass a local test.
+> The application is not deployed yet.
 
 ## Quick start (local)
 
@@ -33,6 +35,8 @@ make scan    # Gitleaks, Trivy fs, Trivy config and Hadolint, as the CI security
 make scan-images  # after make build: Trivy on the three images, as the CI `build` job does
 make sbom    # after make build: Syft SBOM (SPDX JSON) per image, then Grype on each (report only)
 make tf-check  # terraform fmt -check and validate on infra/terraform (no AWS access)
+make prod-local-up    # after make down and make build: the production stack locally (deploy/prod/README.md)
+make prod-local-check # its routing, headers, TLS, ports, networks and the e2e flow through Caddy
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```

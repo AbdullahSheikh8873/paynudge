@@ -74,10 +74,11 @@ Pinned by digest of the multi-platform image index. Update the tag and the diges
 |---|---|---|---|---|
 | `python` | `3.12.16-slim-trixie` | `sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016` | `apps/api/Dockerfile` (build, test, runtime); `apps/worker/Dockerfile` (build, runtime) since 2026-12-04 | 2026-12-03 |
 | `ghcr.io/astral-sh/uv` | `0.13.12` | `sha256:9a080616fc96583cc7014041433121eec66b0e00d255a25b4d9ba81397716fbb` | `apps/api/Dockerfile` and `apps/worker/Dockerfile` (build stage only) | 2026-12-03 |
-| `postgres` | `19.0-alpine3.24` | `sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` | `deploy/local/docker-compose.yml` | 2026-12-03 |
-| `redis` | `8.12.0-alpine3.23` | `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` | `deploy/local/docker-compose.yml` | 2026-12-03 |
+| `postgres` | `19.0-alpine3.24` | `sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f` | `deploy/local/docker-compose.yml`; `deploy/prod/docker-compose.yml` since 2026-12-17 | 2026-12-03 |
+| `redis` | `8.12.0-alpine3.23` | `sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483` | `deploy/local/docker-compose.yml`; `deploy/prod/docker-compose.yml` since 2026-12-17 | 2026-12-03 |
+| `caddy` | `2.11.9-alpine` (Caddy v2.11.9, latest release, 2026-11-05; the Alpine variant has `wget` for the health check) | `sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0` | `deploy/prod/docker-compose.yml` ([ADR 0022](adr/0022-production-compose-stack-and-caddy.md)) | 2026-12-17 |
 | `node` | `26.14.0-trixie-slim` | `sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389` | `apps/web/Dockerfile` (deps, check, build; the runtime stage is this image with npm and the C headers removed, copied into `scratch`) | 2026-12-04 |
-| `axllent/mailpit` | `v1.34.1` | `sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d` | `deploy/local/docker-compose.yml` (local only, never in production) | 2026-12-04 |
+| `axllent/mailpit` | `v1.34.1` | `sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d` | `deploy/local/docker-compose.yml`; `deploy/prod/compose.local-test.yml` since 2026-12-17 (local test of the production stack; never on the server) | 2026-12-04 |
 
 Not a pinned version: the incident drill INC-001 (Phase 2 PR 6b, #17) set the worker to
 `python:3.12.11-slim-trixie@sha256:47ae396f09c1303b8653019811a8498470603d7ffefc29cb07c88f1f8cb3d19f`

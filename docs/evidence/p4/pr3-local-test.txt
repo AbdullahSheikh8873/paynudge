@@ -1,0 +1,62 @@
+# make prod-local-check (Phase 4 PR 3), 2026-12-17T11:45Z, branch infra/p4-prod-compose
+# Local images (make build, IMAGE_TAG=local), Caddy's local CA, Mailpit; no AWS access.
+# Compose's 'Container ... Waiting/Healthy' progress lines are left out.
+
+bash deploy/prod/local-test.sh check
+== Published ports
+PASS  docker-compose.yml: only caddy publishes ports (80,443): got 'caddy 80,443'
+PASS  running: published ports only on caddy and the test-only mailpit: got 'paynudge-prodtest-caddy-1 paynudge-prodtest-mailpit-1 '
+== HTTPS through Caddy (certificate checked against Caddy's local root CA)
+PASS  /healthz is 200
+PASS  /healthz body is {"status":"ok"}
+PASS  /healthz is answered by the API (X-Request-ID header, set only by the API)
+PASS  /api/v1/clients without a token is the API's 401 (prefix /api stripped)
+PASS  / is served by web (200 or a redirect to /login), not by the API
+PASS  / has no X-Request-ID (it did not reach the API)
+PASS  /metrics is 404
+PASS  /metrics/x is 404
+PASS  /api/metrics is 404
+PASS  HSTS header
+PASS  X-Content-Type-Options: nosniff
+PASS  Referrer-Policy header
+PASS  no Server or X-Powered-By header
+PASS  no HTTP/3 advertised (no Alt-Svc)
+PASS  HTTP redirects to HTTPS: got '308 https://paynudge.localhost/invoices'
+== Networks
+PASS  caddy cannot resolve postgres (not on the backend network)
+PASS  web has no route out (internal network)
+PASS  postgres has no route out (internal network)
+PASS  worker reaches the SES endpoint (egress network)
+== End-to-end flow through Caddy, email to Mailpit
+PayNudge Phase 1 end-to-end smoke check, run e2e-6fca2658
+started 2026-12-17T11:45:27Z; API https://paynudge.localhost/api, web https://paynudge.localhost, Mailpit http://mailpit:8025
+fake data only: e2e-6fca2658-alice@example.com, e2e-6fca2658-bob@example.com, e2e-6fca2658-client@example.com
+
+PASS  01  API ready (database and Redis), web and Mailpit up
+PASS  02  US-01: registered a new freelancer and logged in
+PASS  03  US-02: created a client
+PASS  04  US-03: created INV-2026-0001, due 10 days ago, 1.5 x 100.00 + 1 x 6.30 EUR = 15630 cents
+PASS  05  US-04: sent; exactly 1 email in Mailpit, with the public link
+PASS  06  US-05: public link opens without login (API and web); an unknown token is 404
+PASS  07  FR-02: a second user gets 404 for the invoice and an empty list
+PASS  08  P1-AC-02, US-06: scheduler run once -> overdue, exactly 1 reminder email (2 in total); latest-only rule: 1 sent, 3 cancelled
+PASS  09  FR-09: scheduler run again -> still 2 emails, no duplicate
+PASS  10  US-08: dashboard shows 15630 EUR outstanding (1 invoice), 1 overdue, 1 reminder sent
+PASS  11  US-07, FR-10: marked paid; no reminder left pending or queued
+PASS  12  US-08: dashboard shows nothing outstanding, 0 overdue, 1 reminder sent
+PASS  13  FR-05: sending a paid invoice is 409; a third scheduler run sends nothing
+
+PASSED: 13 of 13 steps passed in 41 s
+PASS  e2e smoke check
+
+local-test: all checks passed
+
+# docker ps (project paynudge-prodtest): name, published ports
+paynudge-prodtest-api-1	8000/tcp, 9100/tcp
+paynudge-prodtest-caddy-1	443/udp, 2019/tcp, 127.0.0.1:8081->80/tcp, 127.0.0.1:8443->443/tcp
+paynudge-prodtest-mailpit-1	1025/tcp, 1110/tcp, 127.0.0.1:8025->8025/tcp
+paynudge-prodtest-postgres-1	5432/tcp
+paynudge-prodtest-redis-1	6379/tcp
+paynudge-prodtest-scheduler-1	
+paynudge-prodtest-web-1	3000/tcp
+paynudge-prodtest-worker-1	
