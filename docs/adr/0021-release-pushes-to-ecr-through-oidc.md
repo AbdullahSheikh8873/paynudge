@@ -66,7 +66,10 @@ and the registry follows from the account ID. One secret is the only GitHub sett
   CLI commands that have not changed in years.
 - If GitHub's token request fails, the step fails before anything is pushed. Re-run the whole workflow
   (the image artifact lasts one day, ADR 0016).
-- **Open:** whether ECR's lifecycle rule (keep 20 images) counts the build attestation that Docker's
-  containerd image store pushes inside each index. To be checked after the first release with
-  `aws ecr describe-images` (read-only); if each release counts three times, the rule keeps fewer
-  releases than intended.
+- **Closed on 2026-12-17:** whether ECR's lifecycle rule (keep 20 images) counts the build
+  attestation that Docker's containerd image store pushes inside each index. Release run #10, the
+  first to ECR, pushed exactly one image to each of `paynudge/api`, `paynudge/web` and
+  `paynudge/worker`, tagged only with the full merge SHA, with the manifest type
+  `application/vnd.docker.distribution.manifest.v2+json`: a single image manifest, no index and no
+  attestation (checked by the owner in the ECR console after the run).
+  Each release therefore counts once, and the rule keeps the last 20 releases.
