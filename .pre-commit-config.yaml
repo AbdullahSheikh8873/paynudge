@@ -17,6 +17,9 @@ repos:
         args: [--fix=lf]
         exclude: (\.ps1$|^docs/evidence/)
       - id: check-yaml
+        # Uses Compose's `!override` tag, which a plain YAML loader refuses; `make config` (CI job
+        # `test`) validates it with Docker Compose instead (ADR 0022).
+        exclude: ^deploy/prod/compose\.local-test\.yml$
       - id: check-merge-conflict
       - id: check-added-large-files
         args: [--maxkb=1024]
