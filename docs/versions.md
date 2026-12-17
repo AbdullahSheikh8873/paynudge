@@ -12,6 +12,13 @@ Raw output: [evidence/p0/tool-versions.txt](evidence/p0/tool-versions.txt).
 | EC2 image (Amazon Linux 2023) | release `2023.12.20261204`, kernel 6.18, x86_64, standard (not minimal): name pattern `al2023-ami-2023.12.20261204.*-kernel-6.18-x86_64`, owner `amazon` (only AWS's build suffix is a wildcard). Release found in the AL2023 release notes (newest on 2026-12-12; AMIs listed for kernels 6.18, 6.12 and 6.1); the owner confirms the AMI exists with a read-only `describe-images` before the first plan. The instance ignores later AMI changes; a new pin means a deliberate replace ([ADR 0019](adr/0019-prod-environment.md)) | 2026-12-12 |
 | Instance type | `t3.small`, CPU credits `standard` (a local in `envs/prod/compute.tf`, not a variable) | 2026-12-12 |
 
+## Server (installed by `infra/ansible`, [ADR 0023](adr/0023-ansible-server-setup-and-deploy-script.md))
+
+| Item | Version | Pin | Added |
+|---|---|---|---|
+| Docker Engine | `docker-25.0.18-1.amzn2023.0.4` (Amazon Linux package) | the AL2023 release of the AMI (2023.12.20261204), to which AL2023 locks its repositories; version seen in `make ansible-test` on the container of that release, to be confirmed on the server (`rpm -q docker`) | 2026-12-17 |
+| Docker Compose plugin | 2.40.3 (the version of the WSL toolchain that ran the local test of `deploy/prod`; newest release on 2026-12-17: 5.8.1) | binary `docker-compose-linux-x86_64`, SHA-256 `dba9d98e1ba5bfe11d88c99b9bd32fc4a0624a30fafe68eea34d61a3e42fd372` from the release's `checksums.txt`, checked by `get_url` (`infra/ansible/group_vars/all.yml`) | 2026-12-17 |
+
 ### Prices used for the cost estimate (not verified)
 
 Used in [ADR 0019](adr/0019-prod-environment.md) and the Phase 3 PR 2 plan, for `ap-southeast-1`
@@ -52,7 +59,9 @@ provider or module, so both lock files are unchanged.
 | AWS CLI | 2.36.6 | AWS installer | 2026-12-03 |
 | Terraform | 1.17.1 | HashiCorp apt repo (1.17.3 is available; upgrade before Phase 3) | 2026-12-03 |
 | TFLint | 0.66.0 (bundled `terraform` ruleset 0.17.0, default rules, no config file) | already in `/usr/local/bin` in WSL; install source not recorded. Run by hand on both root modules in Phase 3 PR 2; it moves into CI, pinned, with `terraform.yml` (spec task 4) | 2026-12-12 |
-| Ansible (core) | 2.16.3 | Ubuntu apt | 2026-12-03 |
+| Ansible (core) | 2.16.3 | Ubuntu apt (`/usr/bin`; still installed, but no longer first on `PATH`, see the next row) | 2026-12-03 |
+| Ansible (control node used since Phase 4) | package `ansible` 14.7.0 with `ansible-core` 2.21.7 | `pipx install ansible==14.7.0` (installed 2026-12-09; reached through links in `/usr/local/bin`). Runs `make ansible-apply`; the playbook uses `ansible.builtin` only. Its bundled `community.docker` collection is used only by `make ansible-test` ([ADR 0023](adr/0023-ansible-server-setup-and-deploy-script.md)) | 2026-12-17 |
+| ansible-lint | 26.11.1 | pipx (installed 2026-12-09). Run by hand on `infra/ansible` in Phase 4 PR 4 (profile `production`, 0 findings); not part of `make` or CI | 2026-12-17 |
 | Git | 2.43.0 | Ubuntu apt | 2026-12-03 |
 | Python | 3.12.3 | Ubuntu apt | 2026-12-03 |
 | Node.js (LTS "Lithium") | 26.14.0 | nodejs.org tarball, SHA-256 verified, in `~/.local/opt` | 2026-12-03 |
@@ -129,6 +138,10 @@ Run by the Makefile with `docker run`, locally and in CI, pinned by the digest o
 | `hadolint/hadolint` | `v2.16.1` | `sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d` | `make scan-dockerfiles`, CI job `dockerfile` | 2026-12-09 |
 | `anchore/syft` | `v1.57.2` (latest release, 2026-11-16) | `sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a` | `make sbom` (SPDX JSON per image), CI job `build` | 2026-12-09 |
 | `anchore/grype` | `v0.122.1` (latest release, 2026-11-18; database schema 6) | `sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c` | `make sbom` (scan of each SBOM, report only), CI job `build` | 2026-12-09 |
+
+Local test only, never on the server: `amazonlinux:2023.12.20261204.0`
+(`sha256:386e13524bda53c8d004bb94298afa46ed683b5af2ffbda75f73912de14d6fb9`, the release of the
+server's AMI), the target of `make ansible-test` (ADR 0023).
 
 Local test only, never in a workflow or the stack: `registry:3`
 (`sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469`, Docker's official

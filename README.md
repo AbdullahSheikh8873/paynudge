@@ -14,8 +14,9 @@ built to demonstrate production DevOps practice on AWS.
 > `prod` environment (network, EC2 instance, ECR, backup bucket, SES identities) are applied, and the
 > GitHub OIDC role is applied; releases go to Amazon ECR through it. `terraform.yml` is deferred until
 > after Phase 5. Phase 4 (server configuration and first deployment) is in progress: the production
-> Compose stack and Caddyfile are in [`deploy/prod`](deploy/prod/README.md) and pass a local test.
-> The application is not deployed yet.
+> Compose stack and Caddyfile are in [`deploy/prod`](deploy/prod/README.md) and pass a local test;
+> the Ansible playbook and `deploy.sh` are in [`infra/ansible`](infra/ansible) and pass a local test
+> against an Amazon Linux container. The application is not deployed yet.
 
 ## Quick start (local)
 
@@ -37,6 +38,8 @@ make sbom    # after make build: Syft SBOM (SPDX JSON) per image, then Grype on 
 make tf-check  # terraform fmt -check and validate on infra/terraform (no AWS access)
 make prod-local-up    # after make down and make build: the production stack locally (deploy/prod/README.md)
 make prod-local-check # its routing, headers, TLS, ports, networks and the e2e flow through Caddy
+make ansible-check    # playbook syntax check, shellcheck on deploy.sh
+make ansible-test     # the playbook twice against a local Amazon Linux 2023 container (second run: changed=0)
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```
@@ -241,6 +244,18 @@ objects expire after 30 days; and the SES identities. It costs about 26 USD a mo
 instance running and about 6 to 7 USD while it is stopped. The owner's IP, SSH public key and
 email addresses go in `terraform.tfvars`, which Git ignores. Create, operate and destroy it with
 [docs/runbooks/terraform-prod-environment.md](docs/runbooks/terraform-prod-environment.md).
+
+## Server configuration and deployment (Ansible)
+
+[`infra/ansible`](infra/ansible) configures the EC2 instance over SSH from the owner's machine
+([ADR 0023](docs/adr/0023-ansible-server-setup-and-deploy-script.md)): Docker from Amazon Linux,
+the Docker Compose plugin pinned by version and SHA-256, Docker log rotation, 2 GB of swap, the
+system user `paynudge`, `/opt/paynudge` with the production Compose file and Caddyfile, and
+`paynudge.service`, which starts the stack on every boot. `deploy.sh <git SHA>` runs on the server
+with the instance role only: it reads the secrets from SSM Parameter Store, writes `.env` with mode
+`0600`, pulls the release from ECR, and starts or updates the stack. The inventory with the Elastic
+IP is ignored by Git. The owner runs the playbook and the first deployment with
+[docs/runbooks/first-deploy.md](docs/runbooks/first-deploy.md).
 
 ## What this repository will contain
 
