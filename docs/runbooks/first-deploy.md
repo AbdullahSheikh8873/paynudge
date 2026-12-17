@@ -124,26 +124,45 @@ If it fails: the last `deploy: ERROR` line names the step. Then, on the server:
 
 ## 6. Staging certificate, then production (P4-AC-02)
 
-The first deployment uses Let's Encrypt **staging**, so the browser warns about the certificate.
-That is expected. Check the issuer:
+**6a. Staging (done on 2026-12-17).** The first deployment used Let's Encrypt **staging**, so the
+browser warned about the certificate. The check was:
 
 ```bash
 echo | openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null | openssl x509 -noout -issuer
 curl -sS --insecure "https://$HOST/healthz"   # {"status":"ok"}
 ```
 
-The issuer contains `(STAGING)`. Tell the agent; it pushes one commit that removes the staging line
-from the Caddyfile. Then:
+The issuer contained `(STAGING)`, and the agent pushed the commit that removes the staging line
+from the Caddyfile.
+
+**6b. Production.** On the PR branch:
 
 ```bash
 git pull
-make ansible-apply   # copies the Caddyfile and recreates the caddy container
+grep -c acme-staging deploy/prod/Caddyfile   # 0: the staging line is gone
+make ansible-apply   # copies the Caddyfile; the handler recreates the caddy container
+make ansible-apply   # again: changed=0
+```
+
+Caddy keeps the old staging certificate in its volume but stores certificates per CA, so it now
+requests a production one. That takes a few seconds; then:
+
+```bash
 echo | openssl s_client -connect "$HOST:443" -servername "$HOST" 2>/dev/null | openssl x509 -noout -issuer
 curl -sS "https://$HOST/healthz"   # no --insecure: the certificate is trusted
 ```
 
-The issuer is now Let's Encrypt without `(STAGING)`. Take the padlock screenshot; the address bar
-shows the IP inside the hostname, so cover it.
+The issuer is now Let's Encrypt without `(STAGING)`. If the issuer still shows `(STAGING)`
+or the TLS handshake fails, read Caddy's log on the server:
+`sudo docker compose --project-directory /opt/paynudge logs --tail 50 caddy`, and look for
+`certificate obtained successfully` or an ACME error. Do not retry in a loop: production Let's
+Encrypt has rate limits on failed validations.
+
+Open the site in a browser and take the padlock screenshot; the address bar shows the IP inside
+the hostname, so cover it.
+
+A fresh instance (or a rebuilt one with a new Elastic IP) now gets a production certificate on its
+first deployment; the staging step is not repeated.
 
 ## 7. Acceptance checks
 
