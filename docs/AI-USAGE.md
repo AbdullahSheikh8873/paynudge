@@ -615,3 +615,27 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   most guides would be refused for this repository; the role trusts the `main` branch only and can only
   push to ECR; `ssm:SendCommand` and the `prod` environment subject wait for the Phase 5 deploy job
   (ADR 0020).
+
+## 2026-12-17 — Phase 3 PR 2 (release to ECR through the OIDC role)
+
+- Tool: Claude Code (desktop app), reading and writing files; the owner runs git, docker, terraform
+  and aws
+- Prompt intent: after PR 1 was merged and applied (bootstrap 3 added; `envs/prod` destroyed and
+  re-applied, 36 each; checks matched), build PR 2 only: the release workflow pushes to ECR through the
+  OIDC role instead of GHCR; say which GitHub repository settings to make before the merge; keep
+  account IDs out of the repository and the public logs.
+- What I accepted: I accepted Claude's plan to push the images to ECR through the GitHub OIDC role, and to use one repository secret (AWS_ROLE_ARN) instead of repository variables, because my Actions logs are public and a secret is masked in them.
+- What I rejected or changed and why: I rejected nothing. The only change from the spec (a secret instead of variables, spec 9.3) was Claude's proposal, I accepted it after the explanation, and it is recorded in ADR 0021.
+- What I verified myself: I ran make lint and make scan myself: actionlint, check-pins, ruff and eslint passed, Gitleaks found no leaks in 300 commits, and Trivy found 0 HIGH and 0 CRITICAL. After merge I will check that the push log shows *** instead of the registry address and that each ECR repository holds only the commit SHA tag.
+- Design points the agent added beyond the prompt (for review): no new action: the AWS CLI on the
+  runner exchanges the OIDC token itself (`AWS_ROLE_ARN` and `AWS_WEB_IDENTITY_TOKEN_FILE`), all inside
+  one step, so the keys never reach a variable, a file or the log; the role ARN is a repository
+  **secret**, not the variable spec 9.3 lists, because GitHub prints variables unmasked in public logs;
+  no `AWS_REGION` or `ECR_REGISTRY` variables (the region is fixed in code and the registry follows
+  from the ARN); the script masks the account ID and the OIDC token, and the scripts' own log lines and
+  the job summary name `paynudge/<name>:<sha>` without the registry host; a re-run of the push job does
+  not fail on ECR's immutable tags when the same image is already there, but fails if another image
+  holds the tag; tested locally with fake `curl`, `aws` and `docker` in seven cases (first push,
+  re-run, wrong image under the tag, missing secret, wrong role, no `id-token` permission, bad tags),
+  plus shellcheck and `check-pins`; open question recorded in ADR 0021: whether ECR's "keep 20 images"
+  rule counts the build attestation of each release.

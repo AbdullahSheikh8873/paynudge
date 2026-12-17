@@ -131,4 +131,6 @@ the `build` check for an old worker base image, and the red commit never reached
 - No build cache: each release builds from scratch. Add a cache only if the measured time calls
   for it (ADR 0014).
 - Phase 3 switches the `push` job to ECR: `id-token: write` and the OIDC role instead of
-  `packages: write`; the `scan` job does not change.
+  `packages: write`; the `scan` job does not change. Done on 2026-12-17:
+  [ADR 0021](0021-release-pushes-to-ecr-through-oidc.md). The GHCR login, the `GITHUB_TOKEN` and the
+  owner argument of `push-image.sh` are gone; the tar hand-off and both digest checks are unchanged.

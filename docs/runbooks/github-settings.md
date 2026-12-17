@@ -21,7 +21,7 @@ Decided in the Phase 2 plan (D11, D12, D13; ADR 0014, ADR 0017).
 | Advanced Security → Dependabot security updates | **On** (step 4); grouped security updates **Off** |
 | Dependabot version updates | Enabled by `.github/dependabot.yml` once it is on `main` (Phase 2 PR 5); no setting needed. Before the merge the page offers "Create dependabot.yml" |
 | Labels for Dependabot | `dependencies`, `python`, `javascript`, `docker`, `github-actions` created (step 4) |
-| Actions secrets and variables | None (0 and 0) |
+| Actions secrets and variables | None (0 and 0) until Phase 3 PR "release to ECR"; then **one repository secret, `AWS_ROLE_ARN`**, and no variables (step 5) |
 | GHCR packages `paynudge-api`, `paynudge-worker`, `paynudge-web` | Linked to `paynudge`, **Public**, one tag each: the full SHA of the first release commit (step 3) |
 
 Evidence: `ruleset-step2.png` (and `ruleset-step1.png` before it), `actions-settings.png`. The
@@ -185,6 +185,51 @@ the `uv` entry about `required-version` is a known risk (ADR 0017): report it, d
 
 Dependabot will open its first pull requests within minutes or hours. They are expected. Handle
 them one at a time as below, after PR 5 is merged and its release run is green.
+
+## Step 5 — the AWS role for the release (Phase 3, before merging "release to ECR")
+
+The release workflow signs in to AWS through GitHub OIDC
+([ADR 0021](../adr/0021-release-pushes-to-ecr-through-oidc.md)). It needs one setting: the ARN of the
+role `paynudge-github-actions`, created by the bootstrap (ADR 0020). It is a **secret**, not a
+variable, only because it contains the account ID and the repository's logs are public. It is not a
+credential, and no AWS key is ever stored in GitHub.
+
+**Before merging the PR**, from WSL, signed in to AWS with `aws login` and to GitHub with `gh`. The
+value goes from Terraform straight into GitHub through a pipe, so it is never shown or typed:
+
+```bash
+cd /mnt/d/Project-Devops/PayNudge
+terraform -chdir=infra/terraform/bootstrap output -raw github_actions_role_arn \
+  | gh secret set AWS_ROLE_ARN --repo AbdullahSheikh8873/paynudge
+gh secret list --repo AbdullahSheikh8873/paynudge        # AWS_ROLE_ARN, and nothing named like an AWS key
+gh variable list --repo AbdullahSheikh8873/paynudge      # empty
+```
+
+Without the secret, the merge's release run fails in the `push` jobs with `AWS_ROLE_ARN must be the
+ARN of the role paynudge-github-actions`, before anything signs in. Set it, then re-run the whole
+workflow.
+
+**After the merge**, when the release run is green (P3-AC-01, P3-AC-06):
+
+1. In the run, open one `push` job and its step `Push paynudge-api:<commit SHA> to ECR through the OIDC
+   role`. Check: `signed in as paynudge-github-actions/paynudge-release-<run id>-api`; every registry
+   host shows as `***`; no 12-digit number anywhere. Screenshot: `docs/evidence/p3/p3-release-push-log.png`.
+2. The job summary of each `push` job shows `paynudge/<name>:<full SHA>`, `pushed` and the matching
+   configuration digest.
+3. The tags in ECR (read-only):
+
+   ```bash
+   for name in api web worker; do
+     aws ecr describe-images --repository-name "paynudge/$name" \
+       --query 'imageDetails[].[imageTags[0],imageManifestMediaType,imageSizeInBytes]' --output text
+   done
+   ```
+
+   Each repository holds the full 40-character merge SHA as its only tag, and no `latest`. Note how
+   many rows each has (one release can show as one to three entries: the index, the image and a build
+   attestation; ADR 0021, "Open").
+4. Console screenshot of one repository's image list, account ID covered:
+   `docs/evidence/p3/p3-ecr-images.png`.
 
 ## Handling a Dependabot pull request
 
