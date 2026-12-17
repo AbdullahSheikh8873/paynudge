@@ -45,7 +45,10 @@ Network option 3 and local-test option 2.
 | `egress` | no | api, worker | the SES API and the instance role (ADR 0020) |
 
 - `TRUSTED_PROXY_IPS=10.89.0.10,10.89.0.11`. Caddy has `gw_priority: 1` on `edge`, so its default
-  route and published ports use that network.
+  route and published ports use that network. **Removed on 2026-12-17 by
+  [ADR 0023](0023-ansible-server-setup-and-deploy-script.md)**: `gw_priority` needs Docker 28.1 and
+  Amazon Linux ships Docker 25; an internal network never provides a default gateway, so `edge` is
+  the default route without it.
 - `egress` is separate from `edge` on purpose: if Caddy and api shared two networks, Docker's DNS
   could answer `api` with the address on the other one, and Caddy's requests would come from an
   address the API does not trust.

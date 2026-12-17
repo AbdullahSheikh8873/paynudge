@@ -76,8 +76,9 @@ services:
       retries: 5
       start_period: 10s
     networks:
-      edge:
-        gw_priority: 1  # the default route and the published ports use this network
+      # The default route and the published ports use edge: an internal network never provides
+      # a default gateway. (No gw_priority: it needs Docker 28.1, and Amazon Linux ships 25, ADR 0023.)
+      edge: {}
       frontend:
         # Fixed, so the API can trust X-Forwarded-For from this address only (ADR 0013).
         ipv4_address: 10.89.0.11
