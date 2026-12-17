@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# `make ansible-test`: run the playbook twice against a throw-away Amazon Linux 2023 container of
+# the same release as the server's AMI (2023.12.20261204), and require changed=0 the second time.
+# It checks the package names, the Compose download and checksum, the user, files, modes and the
+# unit file. It cannot check what needs systemd, a running Docker daemon or swap
+# (paynudge_container_test=true skips those). Local only: never against the server, no AWS.
+set -euo pipefail
+
+image="amazonlinux:2023.12.20261204.0@sha256:386e13524bda53c8d004bb94298afa46ed683b5af2ffbda75f73912de14d6fb9"
+name="paynudge-ansible-test"
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+out="$(mktemp -d)"
+trap 'docker rm --force "$name" >/dev/null 2>&1 || true; rm -rf "$out"' EXIT
+
+docker rm --force "$name" >/dev/null 2>&1 || true
+docker run --detach --name "$name" "$image" sleep infinity >/dev/null
+
+run() {
+  ANSIBLE_CONFIG="$dir/ansible.cfg" ansible-playbook "$dir/playbook.yml" \
+    --inventory "$name," --connection community.docker.docker \
+    --extra-vars '{"paynudge_container_test": true, "ansible_become": false, "swap_size_mb": 16}'
+}
+
+echo "== first run"
+run | tee "$out/first.txt" | tail -n 4
+echo "== second run (must report changed=0)"
+run | tee "$out/second.txt" | tail -n 4
+if ! grep -Eq "changed=0 +unreachable=0 +failed=0" "$out/second.txt"; then
+  echo "ansible-test: FAILED, the second run changed something:" >&2
+  grep -E "^changed:" "$out/second.txt" >&2 || true
+  exit 1
+fi
+
+echo "== result in the container"
+docker exec "$name" sh -c '
+  rpm -q docker
+  docker compose version
+  id paynudge
+  stat -c "%a %U:%G %n" /opt/paynudge /opt/paynudge/docker-compose.yml /opt/paynudge/Caddyfile \
+    /opt/paynudge/deploy.sh /etc/docker/daemon.json /swapfile /etc/systemd/system/paynudge.service
+  grep swapfile /etc/fstab
+'
+echo "ansible-test: OK (second run changed=0)"
