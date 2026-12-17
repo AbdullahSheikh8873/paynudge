@@ -8,6 +8,8 @@
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+# The real Ansible inventory holds the Elastic IP and the key path (ADR 0023).
+infra/ansible/inventory.yml
 __pycache__/
 node_modules/
 .venv/

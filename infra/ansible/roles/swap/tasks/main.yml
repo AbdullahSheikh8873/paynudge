@@ -1,0 +1,71 @@
+# A swap file on the root volume (gp3, already encrypted). Every step is idempotent: the file is
+# created and formatted only if it does not exist yet, and switched on only if it is not active.
+- name: Create the swap file, size in MB {{ swap_size_mb }}
+  ansible.builtin.command:
+    cmd: "dd if=/dev/zero of={{ swap_file }} bs=1M count={{ swap_size_mb }} status=none"
+    creates: "{{ swap_file }}"
+  register: swap_created
+
+- name: Restrict the swap file to root
+  ansible.builtin.file:
+    path: "{{ swap_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Format the new swap file
+  ansible.builtin.command:
+    cmd: "mkswap {{ swap_file }}"
+  changed_when: true
+  when: swap_created.changed  # noqa: no-handler
+
+- name: Use the swap file on every boot
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    line: "{{ swap_file }} none swap defaults 0 0"
+    regexp: "^{{ swap_file }}\\s"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: List the active swap areas
+  ansible.builtin.command:
+    cmd: swapon --show=NAME --noheadings
+  register: swap_active
+  changed_when: false
+  when: not paynudge_container_test
+
+- name: Switch the swap file on
+  ansible.builtin.command:
+    cmd: "swapon {{ swap_file }}"
+  changed_when: true
+  when:
+    - not paynudge_container_test
+    - swap_file not in swap_active.stdout_lines
+
+- name: Create /etc/sysctl.d
+  ansible.builtin.file:
+    path: /etc/sysctl.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Swap only under real memory pressure, not to make room for the page cache.
+- name: Set vm.swappiness on every boot
+  ansible.builtin.copy:
+    content: "vm.swappiness = {{ swappiness }}\n"
+    dest: /etc/sysctl.d/90-paynudge-swap.conf
+    owner: root
+    group: root
+    mode: "0644"
+  register: swap_swappiness_file
+
+- name: Apply vm.swappiness now
+  ansible.builtin.command:
+    cmd: "sysctl -w vm.swappiness={{ swappiness }}"
+  changed_when: true
+  when:
+    - not paynudge_container_test
+    - swap_swappiness_file.changed  # noqa: no-handler
