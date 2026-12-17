@@ -78,7 +78,9 @@ default gateway, so `edge` is Caddy's only possible default route anyway.
 
 **Let's Encrypt staging first.** The Caddyfile sets `acme_ca` to Let's Encrypt's staging directory
 for the first deployment, so failed attempts do not use up the production rate limits. Once a
-staging certificate is issued, one separate commit removes the line.
+staging certificate is issued, one separate commit removes the line. Done on 2026-12-17: the owner
+saw a `(STAGING)` issuer on the server, and the line was removed. Caddy stores certificates per CA,
+so it then requests a production certificate instead of reusing the staging one.
 
 **Testing without the server.** `make ansible-test` runs the playbook twice against an
 `amazonlinux:2023.12.20261204.0` container (the AMI's release) through the `community.docker`
