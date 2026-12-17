@@ -103,10 +103,15 @@ updates:
       # alone would make `uv sync` refuse to run (ADR 0017).
       - dependency-name: "*astral-sh/uv"
 
-  # Images in the local Compose file (PostgreSQL, Redis, Mailpit). The paynudge-* images in it
-  # are built locally, not pulled, so Dependabot has nothing to update for them.
+  # Images in the local and production Compose files (PostgreSQL, Redis, Mailpit, Caddy), in one
+  # pull request, so both files always run the same PostgreSQL and Redis. The paynudge-* images are
+  # built locally or named with ${...} values from .env, so Dependabot has nothing to update for
+  # them. Mailpit is pinned twice (deploy/local and deploy/prod/compose.local-test.yml): keep both
+  # equal if Dependabot changes only one (ADR 0022).
   - package-ecosystem: docker-compose
-    directory: /deploy/local
+    directories:
+      - /deploy/local
+      - /deploy/prod
     schedule:
       interval: weekly
       day: monday
