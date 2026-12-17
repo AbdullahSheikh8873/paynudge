@@ -12,8 +12,8 @@ built to demonstrate production DevOps practice on AWS.
 > pipeline takes 2 min 05 s. Phase 3 (AWS infrastructure with Terraform) is in progress
 > ([acceptance table so far](docs/evidence/p3/phase3-acceptance.md)): the state bucket and the
 > `prod` environment (network, EC2 instance, ECR, backup bucket, SES identities) are applied, and the
-> GitHub OIDC role is in the code; the release to ECR and `terraform.yml` are still to come. The
-> application is not deployed yet.
+> GitHub OIDC role is applied; releases go to Amazon ECR through it. `terraform.yml` is deferred until
+> after Phase 5. The application is not deployed yet.
 
 ## Quick start (local)
 
@@ -150,7 +150,8 @@ how to fix or accept a finding, and what is not covered (Docker Compose files) a
 request that moved the worker to an old base image was blocked by the `build` check, and the fix
 passed.
 
-The workflow token can only read the repository, and no AWS credentials exist in GitHub.
+The workflow token can only read the repository, and no AWS credentials exist in GitHub (the release
+signs in through OIDC; see Releases).
 Repository settings that are not in code are listed in
 [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md).
 
@@ -167,17 +168,22 @@ an image:
    release run has exactly three SBOM artifacts. Only when the gate and the SBOM passed does it
    hand the saved image tar to the next job.
 2. **`push (api)`, `push (worker)`, `push (web)`**, only after all three scans passed. They are the
-   only jobs with `packages: write`. Each loads the tar that was scanned (no rebuild) and checks
-   its image ID. It logs in to GHCR with the run's own `GITHUB_TOKEN` and pushes one tag. Then it
-   checks that GHCR holds the same image.
+   only jobs with `id-token: write`. Each signs in to AWS through GitHub OIDC as the role
+   `paynudge-github-actions`, which trusts only this repository's `main` branch and may only push to
+   the three PayNudge ECR repositories ([ADR 0020](docs/adr/0020-github-oidc-role-and-ses-from-containers.md)).
+   No AWS key is stored anywhere. Each job loads the tar that was scanned (no rebuild), checks its
+   image ID, pushes one tag to Amazon ECR, and checks that ECR holds the same image
+   ([ADR 0021](docs/adr/0021-release-pushes-to-ecr-through-oidc.md)).
 
-Images: `ghcr.io/abdullahsheikh8873/paynudge-api`, `paynudge-worker` and `paynudge-web`, public
-packages linked to this repository, each tagged only with the full commit SHA (never `latest`).
-Anyone can pull them without logging in. To pull the image of a commit on `main`:
+Images: the ECR repositories `paynudge/api`, `paynudge/worker` and `paynudge/web` in
+`ap-southeast-1`, each tagged only with the full commit SHA (never `latest`). The tags are immutable.
+The repositories are private: the EC2 instance pulls with its instance role. The only GitHub setting
+is the repository secret `AWS_ROLE_ARN`
+([github-settings.md, step 5](docs/runbooks/github-settings.md#step-5--the-aws-role-for-the-release-phase-3-before-merging-release-to-ecr)).
+It is a secret only so that the public logs never show the account ID.
 
-```bash
-docker pull ghcr.io/abdullahsheikh8873/paynudge-api:$(git rev-parse origin/main)
-```
+Until Phase 3, releases went to GHCR. Those packages stay public with their old tags
+(`ghcr.io/abdullahsheikh8873/paynudge-api` and so on), but get no new images.
 
 First release: run #1 on 2026-12-09, for commit `8afecbe`, was green in 2 min 41 s (six jobs, nine
 artifacts: three SBOMs, three report sets, three image tars). Each package then held exactly one
@@ -192,9 +198,8 @@ Dependabot pull requests.
 The pull-request badge at the top shows the newest pull-request run on any branch (the `pr`
 workflow never runs on `main` itself); the release badge shows the newest release run on `main`.
 
-A pull request cannot run this workflow. Reproduce it locally with
-`make build scan-images sbom IMAGE_NAMES=api IMAGE_TAG=$(git rev-parse HEAD)`. From Phase 3 the
-push goes to Amazon ECR through the OIDC role instead of GHCR.
+A pull request cannot run this workflow. Reproduce its scan part locally with
+`make build scan-images sbom IMAGE_NAMES=api IMAGE_TAG=$(git rev-parse HEAD)`.
 
 ## Dependency updates
 

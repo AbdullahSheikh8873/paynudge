@@ -98,6 +98,7 @@ comment together.
 | `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | `pr.yml` (scan reports); `release.yml` (SBOMs, reports, image tars) since 2026-12-09 | 2026-12-09 |
 | `actions/cache` | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | `pr.yml` (Trivy database: saved and restored in job `deps`; restored only, as `actions/cache/restore` at the same SHA, in job `build` since 2026-12-09, PR 3); `release.yml` job `scan` (restore only) | 2026-12-09 |
 | `actions/download-artifact` | v8.0.2 (latest release, 2026-10-07; fails on an artifact digest mismatch by default) | `9000827ccba6bdab643e8b6fd33ac0654aef8333` | `release.yml` job `push` (the scanned image tar) | 2026-12-09 |
+| AWS CLI v2, curl, jq on the runner | whatever the `ubuntu-24.04` image ships (not pinned; no action added) | runner image | `.github/scripts/ecr-push.sh` in `release.yml` job `push`: OIDC token, AssumeRoleWithWebIdentity, ECR login ([ADR 0021](adr/0021-release-pushes-to-ecr-through-oidc.md)) | 2026-12-17 |
 
 ## Dependency updates (Dependabot)
 
