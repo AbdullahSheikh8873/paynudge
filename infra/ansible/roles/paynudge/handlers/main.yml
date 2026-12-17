@@ -1,0 +1,32 @@
+# The two stack handlers do nothing before the first deployment (no .env yet): deploy.sh then
+# starts the stack with the files just copied.
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: not paynudge_container_test
+
+- name: Check for a deployed release
+  ansible.builtin.stat:
+    path: "{{ app_dir }}/.env"
+  register: paynudge_deployed_env
+  listen:
+    - Update the running stack
+    - Recreate Caddy
+
+# Runs the unit's ExecReload (`up --wait`), which recreates only the containers whose definition
+# changed; starts the unit instead if it is not running. The same call as deploy.sh.
+- name: Apply the new Compose file  # noqa: command-instead-of-module (the module has no reload-or-restart)
+  ansible.builtin.command:
+    cmd: systemctl reload-or-restart paynudge.service
+  changed_when: true
+  when: not paynudge_container_test and paynudge_deployed_env.stat.exists
+  listen: Update the running stack
+
+# Ansible replaces the Caddyfile with a new file (a new inode), but a bind-mounted file keeps
+# showing the old one until the container is recreated.
+- name: Recreate the caddy container
+  ansible.builtin.command:
+    cmd: docker compose --project-directory {{ app_dir }} up --detach --wait --force-recreate caddy
+  changed_when: true
+  when: not paynudge_container_test and paynudge_deployed_env.stat.exists
+  listen: Recreate Caddy

@@ -1,0 +1,28 @@
+# {{ ansible_managed }}
+# The PayNudge stack (P4-AC-04). Started on boot once a release is deployed; deploy.sh runs
+# `systemctl reload-or-restart paynudge` after writing .env and pulling the images (ADR 0023).
+[Unit]
+Description=PayNudge (Docker Compose stack in {{ app_dir }})
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+ConditionPathExists={{ app_dir }}/.env
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User={{ app_user }}
+Group={{ app_user }}
+SupplementaryGroups=docker
+WorkingDirectory={{ app_dir }}
+# The docker CLI wants a writable config directory; the app user has no home.
+RuntimeDirectory=paynudge
+Environment=DOCKER_CONFIG=/run/paynudge/docker
+# --wait: the unit fails if a container does not become healthy, and deploy.sh fails with it.
+ExecStart=/usr/bin/docker compose --project-directory {{ app_dir }} up --detach --wait --remove-orphans
+ExecReload=/usr/bin/docker compose --project-directory {{ app_dir }} up --detach --wait --remove-orphans
+ExecStop=/usr/bin/docker compose --project-directory {{ app_dir }} stop
+TimeoutSec=300
+
+[Install]
+WantedBy=multi-user.target
