@@ -664,3 +664,30 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   e2e smoke check through Caddy over HTTPS against Caddy's root certificate; `make config` (CI job
   `test`) now validates the production file; Dependabot also watches `/deploy/prod`. Before stopping
   the development stack for the test (same subnet), the agent asked; `make down` keeps the volumes.
+
+## 2026-12-17 — Phase 4 PR 4 (Ansible base setup, deploy.sh, first deployment)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git, docker, ansible against a
+  local container and the local checks, never `aws`, `terraform` or `ssh` against the server
+- Prompt intent: after a short plan and my OK, build PR 4 only: Ansible with a gitignored inventory,
+  Amazon's `docker` package, the Compose plugin pinned by version and SHA-256, swap, a `paynudge`
+  user, a systemd unit and `deploy.sh` (SSM through the instance role, `.env` mode 0600 through a
+  temporary file, ECR login, pull by full SHA, start; no `set -x`, no plain `docker compose config`);
+  Let's Encrypt staging first, production as a separate small change; a runbook of every command I
+  run myself; an ADR. One PR, not merged by the agent.
+- What I accepted: OWNER TO FILL
+- What I rejected or changed and why: OWNER TO FILL
+- What I verified myself: OWNER TO FILL
+- Design points the agent added beyond the prompt (for review): while planning, the agent found
+  that Amazon Linux ships Docker 25, while the PR 3 Compose file used `gw_priority` (Docker 28.1);
+  it removed the setting, which an internal network makes unnecessary; `deploy.sh` takes the region,
+  the Elastic IP and the account ID from the instance itself (metadata and STS), so no owner value is
+  in the repository or the inventory, and it pulls the release before it replaces `.env`, so a
+  missing image leaves the running stack untouched; the unit runs `docker compose` as `paynudge` and
+  is also used by `deploy.sh` (`reload-or-restart`), so a deployment and a boot start the stack the
+  same way; Docker log rotation in `daemon.json`; `make ansible-test` runs the playbook twice against
+  an Amazon Linux container of the AMI's release and requires `changed=0`, which also showed the
+  exact Docker version the server will get; ansible-lint (already installed) reports 0 findings at
+  the `production` profile; the SSM commands have no `--overwrite`, so the database password cannot
+  be replaced by mistake; `versions.md` now records the Ansible actually used (pipx, core 2.21.7),
+  not only the apt 2.16.3.
