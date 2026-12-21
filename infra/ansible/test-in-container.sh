@@ -16,8 +16,9 @@ trap 'docker rm --force "$name" >/dev/null 2>&1 || true; rm -rf "$out"' EXIT
 docker rm --force "$name" >/dev/null 2>&1 || true
 docker run --detach --name "$name" "$image" sleep infinity >/dev/null
 # The AMI has the SSH server and its host keys; the container image has neither. Without host keys
-# `sshd -t` and `sshd -T` fail, so the hardening role could not be checked here.
-docker exec "$name" sh -c 'dnf -q -y install openssh-server >/dev/null && ssh-keygen -A >/dev/null'
+# `sshd -t` and `sshd -T` fail, so the hardening role could not be checked here. systemd is
+# installed only for `systemd-analyze verify` on the unit files; it does not run.
+docker exec "$name" sh -c 'dnf -q -y install openssh-server systemd >/dev/null && ssh-keygen -A >/dev/null'
 
 run() {
   ANSIBLE_CONFIG="$dir/ansible.cfg" ansible-playbook "$dir/playbook.yml" \
@@ -48,5 +49,12 @@ docker exec "$name" sh -c '
   sshd -T | grep -E "^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|authenticationmethods) "
   echo "releasever: $(cat /etc/dnf/vars/releasever)"
   rpm -q dnf-automatic
+  stat -c "%a %U:%G %n" /opt/paynudge/backup.sh /etc/systemd/system/paynudge-backup.service \
+    /etc/systemd/system/paynudge-backup.timer
+  systemd-analyze verify /etc/systemd/system/paynudge.service \
+    /etc/systemd/system/paynudge-backup.service /etc/systemd/system/paynudge-backup.timer \
+    && echo "systemd-analyze verify: OK"
+  systemd-analyze calendar "$(sed -n "s/^OnCalendar=//p" /etc/systemd/system/paynudge-backup.timer)" \
+    | grep -E "Normalized|Next elapse"
 '
 echo "ansible-test: OK (second run changed=0)"

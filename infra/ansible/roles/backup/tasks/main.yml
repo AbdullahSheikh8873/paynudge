@@ -1,0 +1,30 @@
+# backup.sh and the nightly systemd timer that runs it (ADR 0024).
+- name: Install backup.sh
+  ansible.builtin.copy:
+    src: backup.sh
+    dest: "{{ app_dir }}/backup.sh"
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the backup service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - paynudge-backup.service
+    - paynudge-backup.timer
+  notify: Reload systemd for the backup units
+
+# Only the timer is enabled; it starts the service. Before the first deployment the service does
+# nothing (ConditionPathExists=.env).
+- name: Start the nightly backup timer now and on every boot
+  ansible.builtin.systemd_service:
+    name: paynudge-backup.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not paynudge_container_test

@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+# One database backup to S3 (ADR 0024). Started by paynudge-backup.timer, or by hand:
+#   sudo systemctl start paynudge-backup && journalctl -u paynudge-backup -n 20
+# A failure marks this unit failed (systemctl --failed); there is no alert, and the timer tries
+# again the next night.
+[Unit]
+Description=PayNudge database backup to S3
+Requires=docker.service
+# After the stack: when the timer fires at boot (Persistent=true), wait for paynudge.service,
+# whose `up --wait` returns once PostgreSQL is healthy.
+After=docker.service paynudge.service network-online.target
+Wants=network-online.target
+# Nothing to back up before the first deployment.
+ConditionPathExists={{ app_dir }}/.env
+
+[Service]
+Type=oneshot
+# Root: it runs `docker compose exec`, and the docker group is root-equivalent anyway (ADR 0023).
+ExecStart={{ app_dir }}/backup.sh
+PrivateTmp=yes
+NoNewPrivileges=yes
+UMask=0077
+# Low priority, so the site stays responsive during the dump.
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=30min
