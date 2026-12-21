@@ -1,0 +1,223 @@
+Phase 4 PR 5 (branch infra/p4-hardening-backup): local checks
+Run on 2026-12-21T17:04Z in WSL by the agent, at commit b38da00 (all code of this PR; the three
+docs commits that followed change no code).
+Nothing here reached AWS or the server. Long outputs are shortened to their result lines.
+
+===== make prod-local-up  (exit 0, 28 s)
+ Container paynudge-prodtest-api-1  Healthy
+ Container paynudge-prodtest-caddy-1  Healthy
+ Container paynudge-prodtest-caddy-volumes-1  Exited
+ Container paynudge-prodtest-mailpit-1  Healthy
+ Container paynudge-prodtest-migrations-1  Exited
+ Container paynudge-prodtest-postgres-1  Healthy
+ Container paynudge-prodtest-redis-1  Healthy
+ Container paynudge-prodtest-scheduler-1  Healthy
+ Container paynudge-prodtest-web-1  Healthy
+ Container paynudge-prodtest-worker-1  Healthy
+bash deploy/prod/local-test.sh up
+local-test: up. https://paynudge.localhost:8443 (certificate from Caddy's local CA), Mailpit http://localhost:8025
+
+===== make prod-local-check  (exit 0, 55 s)
+bash deploy/prod/local-test.sh check
+== Published ports
+PASS  docker-compose.yml: only caddy publishes ports (80,443): got 'caddy 80,443'
+PASS  running: published ports only on caddy and the test-only mailpit: got 'paynudge-prodtest-caddy-1 paynudge-prodtest-mailpit-1 '
+== HTTPS through Caddy (certificate checked against Caddy's local root CA)
+PASS  /healthz is 200
+PASS  /healthz body is {"status":"ok"}
+PASS  /healthz is answered by the API (X-Request-ID header, set only by the API)
+PASS  /api/v1/clients without a token is the API's 401 (prefix /api stripped)
+PASS  / is served by web (200 or a redirect to /login), not by the API
+PASS  / has no X-Request-ID (it did not reach the API)
+PASS  /metrics is 404
+PASS  /metrics/x is 404
+PASS  /api/metrics is 404
+PASS  HSTS header
+PASS  X-Content-Type-Options: nosniff
+PASS  Referrer-Policy header
+PASS  no Server or X-Powered-By header
+PASS  no HTTP/3 advertised (no Alt-Svc)
+PASS  HTTP redirects to HTTPS: got '308 https://paynudge.localhost/invoices'
+== Caddy is not root (ADR 0024)
+PASS  caddy runs as UID 10002
+PASS  caddy has no effective capability (binding 80/443 needs none)
+PASS  caddy-volumes finished and gave the volumes to UID 10002
+== Networks
+PASS  caddy cannot resolve postgres (not on the backend network)
+PASS  web has no route out (internal network)
+PASS  postgres has no route out (internal network)
+PASS  worker reaches the SES endpoint (egress network)
+== End-to-end flow through Caddy, email to Mailpit
+ Container paynudge-prodtest-mailpit-1  Running
+ Container paynudge-prodtest-postgres-1  Running
+ Container paynudge-prodtest-redis-1  Running
+ Container paynudge-prodtest-worker-1  Running
+ Container paynudge-prodtest-scheduler-1  Running
+ Container paynudge-prodtest-api-1  Running
+ Container paynudge-prodtest-web-1  Running
+ Container paynudge-prodtest-caddy-1  Running
+ Container paynudge-prodtest-postgres-1  Waiting
+ Container paynudge-prodtest-caddy-volumes-1  Starting
+ Container paynudge-prodtest-caddy-volumes-1  Started
+ Container paynudge-prodtest-postgres-1  Healthy
+ Container paynudge-prodtest-migrations-1  Starting
+ Container paynudge-prodtest-migrations-1  Started
+ Container paynudge-prodtest-migrations-1  Waiting
+ Container paynudge-prodtest-redis-1  Waiting
+ Container paynudge-prodtest-mailpit-1  Waiting
+ Container paynudge-prodtest-redis-1  Waiting
+ Container paynudge-prodtest-mailpit-1  Waiting
+ Container paynudge-prodtest-migrations-1  Waiting
+ Container paynudge-prodtest-redis-1  Waiting
+ Container paynudge-prodtest-migrations-1  Waiting
+ Container paynudge-prodtest-redis-1  Healthy
+ Container paynudge-prodtest-redis-1  Healthy
+ Container paynudge-prodtest-redis-1  Healthy
+ Container paynudge-prodtest-mailpit-1  Healthy
+ Container paynudge-prodtest-mailpit-1  Healthy
+ Container paynudge-prodtest-migrations-1  Exited
+ Container paynudge-prodtest-migrations-1  Exited
+ Container paynudge-prodtest-api-1  Waiting
+ Container paynudge-prodtest-migrations-1  Exited
+ Container paynudge-prodtest-api-1  Healthy
+ Container paynudge-prodtest-web-1  Waiting
+ Container paynudge-prodtest-api-1  Waiting
+ Container paynudge-prodtest-caddy-volumes-1  Waiting
+ Container paynudge-prodtest-api-1  Healthy
+ Container paynudge-prodtest-caddy-volumes-1  Exited
+ Container paynudge-prodtest-web-1  Healthy
+PayNudge Phase 1 end-to-end smoke check, run e2e-a6f94233
+started 2026-12-21T17:05:13Z; API https://paynudge.localhost/api, web https://paynudge.localhost, Mailpit http://mailpit:8025
+fake data only: e2e-a6f94233-alice@example.com, e2e-a6f94233-bob@example.com, e2e-a6f94233-client@example.com
+
+PASS  01  API ready (database and Redis), web and Mailpit up
+PASS  02  US-01: registered a new freelancer and logged in
+PASS  03  US-02: created a client
+PASS  04  US-03: created INV-2026-0001, due 10 days ago, 1.5 x 100.00 + 1 x 6.30 EUR = 15630 cents
+PASS  05  US-04: sent; exactly 1 email in Mailpit, with the public link
+PASS  06  US-05: public link opens without login (API and web); an unknown token is 404
+PASS  07  FR-02: a second user gets 404 for the invoice and an empty list
+PASS  08  P1-AC-02, US-06: scheduler run once -> overdue, exactly 1 reminder email (2 in total); latest-only rule: 1 sent, 3 cancelled
+PASS  09  FR-09: scheduler run again -> still 2 emails, no duplicate
+PASS  10  US-08: dashboard shows 15630 EUR outstanding (1 invoice), 1 overdue, 1 reminder sent
+PASS  11  US-07, FR-10: marked paid; no reminder left pending or queued
+PASS  12  US-08: dashboard shows nothing outstanding, 0 overdue, 1 reminder sent
+PASS  13  FR-05: sending a paid invoice is 409; a third scheduler run sends nothing
+
+PASSED: 13 of 13 steps passed in 37 s
+PASS  e2e smoke check
+
+local-test: all checks passed
+
+===== make backup-test  (exit 0, 5 s)
+bash infra/ansible/test-backup-local.sh
+== 1. a backup
+PASS  backup.sh exits 0
+      backup: row counts: alembic_version=1 clients=1 invoices=1 line_items=2 reminders=4 users=2 
+      backup: uploaded postgres/2026/12/21/paynudge-20261221T170553Z.dump (15077 bytes, sha256 435c4d8b61cb6366887fbe166e7d4d0f7f3bf2e5f0735afb51387585980ac5f3) in 1 s
+PASS  dated key: 'postgres/2026/12/21/paynudge-20261221T170553Z.dump'
+PASS  the uploaded file has the SHA-256 in the log
+PASS  custom-format pg_dump archive (PGDMP header)
+PASS  row counts logged
+PASS  the log names no password, account ID or bucket
+PASS  no temporary file left
+== 2. a failed upload
+PASS  backup.sh fails when the upload fails (exit 1): backup: ERROR: uploading postgres/2026/12/21/paynudge-20261221T170554Z.dump failed
+PASS  no temporary file left after the failure
+== 3. restore into a throwaway PostgreSQL (restore.md, step 3)
+PASS  pg_restore exits 0 in 0 s
+PASS  the restored database has tables
+PASS  restored row counts equal the logged ones: restored 'alembic_version=1 clients=1 invoices=1 line_items=2 reminders=4 users=2 ', logged 'alembic_version=1 clients=1 invoices=1 line_items=2 reminders=4 users=2 '
+
+backup-test: all checks passed
+
+===== make prod-local-down  (exit 0, 5 s)
+ Network paynudge-prodtest_frontend  Removed
+ Network paynudge-prodtest_backend  Removed
+
+===== make config  (exit 0, 0 s)
+docker compose --file deploy/local/docker-compose.yml --profile test --profile tools config --quiet && echo "compose config (local): OK"
+compose config (local): OK
+docker compose --project-name paynudge-prodtest --env-file deploy/prod/.env.example --file deploy/prod/docker-compose.yml config --quiet && echo "compose config (prod, placeholder values): OK"
+compose config (prod, placeholder values): OK
+	&& echo "compose config (prod local test): OK"
+compose config (prod local test): OK
+
+===== make ansible-check  (exit 0, 2 s)
+ansible-check: OK
+
+===== make ansible-test  (exit 0, 416 s)
+bash infra/ansible/test-in-container.sh
+== first run
+PLAY RECAP *********************************************************************
+paynudge-ansible-test      : ok=30   changed=23   unreachable=0    failed=0    skipped=13   rescued=0    ignored=0   
+== second run (must report changed=0)
+PLAY RECAP *********************************************************************
+paynudge-ansible-test      : ok=27   changed=0    unreachable=0    failed=0    skipped=8    rescued=0    ignored=0   
+== result in the container
+docker-25.0.18-1.amzn2023.0.4.x86_64
+Docker Compose version v2.40.3
+uid=998(paynudge) gid=997(paynudge) groups=997(paynudge),998(docker)
+750 root:paynudge /opt/paynudge
+640 root:paynudge /opt/paynudge/docker-compose.yml
+644 root:paynudge /opt/paynudge/Caddyfile
+700 root:root /opt/paynudge/deploy.sh
+644 root:root /etc/docker/daemon.json
+600 root:root /swapfile
+644 root:root /etc/systemd/system/paynudge.service
+/swapfile none swap defaults 0 0
+600 root:root /etc/ssh/sshd_config.d/00-paynudge.conf
+644 root:root /etc/dnf/automatic.conf
+644 root:root /etc/dnf/vars/releasever
+sshd -t: OK
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+authenticationmethods publickey
+releasever: latest
+dnf-automatic-4.14.0-1.amzn2023.0.9.noarch
+dnf-plugins-core-4.3.0-13.amzn2023.0.7.noarch
+dnf needs-restarting: available
+700 root:root /opt/paynudge/backup.sh
+644 root:root /etc/systemd/system/paynudge-backup.service
+644 root:root /etc/systemd/system/paynudge-backup.timer
+systemd-analyze verify: OK
+Normalized form: *-*-* 19:00:00 UTC
+    Next elapse: Mon 2026-12-21 19:00:00 UTC
+ansible-test: OK (second run changed=0)
+
+===== make tf-check  (exit 0, 17 s)
+== infra/terraform/bootstrap
+Success! The configuration is valid.
+== infra/terraform/envs/prod
+Success! The configuration is valid.
+
+===== make lint  (exit 0, 14 s)
+check-pins: OK (2 workflow(s): every action pinned to a commit SHA, top-level permissions set, no write-all)
+actionlint: OK
+time="2026-12-21T22:13:19+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+All checks passed!
+71 files already formatted
+time="2026-12-21T22:13:21+05:00" level=warning msg="Docker Compose is configured to build using Bake, but buildx isn't installed"
+> next typegen && eslint --max-warnings=0 . && tsc --noEmit
+✓ Types generated successfully
+
+===== make test  (exit 0, 103 s)
+TOTAL                                         1394      3    99%
+================== 288 passed, 1 warning in 83.10s (0:01:23) ===================
+ℹ tests 74
+ℹ pass 74
+ℹ fail 0
+
+===== make scan  (exit 0, 124 s)
+5:15PM INF 332 commits scanned.
+5:15PM INF no leaks found
+trivy fs: no CRITICAL vulnerability with a fix available
+Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+Failures: 1 (UNKNOWN: 0, LOW: 1, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+Failures: 3 (UNKNOWN: 0, LOW: 3, MEDIUM: 0, HIGH: 0, CRITICAL: 0)
+trivy config: no HIGH or CRITICAL misconfiguration (Compose files are not covered, ADR 0015)
+docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "<repo>:/repo:ro" --volume "<repo>/reports:/repo/reports" --workdir /repo hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d /bin/hadolint --config .hadolint.yaml --no-fail --format json \
+docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "<repo>:/repo:ro" --volume "<repo>/reports:/repo/reports" --workdir /repo hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d /bin/hadolint --config .hadolint.yaml --no-color apps/api/Dockerfile apps/worker/Dockerfile apps/web/Dockerfile 2>&1 \
+hadolint: no error-level finding
+scan: OK (reports in reports/)
