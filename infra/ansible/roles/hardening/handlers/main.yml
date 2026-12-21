@@ -1,0 +1,17 @@
+# The copy task's `validate` checked the new file alone; this checks the whole configuration
+# (sshd_config with every drop-in) before sshd reads it. If it fails, sshd is not reloaded and
+# keeps running with the old settings.
+- name: Check the whole sshd configuration
+  ansible.builtin.command:
+    cmd: /usr/sbin/sshd -t
+  changed_when: false
+  listen: Check and reload sshd
+
+# Reload (SIGHUP), not restart: the listening sshd re-reads its configuration and open sessions,
+# including the one Ansible is using, are not touched.
+- name: Reload sshd
+  ansible.builtin.systemd_service:
+    name: sshd
+    state: reloaded
+  when: not paynudge_container_test
+  listen: Check and reload sshd

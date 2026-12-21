@@ -1,4 +1,4 @@
-# Configures the PayNudge server: Amazon Linux 2023 on EC2 (ADR 0019, ADR 0023).
+# Configures the PayNudge server: Amazon Linux 2023 on EC2 (ADR 0019, ADR 0023, ADR 0024).
 # Run by the owner: make ansible-apply (docs/runbooks/first-deploy.md). A second run must report
 # changed=0 (P4-AC-01). Only ansible.builtin modules, so no collection has to be installed or pinned.
 - name: PayNudge server
@@ -7,4 +7,7 @@
   roles:
     - docker
     - swap
+    # After docker: a fresh server installs Docker from the AMI's release before dnf is switched
+    # to the newest release (ADR 0024).
+    - hardening
     - paynudge

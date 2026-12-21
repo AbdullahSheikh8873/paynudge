@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # `make ansible-test`: run the playbook twice against a throw-away Amazon Linux 2023 container of
 # the same release as the server's AMI (2023.12.20261204), and require changed=0 the second time.
-# It checks the package names, the Compose download and checksum, the user, files, modes and the
-# unit file. It cannot check what needs systemd, a running Docker daemon or swap
+# It checks the package names, the Compose download and checksum, the user, files, modes, the
+# unit files, and the sshd settings with `sshd -t` and `sshd -T` (ADR 0024). It cannot check what
+# needs systemd, a running Docker daemon or swap, nor reload sshd
 # (paynudge_container_test=true skips those). Local only: never against the server, no AWS.
 set -euo pipefail
 
@@ -14,6 +15,9 @@ trap 'docker rm --force "$name" >/dev/null 2>&1 || true; rm -rf "$out"' EXIT
 
 docker rm --force "$name" >/dev/null 2>&1 || true
 docker run --detach --name "$name" "$image" sleep infinity >/dev/null
+# The AMI has the SSH server and its host keys; the container image has neither. Without host keys
+# `sshd -t` and `sshd -T` fail, so the hardening role could not be checked here.
+docker exec "$name" sh -c 'dnf -q -y install openssh-server >/dev/null && ssh-keygen -A >/dev/null'
 
 run() {
   ANSIBLE_CONFIG="$dir/ansible.cfg" ansible-playbook "$dir/playbook.yml" \
@@ -39,5 +43,10 @@ docker exec "$name" sh -c '
   stat -c "%a %U:%G %n" /opt/paynudge /opt/paynudge/docker-compose.yml /opt/paynudge/Caddyfile \
     /opt/paynudge/deploy.sh /etc/docker/daemon.json /swapfile /etc/systemd/system/paynudge.service
   grep swapfile /etc/fstab
+  stat -c "%a %U:%G %n" /etc/ssh/sshd_config.d/00-paynudge.conf /etc/dnf/automatic.conf /etc/dnf/vars/releasever
+  sshd -t && echo "sshd -t: OK"
+  sshd -T | grep -E "^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|authenticationmethods) "
+  echo "releasever: $(cat /etc/dnf/vars/releasever)"
+  rpm -q dnf-automatic
 '
 echo "ansible-test: OK (second run changed=0)"
