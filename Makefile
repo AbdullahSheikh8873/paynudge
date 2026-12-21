@@ -65,7 +65,7 @@ TERRAFORM ?= terraform
 TF_ROOTS := infra/terraform/bootstrap infra/terraform/envs/prod
 
 .PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e \
-	prod-local-up prod-local-check prod-local-down ansible-check ansible-test ansible-apply \
+	prod-local-up prod-local-check prod-local-down ansible-check ansible-test ansible-apply backup-test \
 	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db \
 	image-tars scan-images sbom grype-cache tf-check tf-fmt tf-validate
 
@@ -127,14 +127,18 @@ prod-local-down: ## Stop the local production stack and delete its volumes
 # ---- Ansible (ADR 0023). ANSIBLE_CONFIG is set explicitly: Ansible ignores an ansible.cfg in a
 # world-writable directory, which the repository under /mnt/d is.
 ANSIBLE_ENV := ANSIBLE_CONFIG=infra/ansible/ansible.cfg
-ansible-check: ## Syntax check of the playbook (example inventory) and shellcheck on deploy.sh (no server needed)
+ansible-check: ## Syntax check of the playbook (example inventory) and shellcheck on deploy.sh and backup.sh (no server needed)
 	$(ANSIBLE_ENV) ansible-playbook --syntax-check --inventory infra/ansible/inventory.example.yml infra/ansible/playbook.yml
 	docker run --rm --volume "$(CURDIR):/repo:ro" --workdir /repo --entrypoint shellcheck $(ACTIONLINT_IMAGE) \
-		infra/ansible/roles/paynudge/files/deploy.sh infra/ansible/test-in-container.sh
+		infra/ansible/roles/paynudge/files/deploy.sh infra/ansible/roles/backup/files/backup.sh \
+		infra/ansible/test-in-container.sh infra/ansible/test-backup-local.sh
 	@echo "ansible-check: OK"
 
 ansible-test: ## Run the playbook twice against a local Amazon Linux 2023 container; the second run must change nothing
 	bash infra/ansible/test-in-container.sh
+
+backup-test: ## Run backup.sh against the local production stack (needs make prod-local-up), stand-ins for AWS, then restore the dump
+	bash infra/ansible/test-backup-local.sh
 
 ansible-apply: ## Owner only: configure the server from infra/ansible/inventory.yml (docs/runbooks/first-deploy.md)
 	@test -f infra/ansible/inventory.yml || { echo "copy infra/ansible/inventory.example.yml to inventory.yml first" >&2; exit 1; }
