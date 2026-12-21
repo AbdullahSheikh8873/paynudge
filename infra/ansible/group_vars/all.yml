@@ -15,6 +15,9 @@ swappiness: 10
 app_user: paynudge
 app_dir: /opt/paynudge
 
+# Nightly database backup (ADR 0024): 19:00 UTC is 03:00 in Singapore (ap-southeast-1).
+backup_time_utc: "19:00:00"
+
 # Set to true only by `make ansible-test`, which runs the playbook against an Amazon Linux
 # container: it has no systemd, no running Docker daemon and no swap, so those steps are skipped.
 paynudge_container_test: false

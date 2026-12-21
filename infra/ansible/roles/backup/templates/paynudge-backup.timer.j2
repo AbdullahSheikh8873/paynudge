@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+# Nightly database backup (ADR 0024): systemctl list-timers paynudge-backup.timer
+[Unit]
+Description=Nightly PayNudge database backup to S3
+
+[Timer]
+# 03:00 in Singapore, when nobody uses the site.
+OnCalendar=*-*-* {{ backup_time_utc }} UTC
+RandomizedDelaySec=10min
+# The instance is stopped most nights: a run missed while it was stopped happens at the next boot.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
