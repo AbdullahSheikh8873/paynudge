@@ -15,8 +15,10 @@ built to demonstrate production DevOps practice on AWS.
 > GitHub OIDC role is applied; releases go to Amazon ECR through it. `terraform.yml` is deferred until
 > after Phase 5. Phase 4 (server configuration and first deployment) is in progress: the production
 > Compose stack and Caddyfile are in [`deploy/prod`](deploy/prod/README.md) and pass a local test;
-> the Ansible playbook and `deploy.sh` are in [`infra/ansible`](infra/ansible) and pass a local test
-> against an Amazon Linux container. The application is not deployed yet.
+> the Ansible playbook and `deploy.sh` are in [`infra/ansible`](infra/ansible), and the first
+> deployment is live over HTTPS (deployed by hand with `deploy.sh`). SSH hardening, automatic
+> security updates, a non-root Caddy and nightly database backups to S3 are added in PR 5
+> ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)).
 
 ## Quick start (local)
 
@@ -38,8 +40,9 @@ make sbom    # after make build: Syft SBOM (SPDX JSON) per image, then Grype on 
 make tf-check  # terraform fmt -check and validate on infra/terraform (no AWS access)
 make prod-local-up    # after make down and make build: the production stack locally (deploy/prod/README.md)
 make prod-local-check # its routing, headers, TLS, ports, networks and the e2e flow through Caddy
-make ansible-check    # playbook syntax check, shellcheck on deploy.sh
+make ansible-check    # playbook syntax check, shellcheck on deploy.sh and backup.sh
 make ansible-test     # the playbook twice against a local Amazon Linux 2023 container (second run: changed=0)
+make backup-test      # with prod-local-up running: backup.sh with AWS stand-ins, then a restore of its dump
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
 ```
@@ -256,6 +259,17 @@ with the instance role only: it reads the secrets from SSM Parameter Store, writ
 `0600`, pulls the release from ECR, and starts or updates the stack. The inventory with the Elastic
 IP is ignored by Git. The owner runs the playbook and the first deployment with
 [docs/runbooks/first-deploy.md](docs/runbooks/first-deploy.md).
+
+Hardening and backups ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)): sshd
+accepts keys only (no password, no root login; a drop-in file checked with `sshd -t` and reloaded,
+not restarted); `dnf-automatic` installs security updates every day from the newest Amazon Linux
+release, with no automatic reboot; Caddy runs as an unprivileged user with no capability. Every
+night `backup.sh` dumps PostgreSQL (`pg_dump`, custom format) and uploads it to the backup bucket
+under `postgres/YYYY/MM/DD/`; the instance role can upload but not list, read or delete. Redis is
+not backed up: it holds only the reminder queue, which the scheduler rebuilds from PostgreSQL. The
+owner applies this with
+[docs/runbooks/server-hardening-backup.md](docs/runbooks/server-hardening-backup.md) and restores
+with [docs/runbooks/restore.md](docs/runbooks/restore.md).
 
 ## What this repository will contain
 

@@ -16,7 +16,13 @@ Raw output: [evidence/p0/tool-versions.txt](evidence/p0/tool-versions.txt).
 
 | Item | Version | Pin | Added |
 |---|---|---|---|
-| Docker Engine | `docker-25.0.18-1.amzn2023.0.4` (Amazon Linux package) | the AL2023 release of the AMI (2023.12.20261204), to which AL2023 locks its repositories; version seen in `make ansible-test` on the container of that release, to be confirmed on the server (`rpm -q docker`) | 2026-12-17 |
+| Docker Engine | `docker-25.0.18-1.amzn2023.0.4` (Amazon Linux package) | the AL2023 release of the AMI (2023.12.20261204), to which AL2023 locks its repositories; version seen in `make ansible-test` on the container of that release, to be confirmed on the server (`rpm -q docker`). **Since 2026-12-21 security updates may move it** (see the `releasever` row) | 2026-12-17 |
+| dnf release (`/etc/dnf/vars/releasever`) | `latest` | deliberately **not** pinned: the AMI's locked release gets no later fixes (0 security updates locked, 5 with `latest`, checked 2026-12-21), so dnf-automatic follows the newest Amazon Linux release. Every package on the server can now change through a security advisory; `rpm -q <name>` on the server shows what runs ([ADR 0024](adr/0024-server-hardening-and-database-backups.md)) | 2026-12-21 |
+| dnf-automatic | `dnf-automatic-4.14.0-1.amzn2023.0.9` (Amazon Linux package; security updates only, applied daily by `dnf-automatic.timer`, no reboot) | installed from the AMI's release, then updated like any package | 2026-12-21 |
+| dnf-plugins-core | `dnf-plugins-core-4.3.0-13.amzn2023.0.7` (for `dnf needs-restarting -r`) | as dnf-automatic | 2026-12-21 |
+| OpenSSH server | `openssh-server-9.9p1-16.amzn2023.0.1` (preinstalled on the AMI; settings in `sshd_config.d/00-paynudge.conf`) | as dnf-automatic | 2026-12-21 |
+| AWS CLI (used by `deploy.sh` and `backup.sh`) | `awscli-2-2.38.0-1.amzn2023.0.1` in the AMI's release (the `--if-none-match` and `--checksum-algorithm` options of `s3api put-object` exist in it) | preinstalled on the AMI; as dnf-automatic | 2026-12-21 |
+| Caddy's user | UID and GID `10002` in `deploy/prod/docker-compose.yml` (no other container uses it) | fixed number, not a version | 2026-12-21 |
 | Docker Compose plugin | 2.40.3 (the version of the WSL toolchain that ran the local test of `deploy/prod`; newest release on 2026-12-17: 5.8.1) | binary `docker-compose-linux-x86_64`, SHA-256 `dba9d98e1ba5bfe11d88c99b9bd32fc4a0624a30fafe68eea34d61a3e42fd372` from the release's `checksums.txt`, checked by `get_url` (`infra/ansible/group_vars/all.yml`) | 2026-12-17 |
 
 ### Prices used for the cost estimate (not verified)
