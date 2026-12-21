@@ -103,6 +103,8 @@ shellcheck.
   the instance's console output). After a destroy and re-apply the key changes.
 - Docker 25 is no longer supported upstream; Amazon maintains its own package. A newer Docker would
   mean Docker's static binaries, unpinned by a package manager: not worth it for this project.
-- SSH password login off and automatic security updates come in PR 5 (SEC-15), with the backup.
+- SSH password login off and automatic security updates come in PR 5 (SEC-15), with the backup:
+  done in [ADR 0024](0024-server-hardening-and-database-backups.md), which also lets dnf follow the
+  newest Amazon Linux release instead of the AMI's.
 - Changing a parameter in SSM takes effect at the next `deploy.sh`. Changing `POSTGRES_PASSWORD`
   does not change the password of an existing database volume.
