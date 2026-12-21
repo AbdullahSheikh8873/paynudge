@@ -26,7 +26,7 @@ and no `aws` command for this document.
 
 | Item | Result | Evidence |
 |---|---|---|
-| Resources carry the project tag (spec task 2, `default_tags`) | **Pass** | `p3-tag-editor.png`: the Tag Editor lists the resources with `project = paynudge`, all in `ap-southeast-1`: the state and backup buckets, the two SES identities, VPC, subnet, route table, internet gateway, two security groups, Elastic IP, instance and root volume. The picture shows the end of a longer list, so resources above it (for example the ECR repositories) are not visible. This is the state after the apply, not the check after a destroy that P3-AC-02 asks for |
+| Resources carry the project tag (spec task 2, `default_tags`) | **Pending** | No screenshot in the repository. The earlier `p3-tag-editor.png`, taken after the first apply (before the owner's destroy and re-apply), was removed by the owner on 2026-12-21. A new Tag Editor screenshot is still to be added |
 | SES identities verified (spec task 2) | **Pass** | `p3-ses-verified-1.png`, `p3-ses-verified-2.png`: the AWS page "You have successfully verified an email address", captured by the owner once for each of the two identities. The page does not name the address |
 
 ## First apply (redacted summary)
