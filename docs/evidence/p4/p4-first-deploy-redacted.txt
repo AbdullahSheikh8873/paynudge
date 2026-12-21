@@ -1,0 +1,23 @@
+# Phase 4, 2026-12-17: first deployment, sudo /opt/paynudge/deploy.sh <release SHA> on the server.
+# Redacted by the agent from the owner's raw output (kept outside the repository). Account IDs, IP addresses, the public hostname, emails, ARNs and local user names are replaced by placeholders such as <user>.
+
+deploy: region ap-southeast-1, release 8dd6b9c624b82ae44a158f17beef520e80f56794
+deploy: read 3 parameters from /paynudge/prod
+ scheduler Skipped - Image is already being pulled by worker
+ api Skipped - Image is already being pulled by migrations
+ postgres Pulling
+ redis Pulling
+ worker Pulling
+ caddy Pulling
+ migrations Pulling
+ web Pulling
+ caddy Pulled
+ worker Pulled
+ migrations Pulled
+ redis Pulled
+ web Pulled
+ postgres Pulled
+deploy: pulled the images of release 8dd6b9c624b82ae44a158f17beef520e80f56794
+deploy: wrote /opt/paynudge/.env (mode 0600, owner paynudge)
+deploy: stack is up and every container is healthy
+deploy: release 8dd6b9c624b82ae44a158f17beef520e80f56794 is live: /healthz answers through Caddy
