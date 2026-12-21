@@ -145,20 +145,21 @@ rm -f ~/paynudge-restore/backup.dump
 
 ### A6. Record the result (P6-AC-02)
 
-Fill in the table below and commit it. Table names and row counts may be shown; the bucket name
+The values below were measured by the owner in the drill of 2026-12-21. After a new drill, replace
+them and commit the change. Table names and row counts may be shown; the bucket name
 and any row content may not. Evidence: a redacted copy of the terminal output in
 `docs/evidence/p6/` (cover the bucket name, which contains the account ID).
 
 | Measure | Value |
 |---|---|
-| Date of the drill (UTC) | OWNER TO FILL |
-| Backup used (upload time, UTC) | OWNER TO FILL |
-| Dump size | OWNER TO FILL |
-| Download + check (A2) | OWNER TO FILL |
-| Restore (`pg_restore`, A3) | OWNER TO FILL |
-| **RTO, measured** (A1 to A4) | OWNER TO FILL |
-| Row counts equal the logged ones | OWNER TO FILL (yes / differences explained) |
-| **RPO** | at most 24 hours while the server runs: one backup per night at 03:00 Singapore time, or at the next boot when the instance was stopped (ADR 0024). Measured at the drill: OWNER TO FILL (time between the backup used and the drill) |
+| Date of the drill (UTC) | 2026-12-21 |
+| Backup used (upload time, UTC) | 2026-12-21 22:21:24 |
+| Dump size | 14952 bytes |
+| Download + check (A2) | size, SHA-256 (from the backup log) and S3 checksum matched, header PGDMP; time not measured separately |
+| Restore (`pg_restore`, A3) | 0.43 s |
+| **RTO, measured** (A1 to A4) | 346 s |
+| Row counts equal the logged ones | yes, all 6 tables |
+| **RPO** | at most 24 hours while the server runs: one backup per night at 03:00 Singapore time, or at the next boot when the instance was stopped (ADR 0024). Measured at the drill: about 9 minutes (backup uploaded 22:21:24 UTC, drill started 22:30:13 UTC) |
 
 ## Part B — a real restore onto the server
 
