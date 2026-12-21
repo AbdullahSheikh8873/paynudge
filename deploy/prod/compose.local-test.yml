@@ -83,6 +83,9 @@ services:
     image: paynudge-api:test
     pull_policy: never
     command: ["python", "tests/e2e/smoke.py"]
+    # Caddy's UID (ADR 0024): Caddy keeps its local root certificate in 0700 directories owned by
+    # that UID, so no other user can read it from the volume.
+    user: "10002:10002"
     environment:
       SERVICE_NAME: e2e
       APP_ENV: prod

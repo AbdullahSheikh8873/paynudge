@@ -116,6 +116,13 @@ cmd_check() {
     --header "Host: $h" "http://127.0.0.1:$http_port/invoices" || true)"
   check "HTTP redirects to HTTPS: got '$redirect'" [ "$redirect" = "308 https://$h/invoices" ]
 
+  echo "== Caddy is not root (ADR 0024)"
+  check "caddy runs as UID 10002" [ "$(compose exec -T caddy id -u)" = 10002 ]
+  check "caddy has no effective capability (binding 80/443 needs none)" \
+    [ "$(compose exec -T caddy awk '/^CapEff:/ {print $2}' /proc/1/status)" = 0000000000000000 ]
+  check "caddy-volumes finished and gave the volumes to UID 10002" \
+    [ "$(compose exec -T caddy stat -c %u /data/caddy)" = 10002 ]
+
   echo "== Networks"
   check "caddy cannot resolve postgres (not on the backend network)" \
     not quiet compose exec -T caddy nslookup postgres
