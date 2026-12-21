@@ -43,9 +43,13 @@
 
 # ---- Security updates. Installed first, from the AMI's release, so a fresh server gets the same
 # dnf-automatic as the tested one; the next task then lets dnf follow the newest release.
-- name: Install dnf-automatic
+# dnf-plugins-core gives `dnf needs-restarting -r`, which tells whether an update needs a reboot
+# (there is no automatic reboot; runbook). The AMI's container image does not have it.
+- name: Install dnf-automatic and dnf-plugins-core
   ansible.builtin.dnf:
-    name: dnf-automatic
+    name:
+      - dnf-automatic
+      - dnf-plugins-core
     state: present
 
 # Amazon Linux 2023 locks dnf to the repository of the AMI's release (2023.12.20261204, ADR 0019).
