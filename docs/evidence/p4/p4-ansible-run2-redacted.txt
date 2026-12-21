@@ -1,0 +1,81 @@
+# Phase 4, 2026-12-17: second run of make ansible-apply against the server (P4-AC-01: changed=0).
+# Redacted by the agent from the owner's raw output (kept outside the repository). Account IDs, IP addresses, the public hostname, emails, ARNs and local user names are replaced by placeholders such as <user>.
+
+ANSIBLE_CONFIG=infra/ansible/ansible.cfg ansible-playbook --inventory infra/ansible/inventory.yml infra/ansible/playbook.yml
+/home/<user>/.local/share/pipx/venvs/ansible/lib/python3.12/site-packages/ansible/_internal/_ssh/_ssh_agent.py:18: CryptographyDeprecationWarning: DSA is deprecated and support will be removed in a future release. Use a more modern signature algorithm.
+  from cryptography.hazmat.primitives.asymmetric.dsa import (
+
+PLAY [PayNudge server] *********************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [paynudge-prod]
+
+TASK [docker : Install Docker Engine (Amazon Linux package)] *******************
+ok: [paynudge-prod]
+
+TASK [docker : Configure the Docker daemon (log rotation)] *********************
+ok: [paynudge-prod]
+
+TASK [docker : Create the Docker CLI plugin directory] *************************
+ok: [paynudge-prod]
+
+TASK [docker : Install the Docker Compose plugin, checksum verified, version 2.40.3] ***
+ok: [paynudge-prod]
+
+TASK [docker : Start Docker now and on every boot] *****************************
+ok: [paynudge-prod]
+
+TASK [swap : Create the swap file, size in MB 2048] ****************************
+ok: [paynudge-prod]
+
+TASK [swap : Restrict the swap file to root] ***********************************
+ok: [paynudge-prod]
+
+TASK [swap : Format the new swap file] *****************************************
+skipping: [paynudge-prod]
+
+TASK [swap : Use the swap file on every boot] **********************************
+ok: [paynudge-prod]
+
+TASK [swap : List the active swap areas] ***************************************
+ok: [paynudge-prod]
+
+TASK [swap : Switch the swap file on] ******************************************
+skipping: [paynudge-prod]
+
+TASK [swap : Create /etc/sysctl.d] *********************************************
+ok: [paynudge-prod]
+
+TASK [swap : Set vm.swappiness on every boot] **********************************
+ok: [paynudge-prod]
+
+TASK [swap : Apply vm.swappiness now] ******************************************
+skipping: [paynudge-prod]
+
+TASK [paynudge : Create the paynudge group] ************************************
+ok: [paynudge-prod]
+
+TASK [paynudge : Create the paynudge user] *************************************
+ok: [paynudge-prod]
+
+TASK [paynudge : Create /opt/paynudge] *****************************************
+ok: [paynudge-prod]
+
+TASK [paynudge : Copy the production Compose file] *****************************
+ok: [paynudge-prod]
+
+TASK [paynudge : Copy the Caddyfile] *******************************************
+ok: [paynudge-prod]
+
+TASK [paynudge : Install deploy.sh] ********************************************
+ok: [paynudge-prod]
+
+TASK [paynudge : Install the paynudge systemd unit] ****************************
+ok: [paynudge-prod]
+
+TASK [paynudge : Enable the paynudge unit] *************************************
+ok: [paynudge-prod]
+
+PLAY RECAP *********************************************************************
+paynudge-prod              : ok=20   changed=0    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0
+
