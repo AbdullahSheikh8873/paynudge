@@ -64,9 +64,12 @@ services:
       # Encrypt limits how many a name may get per week.
       - caddy_data:/data
       - caddy_config:/config
-    # Runs as root inside the container (the image's default) so that it owns /data, but with
-    # every capability dropped; binding 80/443 needs none (Docker sets the unprivileged port
-    # start to 0 in each container).
+    # Not root (ADR 0024): a fixed unprivileged UID, used by no other container. With every
+    # capability dropped. Binding 80/443 needs none: Docker sets net.ipv4.ip_unprivileged_port_start
+    # to 0 in each container's network namespace. The image gives /usr/bin/caddy the file
+    # capability cap_net_bind_service=p without the effective bit, so the binary still starts
+    # with no capability at all. caddy-volumes hands /data and /config to this UID first.
+    user: "10002:10002"
     <<: *app-hardening
     healthcheck:
       # The admin API listens on 127.0.0.1:2019 inside this container only.
@@ -83,11 +86,31 @@ services:
         # Fixed, so the API can trust X-Forwarded-For from this address only (ADR 0013).
         ipv4_address: 10.89.0.11
     depends_on:
+      caddy-volumes:
+        condition: service_completed_successfully
       web:
         condition: service_healthy
       api:
         condition: service_healthy
     restart: unless-stopped
+
+  # One-shot, before caddy: gives Caddy's two volumes to its UID. Needed once on the server, where
+  # Caddy ran as root until PR 5 and its certificates and ACME account belong to root; a no-op
+  # afterwards (a second or so on every `up`). Root, but only with CHOWN (change owners) and
+  # DAC_READ_SEARCH (enter Caddy's own 0700 directories), no network, read-only root filesystem.
+  caddy-volumes:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    user: "0:0"
+    entrypoint: ["chown", "-R", "10002:10002", "/data", "/config"]
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_READ_SEARCH]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    network_mode: none
+    restart: "no"
 
   postgres:
     image: postgres:19.0-alpine3.24@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
