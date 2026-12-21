@@ -707,3 +707,35 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   the `production` profile; the SSM commands have no `--overwrite`, so the database password cannot
   be replaced by mistake; `versions.md` now records the Ansible actually used (pipx, core 2.21.7),
   not only the apt 2.16.3.
+
+## 2026-12-21 — Phase 4 PR 5 (server hardening and database backups)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git, docker, ansible against a
+  local Amazon Linux container, the local production stack and the local checks, never `aws`,
+  `terraform` or `ssh` against the server, and did not merge
+- Prompt intent: after a short plan and my OK, build PR 5 only (branch `infra/p4-hardening-backup`):
+  SSH keys only through a drop-in checked with `sshd -t` and reloaded, not restarted; automatic
+  security updates with dnf-automatic and no automatic reboot; Caddy as non-root with only what it
+  needs; `backup.sh` (compressed `pg_dump`, upload with the upload-only instance role, no secrets in
+  logs) with a systemd service and a nightly timer with `Persistent=true`; a restore runbook for the
+  drill; ADR 0024 explaining why Redis is not backed up; a runbook of the commands I run on the
+  server after the merge. One PR.
+- What I decided: OWNER TO FILL
+- What I did myself on the server (owner-run): OWNER TO FILL
+- What needed fixing in the AI's work: OWNER TO FILL
+- What I learned: OWNER TO FILL
+- Design points the agent added beyond the prompt (for review): while reading the AMI's container
+  it found that Amazon Linux 2023 locks dnf to the AMI's release, whose repository gets no later
+  fixes (0 security updates locked, 5 with `latest`), and asked before switching to `latest`; the
+  drop-in is named `00-` because sshd keeps the first value it reads, and every run checks the
+  values with `sshd -T` (a test showed that an earlier file does win); `dnf-plugins-core` for
+  `dnf needs-restarting -r`; Caddy needs no capability at all (its binary's file capability has no
+  effective bit), and a one-shot `caddy-volumes` with `CHOWN` and `DAC_READ_SEARCH` hands the server's
+  root-owned certificate volume to UID 10002 (tested: `CHOWN` alone fails on the second run); the
+  dump runs over PostgreSQL's local socket, so no password is used; the upload is one `PutObject`
+  with a SHA-256 checksum and `--if-none-match '*'`, so an existing backup is never replaced; row
+  counts in the log for the drill; `make backup-test` runs a copy of `backup.sh` against the local
+  production stack with stand-ins for AWS, including a failed upload and a restore with equal row
+  counts; `systemd-analyze verify` on the units in `make ansible-test`; three `AccessDenied` checks
+  in the server runbook (list, read, delete) to show the instance role can only upload; the spec
+  puts the restore drill in Phase 6 (P6-AC-02), not Phase 5.
