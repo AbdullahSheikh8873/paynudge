@@ -48,7 +48,8 @@ docker exec "$name" sh -c '
   sshd -t && echo "sshd -t: OK"
   sshd -T | grep -E "^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|authenticationmethods) "
   echo "releasever: $(cat /etc/dnf/vars/releasever)"
-  rpm -q dnf-automatic
+  rpm -q dnf-automatic dnf-plugins-core
+  dnf needs-restarting --help >/dev/null && echo "dnf needs-restarting: available"
   stat -c "%a %U:%G %n" /opt/paynudge/backup.sh /etc/systemd/system/paynudge-backup.service \
     /etc/systemd/system/paynudge-backup.timer
   systemd-analyze verify /etc/systemd/system/paynudge.service \
