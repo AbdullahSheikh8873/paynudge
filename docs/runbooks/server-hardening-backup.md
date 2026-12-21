@@ -11,6 +11,11 @@ capability; `/opt/paynudge/backup.sh` uploads a database dump to S3 every night.
 **The repository is public.** Some commands print the Elastic IP, the bucket name or the account
 ID. Keep raw output in `~/paynudge-evidence`; redact before anything goes into `docs/evidence/`.
 
+**Do not paste AWS CLI errors anywhere**: they can name the bucket, and so the account ID. The
+`aws` commands below keep their errors off the screen and print only `AWS call failed`. Run the
+command again first (a dropped connection is enough to cause it). To see the reason, run it once
+without `2>/dev/null`, and keep that output on your screen.
+
 ## 0. Before you start
 
 ```bash
@@ -102,13 +107,30 @@ Run it once now, while you watch, instead of waiting for 06:00 UTC (a few minute
 installs every security update released since the AMI):
 
 ```bash
-ssh -i "$KEY" ec2-user@"$IP" "sudo systemctl start dnf-automatic.service; sudo journalctl -u dnf-automatic --no-pager --output cat -n 40"
-ssh -i "$KEY" ec2-user@"$IP" "sudo dnf -q updateinfo list --security --available | head; sudo dnf needs-restarting -r; rpm -q docker kernel openssh-server"
+ssh -i "$KEY" ec2-user@"$IP" "sudo systemctl start dnf-automatic.service"
+```
+
+**This command may end early with `D-Bus connection terminated`.** The first run can update `dbus`,
+which cuts the connection `systemctl` is waiting on. The update itself goes on in the background:
+**do not start it again**. In both cases, wait until the service has finished, then read its journal:
+
+```bash
+ssh -i "$KEY" ec2-user@"$IP" 'until s="$(systemctl is-active dnf-automatic.service)"; [ "$s" = inactive ] || [ "$s" = failed ]; do sleep 10; done; echo "dnf-automatic: $s"'
+ssh -i "$KEY" ec2-user@"$IP" "sudo journalctl -u dnf-automatic --no-pager --output cat -n 40"
+```
+
+`systemctl is-active` says `activating` while the update runs and `inactive` when it has finished;
+`failed` means the journal shows an error. Then check the result:
+
+```bash
+ssh -i "$KEY" ec2-user@"$IP" "sudo dnf -q updateinfo list --security --available | head; sudo dnf needs-restarting -r; rpm -q docker kernel6.18 openssh-server"
 curl -sS "https://$HOST/healthz"
 ```
 
-The journal lists the installed packages. `updateinfo list` should now be empty. If a Docker
-update restarted the daemon, the containers came back by themselves (`restart: unless-stopped`).
+The journal lists the installed packages. `updateinfo list` should now be empty. The kernel package
+is `kernel6.18`, not `kernel`: Amazon Linux 2023 names it after the kernel line of the AMI. If a
+Docker, containerd or runc update restarted the daemon, the containers came back by themselves
+(`restart: unless-stopped`).
 
 **No automatic reboot.** If `needs-restarting -r` says "Reboot is required", reboot now; this is
 also a new check of P4-AC-04 with the hardened server:
@@ -135,21 +157,22 @@ The object is in S3, with a dated key (P6-AC-01), seen with **your** user:
 
 ```bash
 aws s3api list-objects-v2 --region ap-southeast-1 --bucket "$BUCKET" --prefix postgres/ \
-  --query 'Contents[].[Key, LastModified, Size]' --output table
+  --query 'Contents[].[Key, LastModified, Size]' --output table 2>/dev/null || echo "AWS call failed"
 ```
 
 The instance role can upload but not list, read or delete (ADR 0019). Each of these must answer
 `AccessDenied` (the delete targets a key that does not exist, so nothing is at risk):
 
 ```bash
-ssh -i "$KEY" ec2-user@"$IP" 'B="paynudge-backups-$(aws sts get-caller-identity --query Account --output text)"
+ssh -i "$KEY" ec2-user@"$IP" 'B="paynudge-backups-$(aws sts get-caller-identity --query Account --output text 2>/dev/null)"
   aws s3api list-objects-v2 --bucket "$B" --max-items 1 >/dev/null 2>/tmp/e || grep -o AccessDenied /tmp/e
   aws s3api get-object --bucket "$B" --key postgres/no-such-object /tmp/x >/dev/null 2>/tmp/e || grep -o AccessDenied /tmp/e
   aws s3api delete-object --bucket "$B" --key postgres/no-such-object >/dev/null 2>/tmp/e || grep -o AccessDenied /tmp/e
   rm -f /tmp/e /tmp/x'
 ```
 
-Expected: `AccessDenied` three times.
+Expected: `AccessDenied` three times. Only that word is printed; the full errors, which name the
+bucket and the role, stay in a temporary file that the last line deletes.
 
 ## 7. Evidence
 
@@ -170,12 +193,13 @@ backup runs by itself right after the stack is up (`Persistent=true`):
 ssh -i "$KEY" ec2-user@"$IP" "systemctl --failed --no-pager; sudo journalctl -u paynudge-backup --no-pager --output cat -n 30"
 ```
 
-The last `backup: ERROR:` line names the step:
+This journal can contain an AWS error with the bucket name or the account ID: do not paste it. The
+last `backup: ERROR:` line names the step:
 
 | Message | Cause and fix |
 |---|---|
 | `no release is deployed yet` | `.env` is missing: deploy first (`deploy.sh`). The unit is normally skipped in that case |
-| `cannot reach the instance metadata service` / `cannot use the instance role` | IMDS or the instance profile: `aws sts get-caller-identity` on the server |
+| `cannot reach the instance metadata service` / `cannot use the instance role` | IMDS or the instance profile: on the server, `aws sts get-caller-identity >/dev/null 2>&1; echo $?` (`0`: the role works) |
 | `PostgreSQL is not accepting connections` | the stack is not up: `systemctl status paynudge`, then `sudo systemctl reload-or-restart paynudge` |
 | `pg_dump failed` / `the dump is empty` / `not a readable pg_dump archive` | PostgreSQL's log: `sudo docker compose --project-directory /opt/paynudge logs --tail 50 postgres`; disk space: `df -h /` |
 | `uploading ... failed` | the AWS error just above it: `AccessDenied` is the role or the bucket policy, `PreconditionFailed` means the key already existed (two runs in the same second) |
