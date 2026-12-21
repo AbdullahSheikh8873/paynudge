@@ -1,0 +1,84 @@
+# SEC-15 (ADR 0024): SSH with keys only, and automatic security updates.
+
+# ---- SSH. Your open session survives: sshd is reloaded (SIGHUP), not restarted, and only after
+# `sshd -t` accepts the whole configuration (handlers/main.yml). Ansible itself connects as
+# ec2-user with a key, which these settings keep allowed.
+- name: Install the OpenSSH server (preinstalled on the AMI)
+  ansible.builtin.dnf:
+    name: openssh-server
+    state: present
+
+- name: Harden sshd with a drop-in file (keys only, no root login)
+  ansible.builtin.copy:
+    src: 00-paynudge.conf
+    dest: /etc/ssh/sshd_config.d/00-paynudge.conf
+    owner: root
+    group: root
+    mode: "0600"  # as the AMI's own 50-redhat.conf
+    # The new file must parse before it replaces anything.
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Check and reload sshd
+
+# sshd keeps the first value it reads, so a file that sorts before ours could still win. Ask sshd
+# which values it really uses, and fail the play if one is not what 00-paynudge.conf says.
+- name: Read the settings sshd really uses
+  ansible.builtin.command:
+    cmd: /usr/sbin/sshd -T
+  register: hardening_sshd_effective
+  changed_when: false
+
+- name: Check the settings sshd really uses
+  ansible.builtin.assert:
+    that: item in hardening_sshd_effective.stdout_lines
+    fail_msg: "sshd -T does not show '{{ item }}': another file in /etc/ssh/sshd_config.d sets it first"
+    quiet: true
+  loop:
+    - permitrootlogin no
+    - pubkeyauthentication yes
+    - passwordauthentication no
+    - kbdinteractiveauthentication no
+    - permitemptypasswords no
+    - authenticationmethods publickey
+    - x11forwarding no
+
+# ---- Security updates. Installed first, from the AMI's release, so a fresh server gets the same
+# dnf-automatic as the tested one; the next task then lets dnf follow the newest release.
+- name: Install dnf-automatic
+  ansible.builtin.dnf:
+    name: dnf-automatic
+    state: present
+
+# Amazon Linux 2023 locks dnf to the repository of the AMI's release (2023.12.20261204, ADR 0019).
+# That repository never receives a later fix, so with the lock dnf-automatic would find nothing
+# to install. `latest` is the method Amazon documents for following the newest release. Checked in
+# the AMI's container image on 2026-12-21: 0 security updates with the lock, 5 with latest.
+- name: Create /etc/dnf/vars
+  ansible.builtin.file:
+    path: /etc/dnf/vars
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Let dnf follow the newest Amazon Linux release
+  ansible.builtin.copy:
+    content: "latest\n"
+    dest: /etc/dnf/vars/releasever
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure dnf-automatic (security updates only, applied, no reboot)
+  ansible.builtin.copy:
+    src: automatic.conf
+    dest: /etc/dnf/automatic.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Start the daily dnf-automatic timer now and on every boot
+  ansible.builtin.systemd_service:
+    name: dnf-automatic.timer
+    enabled: true
+    state: started
+  when: not paynudge_container_test
