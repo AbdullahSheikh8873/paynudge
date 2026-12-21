@@ -720,10 +720,31 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   logs) with a systemd service and a nightly timer with `Persistent=true`; a restore runbook for the
   drill; ADR 0024 explaining why Redis is not backed up; a runbook of the commands I run on the
   server after the merge. One PR.
-- What I decided: OWNER TO FILL
-- What I did myself on the server (owner-run): OWNER TO FILL
-- What needed fixing in the AI's work: OWNER TO FILL
-- What I learned: OWNER TO FILL
+- What I decided:
+  - I approved the plan with the nightly backup, no Redis backup and an upload-only instance role for the server.
+  - I chose releasever = latest, because it gave 5 security updates instead of 0 with lock, and I kept Docker at 25.0.18 so it does not change under me.
+  - I did not merge the Dependabot PRs yet, so the version I demo is the version I tested.
+  - I want the server to fix security problems by itself, and I want a backup I have actually restored.
+- What I did myself on the server (owner-run):
+  - Ran the Ansible playbook twice from the PR branch. First run: ok=37, changed=11, failed=0. Second run: ok=32, changed=0, failed=0, and no handler ran (idempotent).
+  - From a new connection, checked that SSH password login and root login are refused (Permission denied (publickey)) and that key login works. Checked the real sshd settings with sshd -T.
+  - Checked that Caddy runs as uid 10002 with CapEff all zero, that the existing Let's Encrypt certificate was kept (production issuer, no new request), and that /healthz returns ok.
+  - Ran dnf-automatic by hand (1 package installed, 17 upgraded), confirmed no security updates remain available, rebooted, and confirmed all 7 containers healthy and /healthz ok with the new kernel.
+  - Ran the first backup by hand and saw it in S3 with my own IAM user. Confirmed that the instance role gets AccessDenied for list, get and delete (three times).
+  - Did the restore drill into a throwaway postgres container with no network: SHA-256 and S3 checksum matched, restore took 0.43 s, the whole drill took 346 s, and the row counts matched the backup log. Deleted the dump afterwards.
+  - Stopped the instance.
+- What needed fixing in the AI's work:
+  - The runbook checked the kernel with `rpm -q kernel`, but the package on Amazon Linux 2023 is kernel6.18.
+  - The restore runbook had no check for an empty $OBJ. When one AWS call dropped, `grep -F ''` matched every log line and the expected-counts file got wrong content.
+  - An AWS CLI error printed the backup bucket name, which contains the account ID, on screen. The runbook did not send stderr away.
+  - The runbook did not say that the first dnf-automatic run can update dbus and cut the systemctl connection (D-Bus connection terminated). The update itself finished fine.
+- What I learned:
+  - A backup only counts after I have restored it. The restore itself took under a second, the whole drill took about six minutes.
+  - The server's role can only upload, so if the server is hacked the old backups can still not be read or deleted. I saw AccessDenied three times.
+  - Caddy can serve ports 80 and 443 with no Linux capabilities at all (CapEff all zero), as a non-root user.
+  - With sshd, the playbook validates the config first and then reloads, and I kept a second session open while it ran, so a mistake could not lock me out.
+  - A second Ansible run with changed=0 shows the setup is repeatable.
+  - Reboots are not automatic, so after kernel or glibc updates I have to reboot myself.
 - Design points the agent added beyond the prompt (for review): while reading the AMI's container
   it found that Amazon Linux 2023 locks dnf to the AMI's release, whose repository gets no later
   fixes (0 security updates locked, 5 with `latest`), and asked before switching to `latest`; the
