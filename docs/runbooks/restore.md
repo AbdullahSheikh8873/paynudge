@@ -15,6 +15,11 @@ never runs with the server's identity. Your user needs `s3:ListBucket` on the ba
 `~/paynudge-restore` (outside the repository, mode `0700`), never in `docs/evidence/`, and delete it
 at the end. The bucket name contains the account ID: keep it in your shell, do not paste it.
 
+**Do not paste AWS CLI errors anywhere**: they can name the bucket, and so the account ID. The
+`aws` commands below therefore send their errors to `/dev/null` and print only `AWS call failed`.
+Run the command again first (a dropped connection is enough to cause it). To see the reason, run
+it once without `2>/dev/null`, and keep that output on your screen.
+
 ## 0. Values (they stay in your shell only)
 
 ```bash
@@ -41,7 +46,8 @@ T0=$(date +%s); date -u   # write this time down
 
 ```bash
 aws s3api list-objects-v2 --region ap-southeast-1 --bucket "$BUCKET" --prefix postgres/ \
-  --query 'sort_by(Contents, &LastModified)[-1].[Key, LastModified, Size]' --output text
+  --query 'sort_by(Contents, &LastModified)[-1].[Key, LastModified, Size]' --output text \
+  2>/dev/null || echo "AWS call failed"
 ```
 
 Shows the key (`postgres/YYYY/MM/DD/paynudge-<UTC time>.dump`), its upload time and its size.
@@ -50,14 +56,19 @@ Shows the key (`postgres/YYYY/MM/DD/paynudge-<UTC time>.dump`), its upload time 
 
 ```bash
 OBJ="$(aws s3api list-objects-v2 --region ap-southeast-1 --bucket "$BUCKET" --prefix postgres/ \
-  --query 'sort_by(Contents, &LastModified)[-1].Key' --output text)"
-echo "$OBJ"
+  --query 'sort_by(Contents, &LastModified)[-1].Key' --output text 2>/dev/null)"
+[[ $OBJ == postgres/*.dump ]] || OBJ=""   # a failed call, or no backup at all
+echo "${OBJ:?no backup key, run this block again}"
 ```
+
+**Stop here if this prints `OBJ: no backup key`**, and run the block again. An empty key must never
+reach the next command: `grep -F ''` matches every line of the journal, so the expected counts would
+be wrong. `${OBJ:?...}` in the commands below refuses to run them with an empty key.
 
 The row counts and the SHA-256 of that backup are in the server's journal (instance running):
 
 ```bash
-ssh -i "$KEY" ec2-user@"$IP" "sudo journalctl -u paynudge-backup --no-pager --output cat | grep -B1 -F '${OBJ}'"
+ssh -i "$KEY" ec2-user@"$IP" "sudo journalctl -u paynudge-backup --no-pager --output cat | grep -B1 -F '${OBJ:?no backup key, run A1 again}'"
 ```
 
 Two lines: `backup: row counts: alembic_version=1 clients=... users=...` and
@@ -68,8 +79,9 @@ Two lines: `backup: row counts: alembic_version=1 clients=... users=...` and
 ### A2. Download and check
 
 ```bash
-aws s3api get-object --region ap-southeast-1 --bucket "$BUCKET" --key "$OBJ" \
-  --checksum-mode ENABLED ~/paynudge-restore/backup.dump --query '[ContentLength, ChecksumSHA256]' --output text
+aws s3api get-object --region ap-southeast-1 --bucket "$BUCKET" --key "${OBJ:?no backup key, run A1 again}" \
+  --checksum-mode ENABLED ~/paynudge-restore/backup.dump --query '[ContentLength, ChecksumSHA256]' --output text \
+  2>/dev/null || echo "AWS call failed"
 sha256sum ~/paynudge-restore/backup.dump   # must equal the sha256 in the "uploaded" log line
 head -c 5 ~/paynudge-restore/backup.dump; echo   # PGDMP: a custom-format pg_dump archive
 ```
