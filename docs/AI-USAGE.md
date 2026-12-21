@@ -722,7 +722,7 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   server after the merge. One PR.
 - What I decided:
   - I approved the plan with the nightly backup, no Redis backup and an upload-only instance role for the server.
-  - I chose releasever = latest, because it gave 5 security updates instead of 0 with lock, and I kept Docker at 25.0.18 so it does not change under me.
+  - I chose releasever = latest, because it gave 5 security updates instead of 0 with lock. This also means dnf-automatic can upgrade Docker when a Docker security update is released. Docker was 25.0.18 when I checked, and I saw the containers come back by themselves after the containerd and runc updates.
   - I did not merge the Dependabot PRs yet, so the version I demo is the version I tested.
   - I want the server to fix security problems by itself, and I want a backup I have actually restored.
 - What I did myself on the server (owner-run):
