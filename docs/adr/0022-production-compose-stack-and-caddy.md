@@ -70,7 +70,9 @@ Network option 3 and local-test option 2.
 - **Caddy runs as root inside its container**, the image's default, so it owns its `/data` volume
   (certificates, ACME account), but with every capability dropped, `no-new-privileges` and a
   read-only root filesystem. Binding 80/443 needs no capability: Docker sets
-  `net.ipv4.ip_unprivileged_port_start=0` in each container.
+  `net.ipv4.ip_unprivileged_port_start=0` in each container. **Changed on 2026-12-21 by
+  [ADR 0024](0024-server-hardening-and-database-backups.md)**: Caddy runs as UID 10002, and a
+  one-shot `caddy-volumes` service gives it the two volumes.
 - **Local test** (`make prod-local-up`, `make prod-local-check`, `make prod-local-down`): project
   `paynudge-prodtest`, `APP_HOST=paynudge.localhost` (Caddy then signs with its own local CA, with no
   change to the Caddyfile), Caddy on `127.0.0.1:8081/8443`, Mailpit on `egress`. The check script
@@ -93,6 +95,7 @@ Network option 3 and local-test option 2.
   those are checked on the server in PR 4 (P4-AC-02, P4-AC-03).
 - Mailpit is pinned in two files; Dependabot may update them in one pull request or two.
 - Running Caddy as a non-root user needs its volumes owned by that user (an init step or a
-  pre-created directory): left to PR 5.
+  pre-created directory): left to PR 5. Done with an init step in
+  [ADR 0024](0024-server-hardening-and-database-backups.md).
 - Swagger at `/api/docs` loads `/openapi.json` without the `/api` prefix, so it does not work
   through Caddy. The JSON API itself does; Swagger stays a local tool.
