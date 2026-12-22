@@ -803,7 +803,8 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 ## 2026-12-22 — Phase 5 PR 2 (deploy role and SSM document)
 
 - Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git and the local checks that do
-  not need Terraform, never `terraform`, `aws` or `ssh`, and did not merge
+  not need Terraform, never `aws` or `ssh`, and did not merge; the only Terraform command was the
+  pre-commit hook's `terraform fmt`
 - Prompt intent: PR 2 of the approved plan: the IAM role for the deploy job and the SSM document it may
   run, with the exact commands for me to plan and apply.
 - What I accepted: owner to fill
@@ -815,3 +816,20 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   one role for push and deploy; our own SSM document instead of `AWS-RunShellScript`, which would accept
   any command as root; the trust policy also checks the branch, because the subject of a job in an
   environment does not name it; a document test that redeploys the live release, so nothing changes.
+
+## 2026-12-22 — Phase 5 PR 3 (deploy workflow and smoke test)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git and the local checks, never
+  `terraform`, `aws` or `ssh`, changed no GitHub setting, and did not merge
+- Prompt intent: PR 3 of the approved plan: deploy the scanned commit from `main` through the `prod`
+  environment, a manual run with a SHA or `previous`, a smoke test with a dedicated user, no secret in the
+  logs, and one checklist of what I must set up before the merge.
+- What I accepted: owner to fill
+- What I rejected or changed and why: owner to fill
+- What I verified myself: owner to fill (step 6 of `docs/runbooks/github-settings.md`, the first automatic
+  deployment)
+- What I learned: owner to fill
+- Design points the agent added beyond the prompt (for review): the job passes only if `deploy.sh` itself
+  says that the requested release is live; the smoke test also runs after a failed deployment; the
+  server's output is filtered and prefixed, because the logs are public; the smoke test can be run against
+  the live site before the merge; both scripts have local tests with stand-ins.
