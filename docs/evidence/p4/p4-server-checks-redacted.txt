@@ -1,0 +1,28 @@
+== AC-05
+600 paynudge:paynudge /opt/paynudge/.env
+IMAGE_TAG
+AWS_ACCOUNT_ID
+AWS_REGION
+APP_HOST
+LOG_LEVEL
+POSTGRES_PASSWORD
+JWT_SECRET
+EMAIL_FROM
+(names only, no values)
+Git history search for the SSM secret values:
+POSTGRES_PASSWORD: 0 matches in Git history
+JWT_SECRET: 0 matches in Git history
+EMAIL_FROM: 0 matches in Git history
+== AC-06
+paynudge-caddy-1  0.0.0.0:80->80/tcp, :::80->80/tcp, 0.0.0.0:443->443/tcp, :::443->443/tcp, 443/udp, 2019/tcp
+paynudge-web-1
+paynudge-worker-1
+paynudge-api-1  8000/tcp, 9100/tcp
+paynudge-scheduler-1
+paynudge-postgres-1
+paynudge-redis-1
+== AC-02
+issuer=C = US, O = Let's Encrypt, CN = YE1
+notBefore=Dec 17 14:09:35 2026 GMT
+notAfter=Mar 17 14:09:34 2027 GMT
+{"status":"ok"}

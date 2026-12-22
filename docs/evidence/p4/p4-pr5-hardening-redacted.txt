@@ -1,0 +1,76 @@
+PR 5 server run, 21-22 December 2026. Owner-run; <ip> and <host> are redacted.
+
+$ make ansible-apply          (second run)
+PLAY RECAP
+paynudge-prod : ok=32 changed=0 unreachable=0 failed=0 skipped=3 rescued=0 ignored=0
+(no handler ran; the first run was ok=37 changed=11 failed=0)
+
+$ ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no ec2-user@<ip> true
+ec2-user@<ip>: Permission denied (publickey).
+$ ssh -i <key> root@<ip> true
+root@<ip>: Permission denied (publickey).
+$ ssh -i <key> ec2-user@<ip> 'echo key login ok'
+key login ok
+
+$ sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|authenticationmethods|x11forwarding) '
+permitrootlogin no
+passwordauthentication no
+kbdinteractiveauthentication no
+x11forwarding no
+authenticationmethods publickey
+
+$ docker compose ps --all
+paynudge-api-1  Up 40 minutes (healthy)
+paynudge-caddy-1  Up 33 minutes (healthy)
+paynudge-caddy-volumes-1  Exited (0) 33 minutes ago
+paynudge-migrations-1  Exited (0) 33 minutes ago
+paynudge-postgres-1  Up 40 minutes (healthy)
+paynudge-redis-1  Up 40 minutes (healthy)
+paynudge-scheduler-1  Up 40 minutes (healthy)
+paynudge-web-1  Up 40 minutes (healthy)
+paynudge-worker-1  Up 40 minutes (healthy)
+
+$ docker inspect -f '{{.Config.User}}' paynudge-caddy-1
+10002:10002
+$ docker exec paynudge-caddy-1 sh -c 'id; grep CapEff /proc/1/status'
+uid=10002 gid=10002 groups=10002
+CapEff: 0000000000000000
+$ docker logs paynudge-caddy-1 2>&1 | grep -ciE "permission denied"
+0
+$ curl -sS https://<host>/healthz
+{"status":"ok"}
+
+$ systemctl list-timers --all | grep -E "paynudge-backup|dnf-automatic"
+Tue 2026-12-22 06:00:19 UTC  7h left   dnf-automatic.timer   dnf-automatic.service
+Tue 2026-12-22 19:04:23 UTC  20h left  paynudge-backup.timer paynudge-backup.service
+
+$ sudo systemctl start dnf-automatic.service        (run by hand, first time)
+Warning! D-Bus connection terminated.      (dbus was updated during the run; the update continued)
+Transaction Summary: Install 1 Package, Upgrade 17 Packages (containerd, runc, glibc, dbus, kernel6.18-tools ...)
+Updates completed at Mon Dec 21 22:40:52 2026
+state: inactive / success
+$ dnf needs-restarting -r
+Core libraries or services have been updated since boot-up: dbus, glibc, kernel6.18
+Reboot is required to fully utilize these updates.
+$ rpm -q docker openssh-server
+docker-25.0.18-1.amzn2023.0.4.x86_64
+openssh-server-9.9p1-16.amzn2023.0.1.x86_64
+(containers stayed healthy through the containerd and runc update; /healthz ok)
+
+$ sudo reboot; sleep 90; ...                              (P4-AC-04, hardened server)
+uname -r: 6.18.65-135.195.amzn2023.x86_64
+paynudge.service: active
+paynudge-caddy-1 Up 43 seconds (healthy)
+paynudge-web-1 Up 54 seconds (healthy)
+paynudge-worker-1 Up About a minute (healthy)
+paynudge-api-1 Up About a minute (healthy)
+paynudge-scheduler-1 Up About a minute (healthy)
+paynudge-postgres-1 Up About a minute (healthy)
+paynudge-redis-1 Up About a minute (healthy)
+dnf updateinfo list --security --available: (empty)
+/healthz: {"status":"ok"}
+
+$ (instance role, on the server) aws s3api list-objects-v2 / get-object / delete-object
+AccessDenied
+AccessDenied
+AccessDenied

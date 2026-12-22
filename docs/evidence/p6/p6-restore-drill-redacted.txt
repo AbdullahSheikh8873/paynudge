@@ -1,0 +1,9 @@
+Restore drill, 21 December 2026 (UTC). Image: postgres:19.0-alpine3.24@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f, container with --network none.
+Start (T0): Mon Dec 21 22:30:13 UTC 2026
+A2: ContentLength 14952; ChecksumSHA256 (S3) starts lKws..., sha256sum of the download starts 94ac... and equals the sha256 in the backup log; header: PGDMP
+A3: time pg_restore  ->  real 0m0.431s  user 0m0.023s  sys 0m0.019s   (no output, exit 0)
+A4 row counts after restore:
+alembic_version=1 clients=1 invoices=1 line_items=1 reminders=4 users=1     (equal to the logged counts)
+RTO (drill): 346 s
+End: Mon Dec 21 22:35:59 UTC 2026
+Dump deleted afterwards. RPO at the drill: about 9 minutes (backup uploaded 22:21:24 UTC, drill started 22:30:13 UTC).

@@ -1,0 +1,11 @@
+$ sudo systemctl start paynudge-backup; echo "exit: $?"; journalctl -u paynudge-backup --output cat
+exit: 0
+Starting paynudge-backup.service - PayNudge database backup to S3...
+backup: row counts: alembic_version=1 clients=1 invoices=1 line_items=1 reminders=4 users=1
+backup: uploaded postgres/2026/12/21/paynudge-20261221T222122Z.dump (14952 bytes, sha256 94ac2c5bd2ec0b85cbec0964529371433527d04f6991e9521dd31b3155fdab34) in 2 s
+paynudge-backup.service: Deactivated successfully.
+Finished paynudge-backup.service - PayNudge database backup to S3.
+paynudge-backup.service: Consumed 1.720s CPU time.
+
+$ aws s3api list-objects-v2 --prefix postgres/ --query 'Contents[].[Key, LastModified, Size]' --output table   (owner IAM user)
+postgres/2026/12/21/paynudge-20261221T222122Z.dump | 2026-12-21T22:21:24+00:00 | 14952
