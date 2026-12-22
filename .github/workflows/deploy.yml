@@ -1,0 +1,70 @@
+# Deployment to the production server (spec Phase 5, ADR 0027). Two ways in, one job:
+#   - release.yml calls it after all three images are scanned and pushed, with that commit's SHA;
+#   - by hand (Actions → deploy → Run workflow, on main): a full SHA of a release, or `previous`.
+# No pull_request trigger. Four things limit it to main: the scripts check the branch, the `prod`
+# environment accepts only main, and the role's trust policy compares both (ADR 0026).
+# No SSH and no AWS key: OIDC, then one Systems Manager document that can only run deploy.sh.
+# Actions are pinned to a full commit SHA (the tag is in the comment); docs/versions.md lists them.
+name: deploy
+run-name: deploy ${{ inputs.release }}
+
+on:
+  # The secrets are those of the `prod` environment. A called workflow gets them only if the caller
+  # says `secrets: inherit`; without it they are empty, and the scripts below stop with a message.
+  workflow_call:
+    inputs:
+      release:
+        description: Full 40-character commit SHA of a release in ECR, or previous
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Full 40-character commit SHA of a release, or the word previous (rollback)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: deploy to prod
+    runs-on: ubuntu-24.04
+    # The server command is stopped after 15 minutes; the rest is sign-in and the smoke test.
+    timeout-minutes: 25
+    # Records every deployment, holds the secrets, and puts `environment:prod` into the OIDC token.
+    environment: prod
+    # One deployment at a time, and a running one is never cancelled. Not the group of release.yml,
+    # which is still held while it waits for this job.
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - name: Check out main (for the deploy scripts)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # Checks the branch and the input, signs in through OIDC, sends the command and waits for it.
+      - name: Run deploy.sh on the server through Systems Manager
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+        run: bash .github/scripts/ssm-deploy.sh "$RELEASE"
+      # Also after a failed deployment: it shows whether visitors still have a working site. The job
+      # stays red either way.
+      - name: Smoke test of the live site (/healthz, log in, one authenticated call)
+        if: ${{ !cancelled() }}
+        env:
+          APP_HOST: ${{ secrets.APP_HOST }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: bash .github/scripts/smoke-test.sh

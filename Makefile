@@ -65,7 +65,7 @@ TERRAFORM ?= terraform
 TF_ROOTS := infra/terraform/bootstrap infra/terraform/envs/prod
 
 .PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e \
-	prod-local-up prod-local-check prod-local-down ansible-check ansible-test ansible-apply backup-test deploy-test \
+	prod-local-up prod-local-check prod-local-down ansible-check ansible-test ansible-apply backup-test deploy-test deploy-workflow-test \
 	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db \
 	image-tars scan-images sbom grype-cache tf-check tf-fmt tf-validate
 
@@ -133,6 +133,11 @@ ansible-check: ## Syntax check of the playbook (example inventory) and shellchec
 		infra/ansible/roles/paynudge/files/deploy.sh infra/ansible/roles/backup/files/backup.sh \
 		infra/ansible/test-in-container.sh infra/ansible/test-backup-local.sh infra/ansible/test-deploy-local.sh
 	@echo "ansible-check: OK"
+
+deploy-workflow-test: ## ShellCheck and test the deploy workflow's scripts with stand-ins (no AWS, no GitHub, no server)
+	docker run --rm --volume "$(CURDIR):/repo:ro" --workdir /repo --entrypoint shellcheck $(ACTIONLINT_IMAGE) \
+		.github/scripts/ssm-deploy.sh .github/scripts/smoke-test.sh .github/scripts/test-deploy-workflow.sh
+	bash .github/scripts/test-deploy-workflow.sh
 
 deploy-test: ## Run deploy.sh through deployments, failures and rollbacks with stand-ins (no AWS, no Docker, no server)
 	bash infra/ansible/test-deploy-local.sh
