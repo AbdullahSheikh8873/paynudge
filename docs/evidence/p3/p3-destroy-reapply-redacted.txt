@@ -1,0 +1,167 @@
+# Phase 3, 2026-12-17: envs/prod destroyed and applied again by the owner (P3-AC-02).
+# Redacted by the agent from the owner's raw output (kept outside the repository): resource IDs and
+# the two SES addresses are replaced by placeholders, and the Outputs section is removed.
+
+== destroy
+aws_eip_association.app: Destroying... [id=<id>]
+aws_s3_bucket_policy.backups: Destroying... [id=<id>]
+aws_ecr_lifecycle_policy.app["web"]: Destroying... [id=<id>]
+aws_default_security_group.default: Destroying... [id=<id>]
+aws_s3_bucket_ownership_controls.backups: Destroying... [id=<id>]
+aws_iam_role_policy.instance: Destroying... [id=<id>]
+aws_s3_bucket_server_side_encryption_configuration.backups: Destroying... [id=<id>]
+aws_vpc_security_group_ingress_rule.web["https"]: Destroying... [id=<id>]
+aws_vpc_security_group_ingress_rule.ssh: Destroying... [id=<id>]
+aws_vpc_security_group_egress_rule.all: Destroying... [id=<id>]
+aws_default_security_group.default: Destruction complete after 0s
+aws_vpc_security_group_ingress_rule.web["http"]: Destroying... [id=<id>]
+aws_ecr_lifecycle_policy.app["web"]: Destruction complete after 1s
+aws_ecr_lifecycle_policy.app["api"]: Destroying... [id=<id>]
+aws_vpc_security_group_ingress_rule.ssh: Destruction complete after 1s
+aws_ecr_lifecycle_policy.app["worker"]: Destroying... [id=<id>]
+aws_ecr_lifecycle_policy.app["api"]: Destruction complete after 0s
+aws_route.internet: Destroying... [id=<id>]
+aws_vpc_security_group_ingress_rule.web["https"]: Destruction complete after 1s
+aws_iam_role_policy_attachment.managed["ecr_read"]: Destroying... [id=<id>]
+aws_s3_bucket_server_side_encryption_configuration.backups: Destruction complete after 1s
+aws_route_table_association.public: Destroying... [id=<id>]
+aws_vpc_security_group_egress_rule.all: Destruction complete after 1s
+aws_s3_bucket_lifecycle_configuration.backups: Destroying... [id=<id>]
+aws_iam_role_policy.instance: Destruction complete after 1s
+aws_vpc_security_group_ingress_rule.web["http"]: Destruction complete after 1s
+aws_iam_role_policy_attachment.managed["ssm_core"]: Destroying... [id=<id>]
+aws_sesv2_email_identity.owner["<email>"]: Destroying... [id=<id>]
+aws_ecr_lifecycle_policy.app["worker"]: Destruction complete after 0s
+aws_sesv2_email_identity.owner["<email>"]: Destroying... [id=<id>]
+aws_iam_role_policy_attachment.managed["ecr_read"]: Destruction complete after 1s
+aws_ecr_repository.app["web"]: Destroying... [id=<id>]
+aws_route_table_association.public: Destruction complete after 1s
+aws_ecr_repository.app["worker"]: Destroying... [id=<id>]
+aws_s3_bucket_policy.backups: Destruction complete after 2s
+aws_ecr_repository.app["api"]: Destroying... [id=<id>]
+aws_iam_role_policy_attachment.managed["ssm_core"]: Destruction complete after 1s
+aws_s3_bucket_public_access_block.backups: Destroying... [id=<id>]
+aws_s3_bucket_lifecycle_configuration.backups: Destruction complete after 1s
+aws_s3_bucket_versioning.backups: Destroying... [id=<id>]
+aws_sesv2_email_identity.owner["<email>"]: Destruction complete after 1s
+aws_sesv2_email_identity.owner["<email>"]: Destruction complete after 1s
+aws_route.internet: Destruction complete after 1s
+aws_route_table.public: Destroying... [id=<id>]
+aws_eip_association.app: Destruction complete after 2s
+aws_eip.app: Destroying... [id=<id>]
+aws_instance.app: Destroying... [id=<id>]
+aws_ecr_repository.app["web"]: Destruction complete after 0s
+aws_s3_bucket_ownership_controls.backups: Destruction complete after 2s
+aws_ecr_repository.app["worker"]: Destruction complete after 0s
+aws_ecr_repository.app["api"]: Destruction complete after 0s
+aws_s3_bucket_versioning.backups: Destruction complete after 0s
+aws_s3_bucket_public_access_block.backups: Destruction complete after 0s
+aws_s3_bucket.backups: Destroying... [id=<id>]
+aws_route_table.public: Destruction complete after 1s
+aws_eip.app: Destruction complete after 1s
+aws_internet_gateway.main: Destroying... [id=<id>]
+aws_s3_bucket.backups: Destruction complete after 1s
+aws_internet_gateway.main: Destruction complete after 1s
+aws_instance.app: Still destroying... [id=<id>]
+aws_instance.app: Destruction complete after 12s
+aws_key_pair.owner: Destroying... [id=<id>]
+aws_iam_instance_profile.instance: Destroying... [id=<id>]
+aws_subnet.public: Destroying... [id=<id>]
+aws_security_group.app: Destroying... [id=<id>]
+aws_key_pair.owner: Destruction complete after 0s
+aws_iam_instance_profile.instance: Destruction complete after 0s
+aws_iam_role.instance: Destroying... [id=<id>]
+aws_subnet.public: Destruction complete after 1s
+aws_security_group.app: Destruction complete after 1s
+aws_vpc.main: Destroying... [id=<id>]
+aws_iam_role.instance: Destruction complete after 1s
+aws_vpc.main: Destruction complete after 1s
+
+Apply complete! Resources: 0 added, 0 changed, 36 destroyed.
+
+== apply again
+aws_ecr_repository.app["worker"]: Creating...
+aws_sesv2_email_identity.owner["<email>"]: Creating...
+aws_key_pair.owner: Creating...
+aws_vpc.main: Creating...
+aws_sesv2_email_identity.owner["<email>"]: Creating...
+aws_ecr_repository.app["web"]: Creating...
+aws_iam_role.instance: Creating...
+aws_ecr_repository.app["api"]: Creating...
+aws_s3_bucket.backups: Creating...
+aws_key_pair.owner: Creation complete after 1s [id=<id>]
+aws_ecr_repository.app["api"]: Creation complete after 1s [id=<id>]
+aws_ecr_repository.app["web"]: Creation complete after 1s [id=<id>]
+aws_sesv2_email_identity.owner["<email>"]: Creation complete after 1s [id=<id>]
+aws_sesv2_email_identity.owner["<email>"]: Creation complete after 1s [id=<id>]
+aws_ecr_repository.app["worker"]: Creation complete after 1s [id=<id>]
+aws_ecr_lifecycle_policy.app["api"]: Creating...
+aws_ecr_lifecycle_policy.app["worker"]: Creating...
+aws_ecr_lifecycle_policy.app["web"]: Creating...
+aws_ecr_lifecycle_policy.app["worker"]: Creation complete after 1s [id=<id>]
+aws_ecr_lifecycle_policy.app["web"]: Creation complete after 1s [id=<id>]
+aws_ecr_lifecycle_policy.app["api"]: Creation complete after 1s [id=<id>]
+aws_iam_role.instance: Creation complete after 2s [id=<id>]
+aws_iam_role_policy_attachment.managed["ssm_core"]: Creating...
+aws_iam_role_policy_attachment.managed["ecr_read"]: Creating...
+aws_iam_instance_profile.instance: Creating...
+aws_iam_role_policy_attachment.managed["ssm_core"]: Creation complete after 1s [id=<id>]
+aws_iam_role_policy_attachment.managed["ecr_read"]: Creation complete after 1s [id=<id>]
+aws_vpc.main: Creation complete after 4s [id=<id>]
+aws_internet_gateway.main: Creating...
+aws_route_table.public: Creating...
+aws_default_security_group.default: Creating...
+aws_security_group.app: Creating...
+aws_subnet.public: Creating...
+aws_s3_bucket.backups: Creation complete after 5s [id=<id>]
+data.aws_iam_policy_document.backups_tls_only: Reading...
+aws_s3_bucket_ownership_controls.backups: Creating...
+aws_s3_bucket_public_access_block.backups: Creating...
+data.aws_iam_policy_document.instance: Reading...
+data.aws_iam_policy_document.backups_tls_only: Read complete after 0s [id=<id>]
+data.aws_iam_policy_document.instance: Read complete after 0s [id=<id>]
+aws_s3_bucket_server_side_encryption_configuration.backups: Creating...
+aws_s3_bucket_versioning.backups: Creating...
+aws_internet_gateway.main: Creation complete after 2s [id=<id>]
+aws_subnet.public: Creation complete after 2s [id=<id>]
+aws_iam_role_policy.instance: Creating...
+aws_eip.app: Creating...
+aws_route_table.public: Creation complete after 2s [id=<id>]
+aws_route.internet: Creating...
+aws_s3_bucket_public_access_block.backups: Creation complete after 1s [id=<id>]
+aws_route_table_association.public: Creating...
+aws_s3_bucket_ownership_controls.backups: Creation complete after 1s [id=<id>]
+aws_s3_bucket_policy.backups: Creating...
+aws_iam_role_policy.instance: Creation complete after 0s [id=<id>]
+aws_s3_bucket_server_side_encryption_configuration.backups: Creation complete after 1s [id=<id>]
+aws_route_table_association.public: Creation complete after 1s [id=<id>]
+aws_s3_bucket_policy.backups: Creation complete after 1s [id=<id>]
+aws_default_security_group.default: Creation complete after 3s [id=<id>]
+aws_route.internet: Creation complete after 1s [id=<id>]
+aws_eip.app: Creation complete after 1s [id=<id>]
+aws_security_group.app: Creation complete after 3s [id=<id>]
+aws_vpc_security_group_ingress_rule.ssh: Creating...
+aws_vpc_security_group_ingress_rule.web["http"]: Creating...
+aws_vpc_security_group_egress_rule.all: Creating...
+aws_vpc_security_group_ingress_rule.web["https"]: Creating...
+aws_vpc_security_group_egress_rule.all: Creation complete after 1s [id=<id>]
+aws_vpc_security_group_ingress_rule.web["https"]: Creation complete after 1s [id=<id>]
+aws_vpc_security_group_ingress_rule.ssh: Creation complete after 1s [id=<id>]
+aws_vpc_security_group_ingress_rule.web["http"]: Creation complete after 1s [id=<id>]
+aws_s3_bucket_versioning.backups: Creation complete after 3s [id=<id>]
+aws_s3_bucket_lifecycle_configuration.backups: Creating...
+aws_iam_instance_profile.instance: Creation complete after 8s [id=<id>]
+aws_instance.app: Creating...
+aws_s3_bucket_lifecycle_configuration.backups: Still creating... [00m11s elapsed]
+aws_instance.app: Still creating... [00m11s elapsed]
+aws_instance.app: Creation complete after 16s [id=<id>]
+aws_eip_association.app: Creating...
+aws_eip_association.app: Creation complete after 2s [id=<id>]
+aws_s3_bucket_lifecycle_configuration.backups: Still creating... [00m21s elapsed]
+aws_s3_bucket_lifecycle_configuration.backups: Still creating... [00m31s elapsed]
+aws_s3_bucket_lifecycle_configuration.backups: Still creating... [00m42s elapsed]
+aws_s3_bucket_lifecycle_configuration.backups: Still creating... [00m52s elapsed]
+aws_s3_bucket_lifecycle_configuration.backups: Creation complete after 1m0s [id=<id>]
+
+Apply complete! Resources: 36 added, 0 changed, 0 destroyed.
+(Outputs removed)
