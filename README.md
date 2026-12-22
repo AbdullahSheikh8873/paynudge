@@ -230,7 +230,9 @@ merge**: see [docs/runbooks/github-settings.md](docs/runbooks/github-settings.md
 `infra/terraform/bootstrap` creates the S3 bucket for Terraform state (versioned, encrypted,
 public access blocked, TLS only) and the role that GitHub Actions assumes through OIDC, from the
 `main` branch of this repository only, to push images to ECR
-([ADR 0020](docs/adr/0020-github-oidc-role-and-ses-from-containers.md)); `infra/terraform/envs/prod` keeps its state in that bucket with
+([ADR 0020](docs/adr/0020-github-oidc-role-and-ses-from-containers.md)), and a second role for the
+deploy job, which can only run the SSM document `paynudge-deploy` on the app server
+([ADR 0026](docs/adr/0026-deploy-role-and-ssm-document.md)); `infra/terraform/envs/prod` keeps its state in that bucket with
 S3's native lock file (`use_lockfile = true`, no DynamoDB). Region `ap-southeast-1` only; every
 resource carries the Phase 0 tags `project = paynudge`, `env = prod`, `owner = abdullah-sheikh`
 and `managed-by = terraform`. Credentials come from the

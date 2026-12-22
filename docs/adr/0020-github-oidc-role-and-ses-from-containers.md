@@ -1,6 +1,7 @@
 # 0020. A GitHub OIDC role for releases, and the instance role for email from containers
 
-- Status: Accepted
+- Status: Accepted; the `ssm:SendCommand` plan is replaced by
+  [ADR 0026](0026-deploy-role-and-ssm-document.md) (a separate deploy role)
 - Date: 2026-12-17
 
 ## Context

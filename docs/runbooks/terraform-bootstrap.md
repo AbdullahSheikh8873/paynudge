@@ -5,12 +5,13 @@
 > 2 and 3); it only writes the code and this runbook.
 
 Why it is built this way: [ADR 0018](../adr/0018-terraform-state-and-bootstrap.md) (the bucket) and
-[ADR 0020](../adr/0020-github-oidc-role-and-ses-from-containers.md) (the OIDC role). Code:
-`infra/terraform/bootstrap` (the bucket and the role, local state) and `infra/terraform/envs/prod`
+[ADR 0020](../adr/0020-github-oidc-role-and-ses-from-containers.md) (the OIDC role) and
+[ADR 0026](../adr/0026-deploy-role-and-ssm-document.md) (the deploy role). Code:
+`infra/terraform/bootstrap` (the bucket and the roles, local state) and `infra/terraform/envs/prod`
 (the environment, state in that bucket).
 
 The bucket was applied first, without the role. To add the role to an existing bootstrap, do steps 0
-and 1 and then go to step 2b.
+and 1 and then go to step 2b; to add the deploy role (Phase 5), go to step 2c.
 
 Rules while following it:
 
@@ -53,8 +54,8 @@ terraform init
 terraform plan -out=bootstrap.tfplan
 ```
 
-Read the plan before applying. Expected for a new bootstrap: **`Plan: 9 to add, 0 to change, 0 to
-destroy`**: the six below and the three of step 2b.
+Read the plan before applying. Expected for a new bootstrap: **`Plan: 12 to add, 0 to change, 0 to
+destroy`**: the six below, the three of step 2b and the three of step 2c.
 
 | Resource | Check in the plan |
 |---|---|
@@ -129,6 +130,64 @@ aws iam get-role --role-name paynudge-github-actions \
 The last command (read-only) must show `StringEquals` with `aud` = `sts.amazonaws.com` and `sub` =
 `repo:AbdullahSheikh8873@201005967/paynudge@1481386357:ref:refs/heads/main`.
 
+## 2c. Add the deploy role and the SSM document (Phase 5 PR 2)
+
+Why: [ADR 0026](../adr/0026-deploy-role-and-ssm-document.md). Sign in first (step 1). The plan changes
+nothing, so it can be read on the pull request's branch before the merge:
+
+```bash
+cd infra/terraform/bootstrap
+terraform init
+terraform plan -out=bootstrap.tfplan
+```
+
+Expected: **`Plan: 3 to add, 0 to change, 0 to destroy`**, and one new output, `github_deploy_role_arn`:
+
+| Resource | Check in the plan |
+|---|---|
+| `aws_ssm_document.deploy` | `name = "paynudge-deploy"`, `document_type = "Command"`; the only command is `/opt/paynudge/deploy.sh '{{ Release }}'`; `allowedPattern` is `^([0-9a-f]{40}\|previous)$` |
+| `aws_iam_role.github_deploy` | `name = "paynudge-github-deploy"`; the trust policy has `sub` ending in `:environment:prod` **and** `ref` = `refs/heads/main` |
+| `aws_iam_role_policy.github_deploy` | `ssm:SendCommand` only on `document/paynudge-deploy` and on instances with the tag `Name` = `paynudge-prod-app`; two read actions on `*` |
+
+Anything else, above all a change to the state bucket or to `paynudge-github-actions`: stop and do not
+apply.
+
+```bash
+terraform apply bootstrap.tfplan
+rm bootstrap.tfplan
+cp terraform.tfstate ~/paynudge-bootstrap.tfstate.backup
+terraform plan                                         # expected: No changes
+```
+
+### Test the document (the instance must be running)
+
+This uses your own identity. The role itself can only be tested by the deploy workflow (Phase 5 PR 3).
+
+```bash
+# Read-only: the server must be registered with Systems Manager.
+aws ssm describe-instance-information \
+  --filters Key=tag:Name,Values=paynudge-prod-app \
+  --query 'InstanceInformationList[].[PingStatus,AgentVersion]' --output text      # Online
+
+# Must be refused with InvalidParameters; nothing runs on the server.
+aws ssm send-command --document-name paynudge-deploy \
+  --targets Key=tag:Name,Values=paynudge-prod-app --parameters Release=latest
+
+# Deploy the release that is already live, so nothing changes for a visitor.
+SHA=CHANGE_ME                                          # the full SHA in /opt/paynudge/release.current
+CMD="$(aws ssm send-command --document-name paynudge-deploy \
+  --targets Key=tag:Name,Values=paynudge-prod-app --parameters "Release=$SHA" \
+  --timeout-seconds 60 --query Command.CommandId --output text)"
+
+# Read-only. Repeat until the first column is Success (about a minute).
+aws ssm list-command-invocations --command-id "$CMD" --details \
+  --query 'CommandInvocations[].[Status,CommandPlugins[0].Output]' --output text
+```
+
+Expected: one invocation, `Success`, ending in `deploy: release <SHA> is live`. No line at all means
+that no instance matched the tag. `Failed`: read the output, then
+[rollback.md](rollback.md) step 1.
+
 ## 3. Initialise the prod environment on the remote backend
 
 ```bash
@@ -181,6 +240,9 @@ terraform import aws_iam_openid_connect_provider.github \
   "arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com"
 terraform import aws_iam_role.github_actions paynudge-github-actions
 terraform import aws_iam_role_policy.github_actions paynudge-github-actions:paynudge-github-actions
+terraform import aws_ssm_document.deploy paynudge-deploy
+terraform import aws_iam_role.github_deploy paynudge-github-deploy
+terraform import aws_iam_role_policy.github_deploy paynudge-github-deploy:paynudge-github-deploy
 terraform plan                                # expected: No changes
 ```
 
@@ -214,7 +276,7 @@ file in S3 is kept (and versioned).
 
    ```bash
    cd infra/terraform/bootstrap
-   terraform plan -destroy -out=destroy.tfplan     # expected: Plan: 0 to add, 0 to change, 9 to destroy
+   terraform plan -destroy -out=destroy.tfplan     # expected: Plan: 0 to add, 0 to change, 12 to destroy
    terraform apply destroy.tfplan
    rm destroy.tfplan terraform.tfstate.backup ~/paynudge-bootstrap.tfstate.backup
    ```
