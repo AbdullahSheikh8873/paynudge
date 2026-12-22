@@ -799,3 +799,19 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   answers; `previous` works out by itself whether the last deployment failed; a second `previous` is
   refused, so it cannot bring the bad release back; a lock against two deployments at once; a rollback
   cannot cross a database migration, so none is merged before the submission.
+
+## 2026-12-22 — Phase 5 PR 2 (deploy role and SSM document)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git and the local checks that do
+  not need Terraform, never `terraform`, `aws` or `ssh`, and did not merge
+- Prompt intent: PR 2 of the approved plan: the IAM role for the deploy job and the SSM document it may
+  run, with the exact commands for me to plan and apply.
+- What I accepted: owner to fill
+- What I rejected or changed and why: owner to fill
+- What I verified myself: owner to fill (the plan, the apply and the document test, step 2c of
+  `docs/runbooks/terraform-bootstrap.md`)
+- What I learned: owner to fill
+- Design points the agent added beyond the prompt (for review): a separate role instead of the spec's
+  one role for push and deploy; our own SSM document instead of `AWS-RunShellScript`, which would accept
+  any command as root; the trust policy also checks the branch, because the subject of a job in an
+  environment does not name it; a document test that redeploys the live release, so nothing changes.
