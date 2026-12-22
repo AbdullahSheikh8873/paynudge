@@ -41,6 +41,7 @@ docker exec "$name" sh -c '
   rpm -q docker
   docker compose version
   id paynudge
+  command -v flock  # deploy.sh needs it (ADR 0025)
   stat -c "%a %U:%G %n" /opt/paynudge /opt/paynudge/docker-compose.yml /opt/paynudge/Caddyfile \
     /opt/paynudge/deploy.sh /etc/docker/daemon.json /swapfile /etc/systemd/system/paynudge.service
   grep swapfile /etc/fstab
