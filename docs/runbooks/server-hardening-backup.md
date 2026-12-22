@@ -179,13 +179,25 @@ bucket and the role, stay in a temporary file that the last line deletes.
 Copy into `docs/evidence/p4/`, redacted (the playbook output names the host `paynudge-prod`; check
 anyway): the second playbook run (`changed=0`), the step 3 output, the step 4 `id`/`CapEff` lines,
 the step 5 timer list, the step 6 journal lines and the three `AccessDenied` lines. Cover the
-bucket name (account ID) and the IP in anything you keep.
+bucket name (account ID) and the IP in anything you keep. The first backup (step 6) goes into
+`docs/evidence/p6/`. Results of the run on 21 and 22 December 2026:
+[p4-pr5-hardening-redacted.txt](../evidence/p4/p4-pr5-hardening-redacted.txt) and
+[p6-first-backup-redacted.txt](../evidence/p6/p6-first-backup-redacted.txt).
 
 ## 8. Stop the instance
 
-[first-deploy.md](first-deploy.md) step 8. At the next start, if the 19:00 UTC run was missed, the
-backup runs by itself right after the stack is up (`Persistent=true`):
-`sudo journalctl -u paynudge-backup -b --no-pager --output cat` shows it.
+[first-deploy.md](first-deploy.md) step 8. At the next start, if a 19:00 UTC run was missed, the
+backup runs by itself once the stack is up (`Persistent=true`), up to 10 minutes later
+(`RandomizedDelaySec`). If no run was missed, nothing happens before the next 19:00 UTC.
+
+To check that the timer fired by itself, do not start a backup by hand in that session, then:
+
+```bash
+ssh -i "$KEY" ec2-user@"$IP" "uptime -s; systemctl show paynudge-backup.timer -p LastTriggerUSec; systemctl show paynudge-backup.service -p ExecMainStartTimestamp -p Result; sudo journalctl -u paynudge-backup -b --no-pager --output cat"
+```
+
+Expected: `LastTriggerUSec` and `ExecMainStartTimestamp` are close together and later than the boot
+time, `Result=success`, and the journal has a new `backup: uploaded` line.
 
 ## Backup failed
 

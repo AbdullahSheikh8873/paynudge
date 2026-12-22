@@ -148,7 +148,9 @@ rm -f ~/paynudge-restore/backup.dump
 The values below were measured by the owner in the drill of 2026-12-21. After a new drill, replace
 them and commit the change. Table names and row counts may be shown; the bucket name
 and any row content may not. Evidence: a redacted copy of the terminal output in
-`docs/evidence/p6/` (cover the bucket name, which contains the account ID).
+`docs/evidence/p6/` (cover the bucket name, which contains the account ID). For this drill:
+[p6-restore-drill-redacted.txt](../evidence/p6/p6-restore-drill-redacted.txt), and the backup it used:
+[p6-first-backup-redacted.txt](../evidence/p6/p6-first-backup-redacted.txt).
 
 | Measure | Value |
 |---|---|
