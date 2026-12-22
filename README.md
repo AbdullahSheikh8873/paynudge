@@ -43,6 +43,7 @@ make prod-local-up    # after make down and make build: the production stack loc
 make prod-local-check # its routing, headers, TLS, ports, networks and the e2e flow through Caddy
 make ansible-check    # playbook syntax check, shellcheck on deploy.sh and backup.sh
 make ansible-test     # the playbook twice against a local Amazon Linux 2023 container (second run: changed=0)
+make deploy-test      # deploy.sh through deployments, failures and rollbacks, with stand-ins (seconds)
 make backup-test      # with prod-local-up running: backup.sh with AWS stand-ins, then a restore of its dump
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
@@ -260,6 +261,11 @@ with the instance role only: it reads the secrets from SSM Parameter Store, writ
 `0600`, pulls the release from ECR, and starts or updates the stack. The inventory with the Elastic
 IP is ignored by Git. The owner runs the playbook and the first deployment with
 [docs/runbooks/first-deploy.md](docs/runbooks/first-deploy.md).
+
+Rollback ([ADR 0025](docs/adr/0025-rollback-from-recorded-releases.md)): the server records the last two
+releases that became healthy, and `deploy.sh previous` goes back to the right one, whether the last
+deployment failed or was healthy but bad. Only one deployment runs at a time. Steps and limits (it
+cannot cross a database migration): [docs/runbooks/rollback.md](docs/runbooks/rollback.md).
 
 Hardening and backups ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)): sshd
 accepts keys only (no password, no root login; a drop-in file checked with `sshd -t` and reloaded,

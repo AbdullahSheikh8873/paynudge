@@ -210,7 +210,7 @@ At the next start the unit brings the stack back by itself: check with the comma
 
 `ssh -i "$KEY" ec2-user@"$IP" "sudo /opt/paynudge/deploy.sh <SHA>"` with any SHA whose release run
 was green. Run `make ansible-apply` first when `deploy/prod/docker-compose.yml` or the Caddyfile
-changed. Phase 5 replaces the SSH call with `aws ssm send-command` from the release workflow.
+changed. To go back to the release before, follow [rollback.md](rollback.md). Phase 5 replaces the SSH call with `aws ssm send-command` from the release workflow.
 
 SSH hardening, security updates, the non-root Caddy and the nightly backup (Phase 4 PR 5) are
 applied with [server-hardening-backup.md](server-hardening-backup.md); restores follow
