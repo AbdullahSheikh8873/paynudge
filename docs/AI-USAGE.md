@@ -782,3 +782,20 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   Pending, because the new Tag Editor screenshot shows the running environment and not the state
   after a destroy; the backup and restore evidence is in `docs/evidence/p6/`, where `restore.md`
   already pointed; the timer check was added to the server runbook.
+
+## 2026-12-22 — Phase 5 PR 1 (rollback on the server)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git and the local checks, never
+  `terraform`, `aws` or `ssh`, and did not merge
+- Prompt intent: a read-only plan for Phase 5 first (design, PR split, risks, questions); then PR 1:
+  a rollback in `deploy.sh`, tested locally, with a runbook and an ADR.
+- What I accepted: the six-PR plan and the recommended answer to its four questions (smoke-test user,
+  server on until 28 December, INC-002 on the live site, no approval step). Owner to complete.
+- What I rejected or changed and why: owner to fill
+- What I verified myself: owner to fill (the server test in `docs/runbooks/rollback.md`)
+- What I learned: owner to fill
+- Design points the agent added beyond the prompt (for review): `.env` names the new release before
+  it is known to be healthy, so the good releases are recorded separately and only after `/healthz`
+  answers; `previous` works out by itself whether the last deployment failed; a second `previous` is
+  refused, so it cannot bring the bad release back; a lock against two deployments at once; a rollback
+  cannot cross a database migration, so none is merged before the submission.
