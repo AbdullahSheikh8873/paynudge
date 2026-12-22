@@ -27,7 +27,7 @@ and no `aws` command for this document.
 
 | Item | Result | Evidence |
 |---|---|---|
-| Resources carry the project tag (spec task 2, `default_tags`) | **Pass** | `p3-tag-editor.png`, taken by the owner in December 2026 after the re-apply: 13 resources in `ap-southeast-1` with `project` = `paynudge` (two buckets, two SES identities, and the EC2 and network resources). It shows the end of the list only; the ECR repositories are further up |
+| Resources carry the project tag (spec task 2, `default_tags`) | **Pass** | `p3-tag-editor.png`, taken by the owner in December 2026 after the re-apply: 13 resources in `ap-southeast-1` with `project` = `paynudge` (two buckets, two SES identities, and the EC2 and network resources). It shows the end of the list only; the ECR repositories are not in the visible part |
 | SES identities verified (spec task 2) | **Pass** | `p3-ses-verified-1.png`, `p3-ses-verified-2.png`: the AWS page "You have successfully verified an email address", captured by the owner once for each of the two identities. The page does not name the address |
 
 ## First apply (redacted summary)
