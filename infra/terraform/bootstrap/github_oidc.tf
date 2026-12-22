@@ -27,8 +27,7 @@ resource "aws_iam_openid_connect_provider" "github" {
 }
 
 # Only a workflow running on this repository's main branch. Both values are compared exactly (no
-# wildcard), so a pull request, another branch, a tag or a fork cannot assume the role. Phase 5 adds
-# the subject of the `prod` environment together with the deploy job.
+# wildcard), so a pull request, another branch, a tag or a fork cannot assume the role.
 data "aws_iam_policy_document" "github_actions_trust" {
   statement {
     sid     = "GitHubActionsOnMain"
@@ -61,8 +60,8 @@ resource "aws_iam_role" "github_actions" {
   max_session_duration = 3600
 }
 
-# Push to the three PayNudge repositories, and nothing else. Phase 5 adds ssm:SendCommand on the
-# app instance when the deploy job exists; until then the role cannot touch the server.
+# Push to the three PayNudge repositories, and nothing else. This role cannot touch the server: the
+# deploy job has a role of its own (github_deploy.tf, ADR 0026).
 data "aws_iam_policy_document" "github_actions" {
   # The registry login. AWS does not support limiting this action to a resource.
   statement {
