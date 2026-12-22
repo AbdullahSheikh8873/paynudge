@@ -16,8 +16,8 @@ built to demonstrate production DevOps practice on AWS.
 > after Phase 5. Phase 4 (server configuration and first deployment) is complete
 > ([acceptance table](docs/evidence/p4/phase4-acceptance.md)): Ansible configures the server, the
 > stack runs over HTTPS with a Let's Encrypt certificate and starts again by itself after a reboot,
-> and real reminder emails go out through SES. Deployments are still by hand with `deploy.sh`; Phase 5
-> automates them. The server is hardened, and a nightly timer backs up its database to S3
+> and real reminder emails go out through SES. Phase 5 (automatic deployment, rollback) is in
+> progress. The server is hardened, and a nightly timer backs up its database to S3
 > ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)); a restore drill took 346 s
 > ([evidence](docs/evidence/p6/p6-restore-drill-redacted.txt)).
 
@@ -44,6 +44,7 @@ make prod-local-check # its routing, headers, TLS, ports, networks and the e2e f
 make ansible-check    # playbook syntax check, shellcheck on deploy.sh and backup.sh
 make ansible-test     # the playbook twice against a local Amazon Linux 2023 container (second run: changed=0)
 make deploy-test      # deploy.sh through deployments, failures and rollbacks, with stand-ins (seconds)
+make deploy-workflow-test  # the deploy workflow's two scripts, with stand-ins for aws and curl (seconds)
 make backup-test      # with prod-local-up running: backup.sh with AWS stand-ins, then a restore of its dump
 make logs    # follow JSON logs from every service
 make down    # stop everything (the database volume is kept)
@@ -179,20 +180,29 @@ an image:
    Each uploads its SBOM as the artifact `sbom-paynudge-<name>` (SPDX JSON, kept 90 days), so every
    release run has exactly three SBOM artifacts. Only when the gate and the SBOM passed does it
    hand the saved image tar to the next job.
-2. **`push (api)`, `push (worker)`, `push (web)`**, only after all three scans passed. They are the
-   only jobs with `id-token: write`. Each signs in to AWS through GitHub OIDC as the role
+2. **`push (api)`, `push (worker)`, `push (web)`**, only after all three scans passed. Each signs in to AWS through GitHub OIDC as the role
    `paynudge-github-actions`, which trusts only this repository's `main` branch and may only push to
    the three PayNudge ECR repositories ([ADR 0020](docs/adr/0020-github-oidc-role-and-ses-from-containers.md)).
    No AWS key is stored anywhere. Each job loads the tar that was scanned (no rebuild), checks its
    image ID, pushes one tag to Amazon ECR, and checks that ECR holds the same image
    ([ADR 0021](docs/adr/0021-release-pushes-to-ecr-through-oidc.md)).
+3. **`deploy`**, only after all three pushes passed
+   ([ADR 0027](docs/adr/0027-deploy-workflow-and-smoke-test.md)). It calls
+   [`deploy.yml`](.github/workflows/deploy.yml) with the same commit SHA: in the GitHub environment
+   `prod` (`main` only) it signs in as the role `paynudge-github-deploy`, runs `deploy.sh` on the server
+   through Systems Manager, and then tests the live site from outside: `/healthz`, a login and one
+   authenticated call. Any failure turns the run red. The same workflow, started by hand, deploys any
+   release by its full SHA, or rolls back with `previous`
+   ([rollback.md](docs/runbooks/rollback.md)).
 
 Images: the ECR repositories `paynudge/api`, `paynudge/worker` and `paynudge/web` in
 `ap-southeast-1`, each tagged only with the full commit SHA (never `latest`). The tags are immutable.
-The repositories are private: the EC2 instance pulls with its instance role. The only GitHub setting
-is the repository secret `AWS_ROLE_ARN`
+The repositories are private: the EC2 instance pulls with its instance role. The push jobs need
+the repository secret `AWS_ROLE_ARN`
 ([github-settings.md, step 5](docs/runbooks/github-settings.md#step-5--the-aws-role-for-the-release-phase-3-before-merging-release-to-ecr)).
-It is a secret only so that the public logs never show the account ID.
+It is a secret only so that the public logs never show the account ID. The deploy job needs the
+environment `prod` and its four secrets
+([step 6](docs/runbooks/github-settings.md#step-6--the-prod-environment-for-deployments-phase-5-before-merging-deploy-workflow)).
 
 Until Phase 3, releases went to GHCR. Those packages stay public with their old tags
 (`ghcr.io/abdullahsheikh8873/paynudge-api` and so on), but get no new images.
