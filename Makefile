@@ -65,7 +65,7 @@ TERRAFORM ?= terraform
 TF_ROOTS := infra/terraform/bootstrap infra/terraform/envs/prod
 
 .PHONY: help env up down logs ps seed test lint lint-workflows check-pins config build e2e \
-	prod-local-up prod-local-check prod-local-down ansible-check ansible-test ansible-apply backup-test \
+	prod-local-up prod-local-check prod-local-down ansible-check ansible-test ansible-apply backup-test deploy-test \
 	scan scan-secrets scan-deps scan-config scan-dockerfiles trivy-cache trivy-db \
 	image-tars scan-images sbom grype-cache tf-check tf-fmt tf-validate
 
@@ -131,8 +131,11 @@ ansible-check: ## Syntax check of the playbook (example inventory) and shellchec
 	$(ANSIBLE_ENV) ansible-playbook --syntax-check --inventory infra/ansible/inventory.example.yml infra/ansible/playbook.yml
 	docker run --rm --volume "$(CURDIR):/repo:ro" --workdir /repo --entrypoint shellcheck $(ACTIONLINT_IMAGE) \
 		infra/ansible/roles/paynudge/files/deploy.sh infra/ansible/roles/backup/files/backup.sh \
-		infra/ansible/test-in-container.sh infra/ansible/test-backup-local.sh
+		infra/ansible/test-in-container.sh infra/ansible/test-backup-local.sh infra/ansible/test-deploy-local.sh
 	@echo "ansible-check: OK"
+
+deploy-test: ## Run deploy.sh through deployments, failures and rollbacks with stand-ins (no AWS, no Docker, no server)
+	bash infra/ansible/test-deploy-local.sh
 
 ansible-test: ## Run the playbook twice against a local Amazon Linux 2023 container; the second run must change nothing
 	bash infra/ansible/test-in-container.sh
