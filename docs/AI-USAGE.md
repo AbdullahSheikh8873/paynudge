@@ -770,10 +770,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   pasted, written to files without changing a number; my screenshots, each checked for private values
   before it is copied; four of my raw logs read only to write redacted copies; the Phase 4 acceptance
   table; the Phase 3 table brought up to date; README, `CLAUDE.md` and the runbook links.
-- What I accepted: _(owner to fill in)_
-- What I rejected or changed and why: _(owner to fill in)_
-- What I verified myself: _(owner to fill in)_
-- What I learned: _(owner to fill in)_
+- What I accepted: I accepted the AI's plan to keep the raw logs out of the repository and commit only redacted copies, with one acceptance table that links each criterion to its evidence file.
+- What I rejected or changed and why: My first certificate screenshot still showed the SHA-256 fingerprints, which can be searched in public Certificate Transparency logs and lead to the hostname. The AI caught this and I had it covered. The AI also overstated what the Tag Editor screenshot shows (it does not show the ECR repositories) and the wording was corrected.
+- What I verified myself: I ran the server checks myself on 22 December (.env permissions, git history search for the three secrets with 0 matches, published ports, certificate dates), made the black-box copies of the screenshots, deleted the unredacted originals, and checked that all CI checks were green.
+- What I learned: Redaction is not only about the visible text: certificate fingerprints and image metadata can also leak information. Tag keys are case-sensitive; our tag key is lowercase "project".
 - Design points the agent added beyond the prompt (for review): while planning, it found that
   P4-AC-04, 05 and 06 had no server output in the repository although `CLAUDE.md` said so, and that
   the padlock screenshot proves nothing by itself; it stopped on the certificate screenshot, because
