@@ -1,0 +1,69 @@
+Phase 5 PR 1 (deploy.sh rollback): local checks
+Run on 2026-12-22T13:19Z in WSL by the agent, on the code of commit aa52653.
+Nothing here reached AWS or the server. Long outputs are shortened to their result lines.
+
+===== make deploy-test  (exit 0)
+== 1. arguments
+PASS  no argument: exit 1, .env/current/previous = - - -
+PASS  a short SHA: exit 1, .env/current/previous = - - -
+PASS  latest: exit 1, .env/current/previous = - - -
+PASS  a SHA and something else: exit 1, .env/current/previous = - - -
+PASS  previous on a new server: exit 1, .env/current/previous = - - -
+PASS    says "no previous release is recorded"
+== 2. healthy deployments
+PASS  first deployment, A: exit 0, .env/current/previous = a a -
+PASS  A again changes no record: exit 0, .env/current/previous = a a -
+PASS  B: exit 0, .env/current/previous = b b a
+== 3. B is healthy but bad: roll back once, not twice
+PASS  previous goes to A: exit 0, .env/current/previous = a a -
+PASS  previous again is refused: exit 1, .env/current/previous = a a -
+PASS    says "give an explicit SHA"
+PASS  C after the rollback: exit 0, .env/current/previous = c c a
+== 4. D does not start: it is not recorded, and previous goes to C, not to A
+PASS  D fails: exit 1, .env/current/previous = d c a
+PASS  previous goes to C: exit 0, .env/current/previous = c c a
+PASS    says "did not succeed"
+PASS  D starts, /healthz fails: exit 1, .env/current/previous = d c a
+PASS  a fixed release B straight after the failure: exit 0, .env/current/previous = b b c
+== 5. a release that is not in ECR changes nothing
+PASS  D cannot be pulled: exit 1, .env/current/previous = b b c
+PASS    says "the running release was not touched"
+== 6. a server that already runs A, from before the records existed
+PASS  B fails; A was recorded first: exit 1, .env/current/previous = b a -
+PASS  previous goes to A: exit 0, .env/current/previous = a a -
+PASS  a stopped stack is not recorded as healthy: exit 0, .env/current/previous = b b -
+== 7. a damaged record, and the lock
+PASS  a damaged record is refused: exit 1, .env/current/previous = b b g
+PASS  a second deployment at the same time: exit 1, .env/current/previous = b b -
+PASS    says "another deployment is running"
+== 8. the output and what is left behind
+PASS  no secret, account ID or address in the output of any run
+PASS  no temporary file left
+
+deploy-test: all checks passed
+
+===== make ansible-check  (exit 0)
+ansible-check: OK
+
+===== make ansible-test  (exit 0)
+== first run
+paynudge-ansible-test      : ok=30   changed=23   unreachable=0    failed=0    skipped=13   rescued=0    ignored=0
+== second run (must report changed=0)
+paynudge-ansible-test      : ok=27   changed=0    unreachable=0    failed=0    skipped=8    rescued=0    ignored=0
+== result in the container
+/usr/bin/flock
+700 root:root /opt/paynudge/deploy.sh
+ansible-test: OK (second run changed=0)
+
+===== make test  (exit 0)
+TOTAL                                         1394      3    99%
+Required test coverage of 70% reached. Total coverage: 99.78%
+================== 288 passed, 1 warning in 102.87s (0:01:42) ==================
+
+===== make lint, make config, make scan-config  (exit 0)
+actionlint: OK
+compose config (prod local test): OK
+trivy config: no HIGH or CRITICAL misconfiguration (Compose files are not covered, ADR 0015)
+
+===== make tf-check  (exit 0 on the second run; the first timed out reaching registry.terraform.io)
+Success! The configuration is valid.  (bootstrap and envs/prod)
