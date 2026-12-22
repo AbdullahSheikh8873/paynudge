@@ -21,7 +21,7 @@ Decided in the Phase 2 plan (D11, D12, D13; ADR 0014, ADR 0017).
 | Advanced Security → Dependabot security updates | **On** (step 4); grouped security updates **Off** |
 | Dependabot version updates | Enabled by `.github/dependabot.yml` once it is on `main` (Phase 2 PR 5); no setting needed. Before the merge the page offers "Create dependabot.yml" |
 | Labels for Dependabot | `dependencies`, `python`, `javascript`, `docker`, `github-actions` created (step 4) |
-| Actions secrets and variables | None (0 and 0) until Phase 3 PR "release to ECR"; then **one repository secret, `AWS_ROLE_ARN`**, and no variables (step 5) |
+| Actions secrets and variables | None (0 and 0) until Phase 3 PR "release to ECR"; then **one repository secret, `AWS_ROLE_ARN`**, and no variables (step 5). Phase 5: four more secrets, in the environment `prod` only (step 6) |
 | GHCR packages `paynudge-api`, `paynudge-worker`, `paynudge-web` | Linked to `paynudge`, **Public**, one tag each: the full SHA of the first release commit (step 3) |
 
 Evidence: `ruleset-step2.png` (and `ruleset-step1.png` before it), `actions-settings.png`. The
@@ -230,6 +230,72 @@ workflow.
    attestation; ADR 0021, "Open").
 4. Console screenshot of one repository's image list, account ID covered:
    `docs/evidence/p3/p3-ecr-images.png`.
+
+## Step 6 — the `prod` environment for deployments (Phase 5, before merging "deploy workflow")
+
+The deploy job runs in the GitHub environment `prod`
+([ADR 0027](../adr/0027-deploy-workflow-and-smoke-test.md)). **Do all of this before the merge: merging
+starts the first automatic deployment.**
+
+One block for WSL, signed in to GitHub (`gh auth status`) and to AWS (`aws login`, `AWS_PROFILE` set; the
+host name is read from the Terraform state in S3). It shows no secret. It can be run again: it then makes
+a new smoke-test user and replaces the secrets.
+
+```bash
+(
+set -euo pipefail
+cd /mnt/d/Project-Devops/PayNudge
+git fetch -q origin && git switch -q ci/p5-deploy && git pull -q --ff-only
+REPO=AbdullahSheikh8873/paynudge
+ENV_API="repos/$REPO/environments/prod"
+export AWS_REGION=ap-southeast-1
+
+echo "== 1. Environment prod, deployments from main only"
+gh api -X PUT "$ENV_API" --input - --jq '"environment: " + .name' \
+  <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+if ! gh api "$ENV_API/deployment-branch-policies" --jq '.branch_policies[].name' | grep -qx main; then
+  gh api -X POST "$ENV_API/deployment-branch-policies" -f name=main -f type=branch --jq '"branch: " + .name'
+fi
+
+echo "== 2. Smoke-test user on the live site"
+export APP_HOST SMOKE_EMAIL SMOKE_PASSWORD
+APP_HOST="$(terraform -chdir=infra/terraform/envs/prod output -raw site_hostname)"
+SMOKE_EMAIL="smoke-$(date -u +%Y%m%d%H%M%S)@example.com"
+SMOKE_PASSWORD="$(openssl rand -hex 24)"
+jq -n '{email: env.SMOKE_EMAIL, password: env.SMOKE_PASSWORD, name: "Smoke test"}' \
+  | curl -sS -o /dev/null -w 'register: HTTP %{http_code}\n' -H 'Content-Type: application/json' \
+      --data @- "https://$APP_HOST/api/v1/auth/register"
+
+echo "== 3. The smoke test itself, against the live site"
+bash .github/scripts/smoke-test.sh
+
+echo "== 4. The four environment secrets"
+terraform -chdir=infra/terraform/bootstrap output -raw github_deploy_role_arn \
+  | gh secret set AWS_DEPLOY_ROLE_ARN --env prod --repo "$REPO"
+for name in APP_HOST SMOKE_EMAIL SMOKE_PASSWORD; do
+  printf '%s' "${!name}" | gh secret set "$name" --env prod --repo "$REPO"
+done
+
+echo "== 5. Check (read-only)"
+gh api "$ENV_API" --jq '"protection rules: " + ([.protection_rules[].type] | join(","))'
+gh api "$ENV_API/deployment-branch-policies" --jq '"branches: " + ([.branch_policies[].name] | join(","))'
+gh secret list --env prod --repo "$REPO"
+echo "ALL DONE"
+)
+```
+
+Expected: `environment: prod`; `branch: main` (first run only); `register: HTTP 201`; three `smoke-test: OK`
+lines and `smoke-test: passed`; `protection rules: branch_policy` (nothing about reviewers);
+`branches: main`; the four secret names; `ALL DONE`. If `ALL DONE` is missing, the block stopped at the
+step above it.
+
+The same settings with buttons: Settings → Environments → **New environment** → `prod` → **Configure
+environment**. **Required reviewers** and **Wait timer** stay off. **Deployment branches and tags** →
+**Selected branches and tags** → **Add deployment branch or tag rule** → Ref type **Branch**, pattern
+`main` → **Add rule**. Screenshot for the evidence: `docs/evidence/p5/p5-environment-prod.png`.
+
+**After the merge:** Actions → **release** → the run → job **deploy / deploy to prod**. The repository's
+front page shows the history under **Deployments** → `prod` (P5-AC-06).
 
 ## Handling a Dependabot pull request
 

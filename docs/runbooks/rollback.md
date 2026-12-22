@@ -27,6 +27,18 @@ KEY=~/.ssh/CHANGE_ME   # the private key of var.ssh_public_key
 
 ## 2. Roll back
 
+**With the pipeline** (no SSH, recorded in the deployment history): Actions → **deploy** → **Run
+workflow** → branch `main`, release `previous` → **Run workflow**. Or from WSL:
+
+```bash
+gh workflow run deploy.yml --ref main -f release=previous
+gh run list --workflow deploy.yml --limit 1        # then: gh run watch <run ID>
+```
+
+If a release is still deploying, this run waits for it. An explicit full SHA works as well as `previous`.
+
+**Without GitHub**, over SSH:
+
 ```bash
 time ssh -i "$KEY" ec2-user@"$IP" "sudo /opt/paynudge/deploy.sh previous"
 ```
