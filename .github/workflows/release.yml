@@ -3,6 +3,7 @@
 # as the pull-request `build` job (ADR 0014, ADR 0015). Only when all three pass the Trivy gate is
 # anything pushed to Amazon ECR, and what is pushed is the saved tar that was scanned, not a rebuild.
 # The push job signs in to AWS through GitHub OIDC (ADR 0020, ADR 0021): no AWS key is stored.
+# Then deploy.yml puts that commit on the server (ADR 0027).
 # Tag: the full 40-character commit SHA. No `latest`, no other tag; ECR tags are immutable.
 # Actions are pinned to a full commit SHA (the tag is in the comment); docs/versions.md lists them.
 name: release
@@ -11,8 +12,8 @@ on:
   push:
     branches: [main]
 
-# Least privilege: the GITHUB_TOKEN can only read the repository. Only the `push` job adds
-# `id-token: write`, which lets it ask GitHub for an OIDC token for AWS.
+# Least privilege: the GITHUB_TOKEN can only read the repository. Only the `push` and
+# `deploy` jobs add `id-token: write`, which lets them ask GitHub for an OIDC token for AWS.
 permissions:
   contents: read
 
@@ -109,8 +110,8 @@ jobs:
           if-no-files-found: error
 
   # Starts only when all three scan jobs passed, so a release publishes all three images or none.
-  # The only job with `id-token: write`. The role it assumes trusts only this repository's main
-  # branch and may only push to the three PayNudge ECR repositories (ADR 0020).
+  # The role it assumes trusts only this repository's main branch and may only push to the three
+  # PayNudge ECR repositories (ADR 0020).
   push:
     name: push (${{ matrix.image }})
     needs: scan
@@ -143,3 +144,17 @@ jobs:
         env:
           AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
         run: bash .github/scripts/ecr-push.sh "$RUNNER_TEMP/images" "$IMAGE" "$GITHUB_SHA"
+
+  # Deploys exactly the commit that was built, scanned and pushed above. All three pushes must have
+  # passed. The job, its environment and its checks are in deploy.yml (ADR 0027).
+  deploy:
+    name: deploy
+    needs: push
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      release: ${{ github.sha }}
+    # Needed for the secrets of the `prod` environment, which deploy.yml's job reads.
+    secrets: inherit
