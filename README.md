@@ -13,12 +13,13 @@ built to demonstrate production DevOps practice on AWS.
 > ([acceptance table so far](docs/evidence/p3/phase3-acceptance.md)): the state bucket and the
 > `prod` environment (network, EC2 instance, ECR, backup bucket, SES identities) are applied, and the
 > GitHub OIDC role is applied; releases go to Amazon ECR through it. `terraform.yml` is deferred until
-> after Phase 5. Phase 4 (server configuration and first deployment) is in progress: the production
-> Compose stack and Caddyfile are in [`deploy/prod`](deploy/prod/README.md) and pass a local test;
-> the Ansible playbook and `deploy.sh` are in [`infra/ansible`](infra/ansible), and the first
-> deployment is live over HTTPS (deployed by hand with `deploy.sh`). SSH hardening, automatic
-> security updates, a non-root Caddy and nightly database backups to S3 are added in PR 5
-> ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)).
+> after Phase 5. Phase 4 (server configuration and first deployment) is complete
+> ([acceptance table](docs/evidence/p4/phase4-acceptance.md)): Ansible configures the server, the
+> stack runs over HTTPS with a Let's Encrypt certificate and starts again by itself after a reboot,
+> and real reminder emails go out through SES. Deployments are still by hand with `deploy.sh`; Phase 5
+> automates them. The server is hardened, and a nightly timer backs up its database to S3
+> ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)); a restore drill took 346 s
+> ([evidence](docs/evidence/p6/p6-restore-drill-redacted.txt)).
 
 ## Quick start (local)
 

@@ -760,3 +760,25 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   counts; `systemd-analyze verify` on the units in `make ansible-test`; three `AccessDenied` checks
   in the server runbook (list, read, delete) to show the instance role can only upload; the spec
   puts the restore drill in Phase 6 (P6-AC-02), not Phase 5.
+
+## 2026-12-22 — Phase 4 PR 6 (Phase 4 evidence, acceptance table, Phase 3 update)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git and the local checks, never
+  `terraform`, `aws` or `ssh`, and did not merge
+- Prompt intent: a read-only plan first (which criteria have proof, what I still have to capture and
+  what to cover); then one docs and evidence PR (branch `docs/p4-evidence`): the server outputs I
+  pasted, written to files without changing a number; my screenshots, each checked for private values
+  before it is copied; four of my raw logs read only to write redacted copies; the Phase 4 acceptance
+  table; the Phase 3 table brought up to date; README, `CLAUDE.md` and the runbook links.
+- What I accepted: _(owner to fill in)_
+- What I rejected or changed and why: _(owner to fill in)_
+- What I verified myself: _(owner to fill in)_
+- What I learned: _(owner to fill in)_
+- Design points the agent added beyond the prompt (for review): while planning, it found that
+  P4-AC-04, 05 and 06 had no server output in the repository although `CLAUDE.md` said so, and that
+  the padlock screenshot proves nothing by itself; it stopped on the certificate screenshot, because
+  the visible SHA-256 fingerprints can be looked up in the public Certificate Transparency logs and
+  lead to the hostname (which contains the IP), and covered them after my answer; P3-AC-02 stays
+  Pending, because the new Tag Editor screenshot shows the running environment and not the state
+  after a destroy; the backup and restore evidence is in `docs/evidence/p6/`, where `restore.md`
+  already pointed; the timer check was added to the server runbook.
