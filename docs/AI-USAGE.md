@@ -833,3 +833,20 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   says that the requested release is live; the smoke test also runs after a failed deployment; the
   server's output is filtered and prefixed, because the logs are public; the smoke test can be run against
   the live site before the merge; both scripts have local tests with stand-ins.
+
+## 2026-12-24 — Phase 5 PR 4 (INC-002: a release that cannot start)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git, the local checks and a local
+  rehearsal, never `terraform`, `aws` or `ssh`, and did not merge
+- Prompt intent: a deliberately broken release that passes every CI check but whose API refuses to start
+  in production, and one checklist for the drill (backup, UTC times, rollback, screenshots, what not to
+  merge).
+- What I accepted: owner to fill
+- What I rejected or changed and why: owner to fill
+- What I verified myself: owner to fill (the drill, `docs/runbooks/inc-002-drill.md`)
+- What I learned: owner to fill
+- Design points the agent added beyond the prompt (for review): the check is in the API's start-up and not
+  in the shared settings, so the migrations still run and only the API fails; the bad change is one commit
+  of its own, so PR 5 can revert it and keep the runbook; the failure and the rollback were rehearsed
+  locally with the production Compose file; the drill block writes down the times itself and was tested with
+  stand-ins, which showed that the installed `gh` returns no step times (now read from the API).
