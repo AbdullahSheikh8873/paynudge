@@ -3,6 +3,10 @@
 Who: the owner, in WSL, signed in to GitHub (`gh auth status`) and to AWS as in
 [terraform-prod-environment.md](terraform-prod-environment.md). The agent never runs these commands.
 
+**Done on 2026-12-24:** the result is in
+[INC-002](../incidents/INC-002-failed-release-rollback.md). This page stays as the record of how it was run; the
+bad release is reverted, so the block below no longer works.
+
 **The live site goes down on purpose** (spec Phase 5 task 5; P5-AC-02, 03 and 05). Allow 30 minutes
 without a break. Avoid 19:00 UTC (backup timer) and 06:00 UTC (security updates).
 
@@ -147,7 +151,7 @@ Save in `~/paynudge-evidence`. The host name contains the server's IP: cover it 
 | 1 | During the outage | The browser with the 502 error and the clock of the computer. Cover the host name in the address bar, the tab **and the text of the error page** | `p5-inc002-outage.png` |
 | 2 | During the outage | The red release run: `scan` and `push` green, `deploy / deploy to prod` red | `p5-inc002-red-run.png` |
 | 3 | During the outage | The log of that job: `the stack did not become healthy`, and the failed smoke test | `p5-inc002-red-log.png` |
-| 4 | After the rollback | The green run `deploy previous` | `p5-inc002-rollback-run.png` |
+| 4 | After the rollback | The green run `deploy previous` | `p5-deploy-runs-rollback.png` |
 | 5 | After the rollback | The repository's front page → **Deployments** → `prod`: the failed deployment and the rollback (P5-AC-06) | `p5-deployment-history.png` |
 
 Screenshots 2 and 3 can also be taken later; screenshot 1 cannot.
