@@ -40,7 +40,7 @@ The "Say" texts are a starting point. Say them in your own words, slowly.
   2. [Pull request 16](https://github.com/AbdullahSheikh8873/paynudge/pull/16), scrolled to the checks
   3. [INC-001](../incidents/INC-001-vulnerable-base-image.md)
   4. [Release run of #39](https://github.com/AbdullahSheikh8873/paynudge/actions/runs/51568451741)
-  5. [Deployments, prod](https://github.com/AbdullahSheikh8873/paynudge/deployments/prod)
+  5. [Deployment history screenshot](../evidence/p5/p5-deployment-history.png)
   6. [INC-002 red run](https://github.com/AbdullahSheikh8873/paynudge/actions/runs/51562221258)
   7. [Outage screenshot](../evidence/p5/p5-inc002-outage.png)
   8. [INC-002 rollback run](https://github.com/AbdullahSheikh8873/paynudge/actions/runs/51563177200)
