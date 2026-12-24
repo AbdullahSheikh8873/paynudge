@@ -789,11 +789,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `terraform`, `aws` or `ssh`, and did not merge
 - Prompt intent: a read-only plan for Phase 5 first (design, PR split, risks, questions); then PR 1:
   a rollback in `deploy.sh`, tested locally, with a runbook and an ADR.
-- What I accepted: the six-PR plan and the recommended answer to its four questions (smoke-test user,
-  server on until 28 December, INC-002 on the live site, no approval step). Owner to complete.
-- What I rejected or changed and why: owner to fill
-- What I verified myself: owner to fill (the server test in `docs/runbooks/rollback.md`)
-- What I learned: owner to fill
+- What I accepted: the rollback design (the server records the current and the previous release).
+- What I rejected or changed and why: Nothing.
+- What I verified myself: I ran the server test myself.
+- What I learned: The server must record the current and the previous release, otherwise there is nothing to roll back to.
 - Design points the agent added beyond the prompt (for review): `.env` names the new release before
   it is known to be healthy, so the good releases are recorded separately and only after `/healthz`
   answers; `previous` works out by itself whether the last deployment failed; a second `previous` is
@@ -807,11 +806,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   pre-commit hook's `terraform fmt`
 - Prompt intent: PR 2 of the approved plan: the IAM role for the deploy job and the SSM document it may
   run, with the exact commands for me to plan and apply.
-- What I accepted: owner to fill
-- What I rejected or changed and why: owner to fill
-- What I verified myself: owner to fill (the plan, the apply and the document test, step 2c of
-  `docs/runbooks/terraform-bootstrap.md`)
-- What I learned: owner to fill
+- What I accepted: the deploy role and the SSM document.
+- What I rejected or changed and why: Nothing.
+- What I verified myself: I ran terraform plan and apply myself, and I ran the document test.
+- What I learned: The deploy role may do only one thing, run one SSM document on one tagged server. A small, exact permission is safer than a big one.
 - Design points the agent added beyond the prompt (for review): a separate role instead of the spec's
   one role for push and deploy; our own SSM document instead of `AWS-RunShellScript`, which would accept
   any command as root; the trust policy also checks the branch, because the subject of a job in an
@@ -824,11 +822,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - Prompt intent: PR 3 of the approved plan: deploy the scanned commit from `main` through the `prod`
   environment, a manual run with a SHA or `previous`, a smoke test with a dedicated user, no secret in the
   logs, and one checklist of what I must set up before the merge.
-- What I accepted: owner to fill
-- What I rejected or changed and why: owner to fill
-- What I verified myself: owner to fill (step 6 of `docs/runbooks/github-settings.md`, the first automatic
-  deployment)
-- What I learned: owner to fill
+- What I accepted: the deploy workflow and the smoke test.
+- What I rejected or changed and why: I did not let the AI run terraform, aws or GitHub settings commands. I ran them myself.
+- What I verified myself: I created the prod environment (main branch only) and its 4 secrets myself, registered the smoke user, merged on GitHub, watched the first automatic deploy (4 min 12 s), and ran a manual rollback (57 s) and a roll forward.
+- What I learned: GitHub Actions can reach AWS through OIDC without long-lived keys, and a smoke test checks the real site after every deploy.
 - Design points the agent added beyond the prompt (for review): the job passes only if `deploy.sh` itself
   says that the requested release is live; the smoke test also runs after a failed deployment; the
   server's output is filtered and prefixed, because the logs are public; the smoke test can be run against
@@ -841,10 +838,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - Prompt intent: a deliberately broken release that passes every CI check but whose API refuses to start
   in production, and one checklist for the drill (backup, UTC times, rollback, screenshots, what not to
   merge).
-- What I accepted: owner to fill
-- What I rejected or changed and why: owner to fill
-- What I verified myself: owner to fill (the drill, `docs/runbooks/inc-002-drill.md`)
-- What I learned: owner to fill
+- What I accepted: the INC-002 drill script and runbook.
+- What I rejected or changed and why: I fixed the key path placeholder (CHANGE_ME) before running the script.
+- What I verified myself: I took the backup first, then typed merge and rollback myself. I measured the outage (143 s), detection (8 s) and rollback (29 s), and saw the site go down (502) and come back.
+- What I learned: Green CI does not mean production works. The API could not start in production because SUPPORT_EMAIL was missing, and only the rollback (29 s) brought the site back.
 - Design points the agent added beyond the prompt (for review): the check is in the API's start-up and not
   in the shared settings, so the migrations still run and only the API fails; the bad change is one commit
   of its own, so PR 5 can revert it and keep the runbook; the failure and the rollback were rehearsed
@@ -857,10 +854,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   `terraform`, `aws` or `ssh`, and did not merge
 - Prompt intent: revert the bad release of the INC-002 drill, add a footer text so that the new release
   can be seen on the live site, and one short checklist for the merge.
-- What I accepted: owner to fill
-- What I rejected or changed and why: owner to fill
-- What I verified myself: owner to fill (the drill times, the footer on the live site)
-- What I learned: owner to fill
+- What I accepted: the revert and the footer.
+- What I rejected or changed and why: Nothing.
+- What I verified myself: Before merging I checked that all 7 checks were green and exactly 7 files changed. I merged on GitHub, saw the footer on the live site and logged in (data intact). Merge to live took 4 min 26 s.
+- What I learned: A bad release is fixed by a revert, so the history stays. After a green run I must still open the live site myself.
 - Design points the agent added beyond the prompt (for review): only the bad commit is reverted, the drill
   runbook stays; it checked that `apps/` was then identical to the release that was live before the drill;
   the footer is in the root layout, so it shows on the login page too, without signing in.
@@ -872,10 +869,10 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - Prompt intent: the INC-002 incident report from my measured times, the Phase 5 acceptance table with an
   evidence file for each criterion, my twelve screenshots, each checked for private values first, the README
   numbers, and a note on the backup timer.
-- What I accepted: owner to fill
-- What I rejected or changed and why: owner to fill
-- What I verified myself: owner to fill
-- What I learned: owner to fill
+- What I accepted: the incident report, the acceptance table, the README updates, and the screenshot copies with black boxes and cropping made by the chat assistant (I checked them).
+- What I rejected or changed and why: The clients page screenshot was left out because it showed an e-mail address. Originals are kept in a private folder.
+- What I verified myself: I took the run times from GitHub (my own gh output and the Actions pages) and looked at every screenshot before it went in.
+- What I learned: Evidence in a public repo must not show host names, IPs, e-mails or fingerprints, and every number must come from the real run on GitHub.
 - Design points the agent added beyond the prompt (for review): the run times were read again from GitHub and
   match mine; the image metadata was checked too, not only the visible picture; the report says that most of
   the outage was the wait for a person; the follow-ups are listed as open, not promised.
