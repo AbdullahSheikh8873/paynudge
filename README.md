@@ -13,63 +13,62 @@ live site and the video.
 
 ## Architecture
 
+**What runs:** one server on AWS. Only Caddy is open to the internet.
+
 ```mermaid
-flowchart TB
-    dev["Developer<br/>pull request"]
+flowchart LR
     user["User browser"]
-
-    subgraph gh["GitHub Actions"]
-        pr["pr.yml<br/>lint, tests, security scans"]
-        rel["release.yml<br/>build, scan, SBOM, push"]
-        dep["deploy.yml<br/>environment prod, smoke test"]
+    subgraph ec2["One EC2 server, Docker Compose"]
+        caddy["Caddy<br/>HTTPS"]
+        web["web<br/>Next.js"]
+        api["api<br/>FastAPI"]
+        jobs["scheduler<br/>and worker"]
+        pg[("PostgreSQL")]
+        redis[("Redis<br/>queue")]
     end
+    ses["Amazon SES<br/>email"]
+    s3["Amazon S3<br/>nightly backup"]
 
-    subgraph aws["AWS, one region"]
-        iam["IAM roles<br/>trusted through GitHub OIDC"]
-        ecr["Amazon ECR<br/>images tagged with the commit SHA"]
-        ssm["Systems Manager<br/>one allowed command"]
-        params["Parameter Store<br/>secrets"]
-        s3["S3<br/>nightly database backups"]
-        ses["Amazon SES<br/>email"]
-
-        subgraph ec2["One EC2 server, Docker Compose"]
-            scripts["deploy.sh and backup.sh"]
-            caddy["Caddy<br/>HTTPS"]
-            web["web<br/>Next.js"]
-            api["api<br/>FastAPI"]
-            sched["scheduler"]
-            worker["worker"]
-            pg[("PostgreSQL")]
-            redis[("Redis queue")]
-        end
-    end
-
-    dev --> pr
-    pr -->|"merge to main"| rel
-    rel --> dep
-    rel -.->|"short-lived token"| iam
-    dep -.->|"short-lived token"| iam
-    rel -->|"push"| ecr
-    dep -->|"release SHA"| ssm
-    ssm --> scripts
-    scripts -->|"pull"| ecr
-    scripts -->|"read"| params
-    scripts -->|"upload dump"| s3
-    user -->|"HTTPS"| caddy
+    user -->|HTTPS| caddy
     caddy --> web
-    caddy -->|"/api, /healthz"| api
+    caddy -->|/api| api
     web --> api
     api --> pg
     api --> redis
+    jobs --> pg
+    jobs --> redis
     api --> ses
-    sched --> pg
-    sched --> redis
-    worker --> redis
-    worker --> pg
-    worker --> ses
+    jobs --> ses
+    pg -->|backup.sh| s3
 ```
 
-Terraform creates everything in the AWS box; Ansible configures the server. Only Caddy publishes ports.
+**How a release gets there:** no SSH, and no AWS key stored in GitHub.
+
+```mermaid
+flowchart LR
+    pr["Pull request<br/>7 checks"]
+    subgraph gh["GitHub Actions, on main"]
+        rel["release.yml<br/>build, scan, SBOM"]
+        dep["deploy.yml<br/>deploy, smoke test"]
+    end
+    subgraph aws["AWS, sign-in through OIDC"]
+        ecr["Amazon ECR<br/>images by SHA"]
+        ssm["Systems Manager<br/>one allowed command"]
+        params["Parameter Store<br/>secrets"]
+        server["EC2 server<br/>deploy.sh"]
+    end
+
+    pr -->|merge| rel
+    rel -->|push| ecr
+    rel --> dep
+    dep -->|SHA| ssm
+    ssm --> server
+    ecr -->|images| server
+    params -->|secrets| server
+```
+
+Terraform creates the AWS resources, and Ansible configures the server. The secret values are entered by hand, so they
+are in neither.
 
 ## Measured results
 
