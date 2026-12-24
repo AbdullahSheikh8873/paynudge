@@ -1,0 +1,20 @@
+flowchart LR
+    pr["Pull request<br/>7 checks"]
+    subgraph gh["GitHub Actions, on main"]
+        rel["release.yml<br/>build, scan, SBOM"]
+        dep["deploy.yml<br/>deploy, smoke test"]
+    end
+    subgraph aws["AWS, sign-in through OIDC"]
+        ecr["Amazon ECR<br/>images by SHA"]
+        ssm["Systems Manager<br/>one allowed command"]
+        params["Parameter Store<br/>secrets"]
+        server["EC2 server<br/>deploy.sh"]
+    end
+
+    pr -->|merge| rel
+    rel -->|push| ecr
+    rel --> dep
+    dep -->|SHA| ssm
+    ssm --> server
+    ecr -->|images| server
+    params -->|secrets| server
