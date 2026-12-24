@@ -1,0 +1,24 @@
+flowchart LR
+    user["User browser"]
+    subgraph ec2["One EC2 server, Docker Compose"]
+        caddy["Caddy<br/>HTTPS"]
+        web["web<br/>Next.js"]
+        api["api<br/>FastAPI"]
+        jobs["scheduler<br/>and worker"]
+        pg[("PostgreSQL")]
+        redis[("Redis<br/>queue")]
+    end
+    ses["Amazon SES<br/>email"]
+    s3["Amazon S3<br/>nightly backup"]
+
+    user -->|HTTPS| caddy
+    caddy --> web
+    caddy -->|/api| api
+    web --> api
+    api --> pg
+    api --> redis
+    jobs --> pg
+    jobs --> redis
+    api --> ses
+    jobs --> ses
+    pg -->|backup.sh| s3
