@@ -73,8 +73,6 @@ class Settings(BaseSettings):
 
     # Base address of the web app; the client's public link is {public_base_url}/i/{token}.
     public_base_url: str = Field(default="http://localhost:3000", pattern=r"^https?://[^/\s]+$")
-    # Support contact shown in the API description. The API requires it in production (api/app.py).
-    support_email: str = ""
 
     # Reminder queue, scheduler and worker (spec Section 3.7, FR-08, FR-09, FR-11; ADR 0010).
     reminder_queue: str = "paynudge:reminders"

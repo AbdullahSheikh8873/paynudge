@@ -34,8 +34,6 @@ log = logging.getLogger(__name__)
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.service_name, settings.log_level)
-    if settings.app_env == "prod" and not settings.support_email:
-        raise RuntimeError("SUPPORT_EMAIL must be set when APP_ENV is prod")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -56,12 +54,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             metrics_server.server_close()
         log.info("api stopped")
 
-    app = FastAPI(
-        title="PayNudge API",
-        version=__version__,
-        contact={"email": settings.support_email} if settings.support_email else None,
-        lifespan=lifespan,
-    )
+    app = FastAPI(title="PayNudge API", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.state.email_sender = build_sender(settings)
     app.middleware("http")(request_context)
