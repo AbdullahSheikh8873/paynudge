@@ -146,7 +146,8 @@ Secrets live only in SSM Parameter Store and GitHub's encrypted secrets, never i
 |---|---|
 | Acceptance tables | [Phase 1](docs/evidence/p1/phase1-acceptance.md) (application), [Phase 2](docs/evidence/p2/phase2-acceptance.md) (CI and security), [Phase 3](docs/evidence/p3/phase3-acceptance.md) (AWS, 5 of 7 pass, 2 open), [Phase 4](docs/evidence/p4/phase4-acceptance.md) (server), [Phase 5](docs/evidence/p5/phase5-acceptance.md) (deployment). Phase 6 has [evidence for the backup, the restore and the timer](docs/evidence/p6) |
 | Incident reports | [INC-001](docs/incidents/INC-001-vulnerable-base-image.md): a vulnerable base image, stopped by the pipeline. [INC-002](docs/incidents/INC-002-failed-release-rollback.md): a release that could not start, rolled back |
-| Architecture decisions | [All 27 ADRs](docs/adr). Good ones to start with: [one server, no NAT Gateway](docs/adr/0019-prod-environment.md), [security gates](docs/adr/0015-security-gates-and-failure-policy.md), [rollback](docs/adr/0025-rollback-from-recorded-releases.md), [deploy role](docs/adr/0026-deploy-role-and-ssm-document.md) |
+| Architecture decisions | [All 28 ADRs](docs/adr). Good ones to start with: [one server instead of EKS](docs/adr/0028-one-ec2-instance-instead-of-eks.md), [no NAT Gateway](docs/adr/0019-prod-environment.md), [security gates](docs/adr/0015-security-gates-and-failure-policy.md), [rollback](docs/adr/0025-rollback-from-recorded-releases.md), [deploy role](docs/adr/0026-deploy-role-and-ssm-document.md) |
+| Diagrams | [Sources of the two diagrams](docs/architecture), and how to view them |
 | Runbooks | [All runbooks](docs/runbooks): [first deployment](docs/runbooks/first-deploy.md), [rollback](docs/runbooks/rollback.md), [restore](docs/runbooks/restore.md), [hardening and backup](docs/runbooks/server-hardening-backup.md), [AWS environment](docs/runbooks/terraform-prod-environment.md) |
 | Reference | [How each part works, in detail](docs/REFERENCE.md), [specification](docs/PROJECT_SPEC.md) |
 | Use of AI | [docs/AI-USAGE.md](docs/AI-USAGE.md): what was asked, accepted, rejected and checked |
@@ -190,7 +191,11 @@ There is no NAT Gateway, load balancer, managed database or Kubernetes. `terrafo
 - **CI never starts the production stack.** INC-002 passed every check for that reason.
 - **A rollback cannot cross a database migration.**
 - **Still open:** Terraform plans as pull-request comments, a check for leftover AWS resources after a destroy, the
-  Phase 6 security review of the running images, and monitoring with alerts.
+  Phase 6 security review of the running images, and monitoring with alerts. The spec also asks for these, and they are
+  not in the repository: a `terraform.yml` workflow with `tflint`, `terraform-docs` output, `make env-up` and `env-down`,
+  k6 load tests, picture exports of the diagrams, a screen recording of a commit going live, separate ADRs for GitHub Actions
+  over Azure DevOps, Redis over SQS, a PostgreSQL container over RDS, SSM over SSH, Caddy over nginx and the `sslip.io`
+  name, and runbooks for "site is down", "emails are not being sent" and rotating a secret.
 
 **What is next:** start the production stack in CI, test a release before it replaces the running one, watch the site
 from outside, then a second server or Kubernetes with OpenTelemetry.
