@@ -73,6 +73,13 @@ h2 {
   padding: 0 1.5rem;
 }
 
+.footer {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .form {
   display: flex;
   flex-direction: column;
