@@ -883,7 +883,8 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   GitHub queries, never `terraform`, `aws` or `ssh`, and did not merge
 - Prompt intent: the README as a front page for the instructor (diagram, tools, pipeline, measured numbers,
   honest limitations), a one-page submission guide with a 3-minute path, and a 6-minute recording script that
-  says what to hide.
+  says what to hide. Added later: an ADR for one EC2 instance instead of EKS, the diagram sources, and one honest
+  sentence about what the spec asks for and the repository does not have.
 - What I accepted: (owner to fill)
 - What I rejected or changed and why: (owner to fill)
 - What I verified myself: (owner to fill)
