@@ -197,7 +197,8 @@ ssh -i "$KEY" ec2-user@"$IP" "uptime -s; systemctl show paynudge-backup.timer -p
 ```
 
 Expected: `LastTriggerUSec` and `ExecMainStartTimestamp` are close together and later than the boot
-time, `Result=success`, and the journal has a new `backup: uploaded` line.
+time, `Result=success`, and the journal has a new `backup: uploaded` line. Checked on 2026-12-23, two nights:
+[p6-backup-timer-check.md](../evidence/p6/p6-backup-timer-check.md).
 
 ## Backup failed
 
