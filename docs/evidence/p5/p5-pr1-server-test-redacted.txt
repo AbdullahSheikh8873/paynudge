@@ -1,0 +1,39 @@
+Phase 5 PR 1: deploy.sh and rollback on the production server, run by the owner over SSH on 2026-12-22.
+Redacted copy of the owner's raw logs. Left out: Ansible's task list, a Python deprecation warning and
+Docker's image pull progress. Runbook: docs/runbooks/rollback.md.
+
+$ make ansible-apply    (first run: installs the new deploy.sh)
+PLAY RECAP *********************************************************************
+paynudge-prod              : ok=32   changed=1    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0
+
+$ make ansible-apply    (second run)
+PLAY RECAP *********************************************************************
+paynudge-prod              : ok=32   changed=0    unreachable=0    failed=0    skipped=3    rescued=0    ignored=0
+
+=== DEPLOY 8dceb96 ===
+deploy: no release was recorded yet; recorded the running one, 8dd6b9c624b82ae44a158f17beef520e80f56794
+deploy: region ap-southeast-1, release 8dceb9691e1eee74e4aae4c9bda246fcbe865d6f
+deploy: read 3 parameters from /paynudge/prod
+deploy: pulled the images of release 8dceb9691e1eee74e4aae4c9bda246fcbe865d6f
+deploy: wrote /opt/paynudge/.env (mode 0600, owner paynudge)
+deploy: stack is up and every container is healthy
+deploy: release 8dceb9691e1eee74e4aae4c9bda246fcbe865d6f is live: /healthz answers through Caddy (41 s)
+=== ROLLBACK ===
+deploy: rollback: from 8dceb9691e1eee74e4aae4c9bda246fcbe865d6f to 8dd6b9c624b82ae44a158f17beef520e80f56794
+deploy: region ap-southeast-1, release 8dd6b9c624b82ae44a158f17beef520e80f56794
+deploy: read 3 parameters from /paynudge/prod
+deploy: pulled the images of release 8dd6b9c624b82ae44a158f17beef520e80f56794
+deploy: wrote /opt/paynudge/.env (mode 0600, owner paynudge)
+deploy: stack is up and every container is healthy
+deploy: release 8dd6b9c624b82ae44a158f17beef520e80f56794 is live: /healthz answers through Caddy (33 s)
+
+real	0m36.486s
+user	0m0.045s
+sys	0m0.020s
+=== FORWARD AGAIN ===
+deploy: region ap-southeast-1, release 8dceb9691e1eee74e4aae4c9bda246fcbe865d6f
+deploy: read 3 parameters from /paynudge/prod
+deploy: pulled the images of release 8dceb9691e1eee74e4aae4c9bda246fcbe865d6f
+deploy: wrote /opt/paynudge/.env (mode 0600, owner paynudge)
+deploy: stack is up and every container is healthy
+deploy: release 8dceb9691e1eee74e4aae4c9bda246fcbe865d6f is live: /healthz answers through Caddy (34 s)
