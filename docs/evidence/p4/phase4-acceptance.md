@@ -64,7 +64,8 @@ counted in Phase 6, not here.
 - **The nightly timer has not been seen firing by itself yet.** The first backup was started by hand;
   the timer is active with a next run (`p4-pr5-hardening-redacted.txt`). The check is in step 8 of
   [`server-hardening-backup.md`](../../runbooks/server-hardening-backup.md) and belongs to Phase 6
-  task 1.
+  task 1. **Closed on 2026-12-23:** it ran by itself on two nights
+  ([p6-backup-timer-check.md](../p6/p6-backup-timer-check.md)).
 - **`p4-padlock.png` shows no padlock.** This Chrome version shows a settings icon in its place, and
   the address is covered. The proof of the certificate is `p4-certificate.png` and the `openssl`
   output.
