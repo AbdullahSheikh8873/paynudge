@@ -864,3 +864,18 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - Design points the agent added beyond the prompt (for review): only the bad commit is reverted, the drill
   runbook stays; it checked that `apps/` was then identical to the release that was live before the drill;
   the footer is in the root layout, so it shows on the login page too, without signing in.
+
+## 2026-12-24 — Phase 5 PR 6 (INC-002 report, acceptance table, evidence)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git, the local checks and read-only
+  GitHub queries, never `terraform`, `aws` or `ssh`, and did not merge
+- Prompt intent: the INC-002 incident report from my measured times, the Phase 5 acceptance table with an
+  evidence file for each criterion, my twelve screenshots, each checked for private values first, the README
+  numbers, and a note on the backup timer.
+- What I accepted: owner to fill
+- What I rejected or changed and why: owner to fill
+- What I verified myself: owner to fill
+- What I learned: owner to fill
+- Design points the agent added beyond the prompt (for review): the run times were read again from GitHub and
+  match mine; the image metadata was checked too, not only the visible picture; the report says that most of
+  the outage was the wait for a person; the follow-ups are listed as open, not promised.
