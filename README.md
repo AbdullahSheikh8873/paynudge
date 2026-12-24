@@ -16,8 +16,10 @@ built to demonstrate production DevOps practice on AWS.
 > after Phase 5. Phase 4 (server configuration and first deployment) is complete
 > ([acceptance table](docs/evidence/p4/phase4-acceptance.md)): Ansible configures the server, the
 > stack runs over HTTPS with a Let's Encrypt certificate and starts again by itself after a reboot,
-> and real reminder emails go out through SES. Phase 5 (automatic deployment, rollback) is in
-> progress. The server is hardened, and a nightly timer backs up its database to S3
+> and real reminder emails go out through SES. Phase 5 (automatic deployment, rollback, incident
+> drill) is complete ([acceptance table](docs/evidence/p5/phase5-acceptance.md)): a merge is live in about
+> 4.5 minutes, and a rollback takes under a minute. The server is hardened, and a nightly timer backs up its
+> database to S3
 > ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)); a restore drill took 346 s
 > ([evidence](docs/evidence/p6/p6-restore-drill-redacted.txt)).
 
@@ -278,6 +280,20 @@ Rollback ([ADR 0025](docs/adr/0025-rollback-from-recorded-releases.md)): the ser
 releases that became healthy, and `deploy.sh previous` goes back to the right one, whether the last
 deployment failed or was healthy but bad. Only one deployment runs at a time. Steps and limits (it
 cannot cross a database migration): [docs/runbooks/rollback.md](docs/runbooks/rollback.md).
+
+Measured on the live site on 23 and 24 December 2026
+([evidence](docs/evidence/p5/phase5-acceptance.md#measured-numbers)):
+
+| Measure | Result | Target |
+|---|---|---|
+| Merge to live, scans and smoke test included | 4 min 12 s and 4 min 26 s | under 15 min |
+| Rollback from GitHub Actions, whole run | 57 s | under 5 min |
+| Drill [INC-002](docs/incidents/INC-002-failed-release-rollback.md): site down to deploy job step red | 8 s | none |
+| INC-002: rollback started to site back | 29 s | under 5 min |
+| INC-002: whole outage, waiting for a person included | 143 s | none |
+
+INC-002 was a release that passed every check but could not start in production, because a required setting
+was missing there. The report explains why CI did not see it and what would.
 
 Hardening and backups ([ADR 0024](docs/adr/0024-server-hardening-and-database-backups.md)): sshd
 accepts keys only (no password, no root login; a drop-in file checked with `sshd -t` and reloaded,

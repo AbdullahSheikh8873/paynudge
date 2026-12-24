@@ -292,7 +292,8 @@ step above it.
 The same settings with buttons: Settings → Environments → **New environment** → `prod` → **Configure
 environment**. **Required reviewers** and **Wait timer** stay off. **Deployment branches and tags** →
 **Selected branches and tags** → **Add deployment branch or tag rule** → Ref type **Branch**, pattern
-`main` → **Add rule**. Screenshot for the evidence: `docs/evidence/p5/p5-environment-prod.png`.
+`main` → **Add rule**. Screenshots:
+`docs/evidence/p5/p5-prod-environment-branch-rule.png` and `p5-prod-environment-secrets.png`.
 
 **After the merge:** Actions → **release** → the run → job **deploy / deploy to prod**. The repository's
 front page shows the history under **Deployments** → `prod` (P5-AC-06).
