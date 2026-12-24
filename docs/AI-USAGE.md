@@ -889,5 +889,5 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - What I verified myself: (owner to fill)
 - What I learned: (owner to fill)
 - Design points the agent added beyond the prompt (for review): the old README detail moved to
-  `docs/REFERENCE.md` instead of being deleted; the script marks cuts to reach the 5 minutes the course allows;
+  `docs/REFERENCE.md` instead of being deleted; it pointed out that the course allows 5 minutes, and I chose the 4:55 version;
   the sending is recorded on the local copy, because the live site's confirmation box shows the host name.
