@@ -876,3 +876,18 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
 - Design points the agent added beyond the prompt (for review): the run times were read again from GitHub and
   match mine; the image metadata was checked too, not only the visible picture; the report says that most of
   the outage was the wait for a person; the follow-ups are listed as open, not promised.
+
+## 2026-12-24 — Phase 7 PR 1 (README, submission page, demo script)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git, the local checks and read-only
+  GitHub queries, never `terraform`, `aws` or `ssh`, and did not merge
+- Prompt intent: the README as a front page for the instructor (diagram, tools, pipeline, measured numbers,
+  honest limitations), a one-page submission guide with a 3-minute path, and a 6-minute recording script that
+  says what to hide.
+- What I accepted: (owner to fill)
+- What I rejected or changed and why: (owner to fill)
+- What I verified myself: (owner to fill)
+- What I learned: (owner to fill)
+- Design points the agent added beyond the prompt (for review): the old README detail moved to
+  `docs/REFERENCE.md` instead of being deleted; the script marks cuts to reach the 5 minutes the course allows;
+  the sending is recorded on the local copy, because the live site's confirmation box shows the host name.
