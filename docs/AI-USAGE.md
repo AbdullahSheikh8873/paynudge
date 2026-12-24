@@ -850,3 +850,17 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   of its own, so PR 5 can revert it and keep the runbook; the failure and the rollback were rehearsed
   locally with the production Compose file; the drill block writes down the times itself and was tested with
   stand-ins, which showed that the installed `gh` returns no step times (now read from the API).
+
+## 2026-12-24 — Phase 5 PR 5 (INC-002 revert and a visible change)
+
+- Tool: Claude Code (desktop app), working through WSL Ubuntu; it ran git and the local checks, never
+  `terraform`, `aws` or `ssh`, and did not merge
+- Prompt intent: revert the bad release of the INC-002 drill, add a footer text so that the new release
+  can be seen on the live site, and one short checklist for the merge.
+- What I accepted: owner to fill
+- What I rejected or changed and why: owner to fill
+- What I verified myself: owner to fill (the drill times, the footer on the live site)
+- What I learned: owner to fill
+- Design points the agent added beyond the prompt (for review): only the bad commit is reverted, the drill
+  runbook stays; it checked that `apps/` was then identical to the release that was live before the drill;
+  the footer is in the root layout, so it shows on the login page too, without signing in.
