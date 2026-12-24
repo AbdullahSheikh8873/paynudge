@@ -1,0 +1,38 @@
+GitHub Actions runs that deployed to prod in Phase 5 (UTC), read from the GitHub API on 2026-12-24.
+Run times are created to last update, as GitHub shows them.
+
+run 51453221601  release (push), main at 9e065d0: success
+  run   2026-12-23T22:27:31Z to 2026-12-23T22:31:43Z  252 s
+  job   2026-12-23T22:30:43Z to 2026-12-23T22:31:42Z  59 s  deploy / deploy to prod
+  step  2026-12-23T22:30:49Z to 2026-12-23T22:31:38Z  49 s  success  Run deploy.sh on the server through Systems Manager
+  step  2026-12-23T22:31:38Z to 2026-12-23T22:31:41Z  3 s  success  Smoke test of the live site (/healthz, log in, one authenticated call)
+
+run 51457959574  deploy (workflow_dispatch), main at 9e065d0: success
+  run   2026-12-23T22:54:38Z to 2026-12-23T22:55:35Z  57 s
+  job   2026-12-23T22:54:44Z to 2026-12-23T22:55:34Z  50 s  deploy to prod
+  step  2026-12-23T22:54:46Z to 2026-12-23T22:55:29Z  43 s  success  Run deploy.sh on the server through Systems Manager
+  step  2026-12-23T22:55:29Z to 2026-12-23T22:55:32Z  3 s  success  Smoke test of the live site (/healthz, log in, one authenticated call)
+
+run 51458422220  deploy (workflow_dispatch), main at 9e065d0: success
+  run   2026-12-23T22:57:24Z to 2026-12-23T22:58:24Z  60 s
+  job   2026-12-23T22:57:31Z to 2026-12-23T22:58:23Z  52 s  deploy to prod
+  step  2026-12-23T22:57:36Z to 2026-12-23T22:58:19Z  43 s  success  Run deploy.sh on the server through Systems Manager
+  step  2026-12-23T22:58:19Z to 2026-12-23T22:58:21Z  2 s  success  Smoke test of the live site (/healthz, log in, one authenticated call)
+
+run 51562221258  release (push), main at 1a068ff: failure
+  run   2026-12-24T10:07:27Z to 2026-12-24T10:11:56Z  269 s
+  job   2026-12-24T10:10:43Z to 2026-12-24T10:11:56Z  73 s  deploy / deploy to prod
+  step  2026-12-24T10:10:48Z to 2026-12-24T10:11:20Z  32 s  failure  Run deploy.sh on the server through Systems Manager
+  step  2026-12-24T10:11:20Z to 2026-12-24T10:11:54Z  34 s  failure  Smoke test of the live site (/healthz, log in, one authenticated call)
+
+run 51563177200  deploy (workflow_dispatch), main at 1a068ff: success
+  run   2026-12-24T10:13:08Z to 2026-12-24T10:14:04Z  56 s
+  job   2026-12-24T10:13:14Z to 2026-12-24T10:14:03Z  49 s  deploy to prod
+  step  2026-12-24T10:13:16Z to 2026-12-24T10:13:59Z  43 s  success  Run deploy.sh on the server through Systems Manager
+  step  2026-12-24T10:13:59Z to 2026-12-24T10:14:01Z  2 s  success  Smoke test of the live site (/healthz, log in, one authenticated call)
+
+run 51568451741  release (push), main at d1ace2f: success
+  run   2026-12-24T10:45:11Z to 2026-12-24T10:49:37Z  266 s
+  job   2026-12-24T10:48:41Z to 2026-12-24T10:49:37Z  56 s  deploy / deploy to prod
+  step  2026-12-24T10:48:44Z to 2026-12-24T10:49:32Z  48 s  success  Run deploy.sh on the server through Systems Manager
+  step  2026-12-24T10:49:32Z to 2026-12-24T10:49:35Z  3 s  success  Smoke test of the live site (/healthz, log in, one authenticated call)
