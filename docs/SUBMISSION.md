@@ -5,7 +5,7 @@ AWS infrastructure as code, automatic deployment, rollback, backups and two inci
 
 | | |
 |---|---|
-| **Video** | `VIDEO_LINK_HERE` |
+| **Video** | https://lnkd.in/p/dcq3KeP2 |
 | **Live site** | `LIVE_SITE_LINK_IN_THE_SUBMISSION_FORM` (not written here, because the name contains the server's IP address) |
 | **Repository** | <https://github.com/AbdullahSheikh8873/paynudge> |
 | **Author** | Abdullah Sheikh, December 2026 |
