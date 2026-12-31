@@ -887,7 +887,7 @@ Every significant AI-assisted task is logged here on the same day (spec Section 
   sentence about what the spec asks for and the repository does not have.
 - What I accepted: I accepted the AI-written README, SUBMISSION.md, the demo script, ADR 0028, the docs/architecture/ diagrams, and the honest "Still open" list in the README.
 - What I rejected or changed and why: I decided not to add a title card or an end card to the video, and I published it on LinkedIn instead of YouTube.
-- What I verified myself: I ran every command myself and merged every pull request myself. I recorded the demo video and checked each spoken line against the page it is shown on. I opened the LinkedIn post in a private window to check that it is public.
+- What I verified myself: I ran the infrastructure commands (Terraform, AWS CLI, Docker and SSH) myself and merged every pull request myself. The AI ran git and the local checks. I recorded the demo video and checked each spoken line against the page it is shown on. I opened the LinkedIn post in a private window to check that it is public.
 - What I learned: I learned that CI never starts the production stack, so green CI does not prove production is configured the same way. I learned this from INC-002.
 - Design points the agent added beyond the prompt (for review): the old README detail moved to
   `docs/REFERENCE.md` instead of being deleted; it pointed out that the course allows 5 minutes, and I chose the 4:55 version;
