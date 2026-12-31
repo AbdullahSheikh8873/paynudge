@@ -39,6 +39,6 @@ AWS infrastructure as code, automatic deployment, rollback, backups and two inci
 
 - **Trying the live site:** you can register with any email address. Invoices sent from there only reach addresses verified
   in Amazon SES, because the account is in the SES sandbox. The local version shows every email (`make up`).
-- **The site runs until 28 December 2026.** After that the server is stopped to save cost.
+- **The site stays up until the project has been graded.** After that the server is stopped to save cost.
 - **Not finished:** two of seven Phase 3 criteria, and the rest of Phase 6 (security review of the running images,
   monitoring). The [README](../README.md#limitations) lists the limitations.
