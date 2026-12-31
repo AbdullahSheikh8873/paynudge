@@ -109,4 +109,4 @@ The "Say" texts are a starting point. Say them in your own words, slowly.
       another tab. Cut or blur what you find.
 - [ ] Check the length: at most 5:00 for the submission.
 - [ ] Upload it as **unlisted**, open the link in a private window, and check the title and thumbnail too.
-- [ ] Put the link in [SUBMISSION.md](../SUBMISSION.md) in place of `VIDEO_LINK_HERE`.
+- [ ] Put the link in [SUBMISSION.md](../SUBMISSION.md) in place of `https://lnkd.in/p/dcq3KeP2`.
